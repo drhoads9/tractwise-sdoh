@@ -238,7 +238,7 @@ def fetch_acs_tracts_nationwide(
     key = _api_key(api_key)
     if verbose:
         print(
-            "Resolving ACS column list (hits Census API if group JSON is not cached)…",
+            "Resolving ACS column list (hits Census API if group JSON is not cached)...",
             file=sys.stderr,
             flush=True,
         )
@@ -254,7 +254,7 @@ def fetch_acs_tracts_nationwide(
     frames: list[pd.DataFrame] = []
     for st in st_list:
         if verbose:
-            print(f"State {st}: fetching tracts…", file=sys.stderr, flush=True)
+            print(f"State {st}: fetching tracts...", file=sys.stderr, flush=True)
         df = _fetch_state_tracts(year, st, key, batches, sleep_s=sleep_s)
         if verbose:
             print(f"  -> {len(df)} tract rows", file=sys.stderr, flush=True)

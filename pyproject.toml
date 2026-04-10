@@ -3,13 +3,13 @@ requires = ["setuptools>=61", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "sdoh-tract"
+name = "tractwise-sdoh"
 version = "0.1.0"
 description = "Census tract-level SDOH index toolkit (ACS 5-year ingestion + analysis helpers)"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [{ name = "SDOH Tract Index contributors" }]
+authors = [{ name = "Tractwise contributors" }]
 dependencies = [
     "numpy>=1.24",
     "pandas>=2.0",
@@ -31,7 +31,7 @@ analysis = [
 ]
 
 [project.scripts]
-sdoh-fetch-acs = "sdoh_tract.cli:main"
+tractwise-fetch-acs = "sdoh_tract.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

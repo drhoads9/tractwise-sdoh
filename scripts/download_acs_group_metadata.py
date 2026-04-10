@@ -51,7 +51,7 @@ def main() -> int:
     dest.mkdir(parents=True, exist_ok=True)
     n = len(GROUPS)
     for i, gid in enumerate(GROUPS, start=1):
-        print(f"[{i}/{n}] Fetching {gid} …", flush=True)
+        print(f"[{i}/{n}] Fetching {gid} ...", flush=True)
         layout = fetch_group_layout(args.year, gid, api_key=key)
         out_path = dest / f"{gid}.json"
         out_path.write_text(json.dumps(layout, indent=2), encoding="utf-8")

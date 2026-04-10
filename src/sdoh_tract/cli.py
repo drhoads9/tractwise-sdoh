@@ -58,7 +58,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     if args.verbose:
-        print("Computing tract-level rates…", file=sys.stderr, flush=True)
+        print("Computing tract-level rates...", file=sys.stderr, flush=True)
 
     if args.raw_output:
         rd = args.raw_output

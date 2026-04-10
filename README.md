@@ -1,6 +1,6 @@
-# Census tract–level SDOH index
+# Tractwise (tractwise-sdoh)
 
-Toolkit and notebooks for a census tract–level Social Determinants of Health (SDOH) scoring system using **ACS 5-year** estimates via the [Census Bureau API](https://www.census.gov/data/developers/data-sets/acs-5year.html). Higher constructed rates indicate **greater deprivation** unless noted (e.g. median income is inverted after z-scoring in analysis).
+Tractwise is a toolkit and notebook workflow for census tract-level Social Determinants of Health (SDOH) scoring using **ACS 5-year** estimates via the [Census Bureau API](https://www.census.gov/data/developers/data-sets/acs-5year.html). Higher constructed rates indicate **greater deprivation** unless noted (e.g. median income is inverted after z-scoring in analysis).
 
 ## Layout
 
@@ -15,12 +15,12 @@ Toolkit and notebooks for a census tract–level Social Determinants of Health (
 
 ### Python on macOS (recommended)
 
-Apple’s system `python3` often links against **LibreSSL**, which triggers `urllib3` v2 `NotOpenSSLWarning` and is a poor fit for scientific stacks. **Use Homebrew Python 3.11+** (OpenSSL-linked), then recreate the venv:
+Apple's system `python3` often links against **LibreSSL**, which triggers `urllib3` v2 `NotOpenSSLWarning` and is a poor fit for scientific stacks. Use Homebrew Python 3.11+ (OpenSSL-linked), then recreate the venv:
 
 ```bash
 brew install python@3.12   # or python@3.11
 
-cd sdoh-tract-index
+cd tractwise-sdoh
 chmod +x scripts/recreate_venv_brew.sh
 ./scripts/recreate_venv_brew.sh
 source .venv/bin/activate
@@ -33,14 +33,14 @@ The script picks `python@3.12` or `python@3.11` from Homebrew (`brew --prefix`),
 Requires **Python 3.10+**.
 
 ```bash
-cd sdoh-tract-index
-python3 -m venv .venv
+cd tractwise-sdoh
+python -m venv .venv
 source .venv/bin/activate
 pip install -U pip setuptools wheel
 pip install -e ".[analysis]"
 ```
 
-Dependencies pin **`urllib3<2`**, which removes the common macOS LibreSSL + urllib3 v2 warning even if you temporarily use Apple’s `python3`; Homebrew Python remains the better long-term base.
+Dependencies pin **`urllib3<2`**, which removes the common macOS LibreSSL + urllib3 v2 warning even if you temporarily use Apple's `python3`; Homebrew Python remains the better long-term base.
 
 Set your API key (required for large pulls). **Never commit keys.** If a key was pasted into chat or a public issue, rotate it at the [Census key signup page](https://api.census.gov/data/key_signup.html).
 
@@ -69,9 +69,9 @@ tracts.to_parquet("data/acs_tract_rates_2024.parquet")
 CLI (after `pip install -e .`):
 
 ```bash
-sdoh-fetch-acs --year 2024 --output data/acs_tract_rates_2024.parquet
+tractwise-fetch-acs --year 2024 --output data/acs_tract_rates_2024.parquet
 # Long pulls: progress lines on stderr
-sdoh-fetch-acs --year 2024 --states 01 --verbose -o data/al.parquet
+tractwise-fetch-acs --year 2024 --states 01 --verbose -o data/al.parquet
 ```
 
 **Notes**
