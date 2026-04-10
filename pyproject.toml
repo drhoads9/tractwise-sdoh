@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sdoh-tract"
+version = "0.1.0"
+description = "Census tract-level SDOH index toolkit (ACS 5-year ingestion + analysis helpers)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "SDOH Tract Index contributors" }]
+dependencies = [
+    "numpy>=1.24",
+    "pandas>=2.0",
+    "requests>=2.28",
+    # urllib3 v2 warns on (and can misbehave with) Apple’s LibreSSL-linked Pythons; 1.26.x is fine for requests.
+    "urllib3>=1.26.18,<2",
+    "pyarrow>=14.0",
+]
+
+[project.optional-dependencies]
+analysis = [
+    "factor_analyzer>=0.4.0",
+    "pingouin>=0.5.3",
+    "scikit-learn>=1.3",
+    "matplotlib>=3.7",
+    "seaborn>=0.13",
+    "jupyter>=1.0",
+    "ipykernel>=6.0",
+]
+
+[project.scripts]
+sdoh-fetch-acs = "sdoh_tract.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
