@@ -1,0 +1,144 @@
+# Legacy variable logic from the pre-rewrite package (src/sdoh_tract/variables.py, git commit e8ad968),
+# transcribed so it can be diffed against the registry after the old code was removed (spec 2.4 item 3, 5.3).
+#
+# Selector semantics reproduce the legacy helper `columns_matching_labels`:
+#   patterns:     a column is picked if ANY pattern is a case-sensitive SUBSTRING of its label
+#   label_regex:  alternatively, a column is picked if re.search(label_regex, label) matches
+#   exclude_regex "Margin of Error" (never matches an E-variable label; kept for fidelity)
+#   total_of:     legacy `total_estimate_column`, i.e. the "Estimate!!Total:" cell (_001E)
+# Only variables ending in "E" are candidates (legacy `estimate_columns`).
+
+legacy:
+  - legacy_name: poverty_rate
+    registry_id: INC_POV
+    numerator: {cells: [B17001_002E]}
+    denominator: {cells: [B17001_001E]}
+
+  - legacy_name: unemployment_rate
+    registry_id: INC_UNEMP
+    numerator: {cells: [B23025_005E]}
+    denominator: {cells: [B23025_003E]}
+
+  - legacy_name: median_household_income
+    registry_id: INC_MEDHHI_INV
+    numerator: {cells: [B19013_001E]}
+    denominator: null
+
+  - legacy_name: less_than_hs_rate
+    registry_id: INC_LTHS
+    numerator: {ranges: [[B15003, 3, 17], [B15003, 27, 41]]}
+    denominator: {cells: [B15003_001E]}
+
+  - legacy_name: uninsured_rate
+    registry_id: INC_UNINS
+    numerator: {group: B27001, patterns: ["No health insurance coverage"]}
+    denominator: {total_of: B27001}
+
+  - legacy_name: living_alone_rate
+    registry_id: SUP_LIVALONE
+    numerator: {group: B11001, patterns: ["Living alone"]}
+    denominator: {total_of: B11001}
+
+  - legacy_name: single_parent_rate
+    registry_id: SUP_SINGLEPAR
+    numerator:
+      group: B11003
+      label_regex: "(Male householder, no wife present|Female householder, no husband present).*(With related children|family)"
+    denominator: {total_of: B11003}
+
+  - legacy_name: elderly_living_alone_rate
+    registry_id: SUP_ELDALONE
+    numerator: {cells: [B11010_003E, B11010_008E]}
+    denominator: {ranges: [[B01001, 20, 25], [B01001, 44, 49]]}
+
+  - legacy_name: lep_rate
+    registry_id: SUP_LEP
+    numerator: {group: B16004, patterns: ["Speak English less than", "very well"]}
+    denominator: {total_of: B16004}
+
+  - legacy_name: disability_rate
+    registry_id: SUP_DISAB
+    numerator: {group: C18108, patterns: ["With a disability"]}
+    denominator: {total_of: C18108}
+
+  - legacy_name: lack_complete_plumbing_rate
+    registry_id: HOU_PLUMB
+    numerator: {group: B25047, patterns: ["Lacking complete plumbing"]}
+    denominator: {total_of: B25047}
+
+  - legacy_name: lack_complete_kitchen_rate
+    registry_id: HOU_KITCH
+    numerator: {group: B25051, patterns: ["Lacking complete kitchen"]}
+    denominator: {total_of: B25051}
+
+  - legacy_name: overcrowding_rate
+    registry_id: HOU_CROWD
+    numerator: {group: B25014, patterns: ["1.01 or more"]}
+    denominator: {total_of: B25014}
+
+  - legacy_name: mobile_home_rate
+    registry_id: HOU_MOBILE
+    numerator: {group: B25024, label_regex: "Mobile home"}
+    denominator: {total_of: B25024}
+
+  - legacy_name: severe_rent_burden_rate
+    registry_id: HOU_RENT50
+    numerator: {group: B25070, label_regex: "50\\.0 percent or more"}
+    denominator: {total_of: B25070}
+
+  - legacy_name: no_vehicle_household_rate
+    registry_id: TRN_NOVEH
+    numerator: {group: B08201, patterns: ["No vehicle available"]}
+    denominator: {total_of: B08201}
+
+  - legacy_name: long_commute_rate
+    registry_id: TRN_LONG60
+    numerator: {cells: [B08303_013E, B08303_014E, B08303_015E]}
+    denominator: {cells: [B08301_001E], minus: [B08301_021E]}
+    denominator_equivalent_to_registry: true   # B08301_001E - B08301_021E == B08303_001E (CHK_COMMUTERS)
+
+  - legacy_name: snap_participation_rate
+    registry_id: FOOD_SNAP
+    numerator: {cells: [B22003_002E]}
+    denominator: {cells: [B22003_001E]}
+
+  - legacy_name: gini
+    registry_id: INC_GINI
+    numerator: {cells: [B19083_001E]}
+    denominator: null
+
+  # ----- legacy-only variables, dropped (owner decision 2026-11-01: registry is the single source of truth)
+  - legacy_name: foreign_born_rate
+    registry_id: null
+    numerator: {cells: [B05002_013E]}
+    denominator: {cells: [B05002_001E]}
+
+  - legacy_name: elderly_population_rate
+    registry_id: null
+    numerator: {ranges: [[B01001, 20, 25], [B01001, 44, 49]]}
+    denominator: {cells: [B01001_001E]}
+
+  - legacy_name: moderate_rent_burden_rate
+    registry_id: null
+    numerator:
+      group: B25070
+      label_regex: "(30\\.0 to 34\\.9 percent|35\\.0 to 39\\.9 percent|40\\.0 to 49\\.9 percent)"
+    denominator: {total_of: B25070}
+
+  - legacy_name: non_ownership_rate
+    registry_id: null
+    numerator: {cells: [B25003_003E]}
+    denominator: {total_of: B25003}
+
+  - legacy_name: no_broadband_rate
+    registry_id: null
+    description: "1 - (B28002 broadband + cellular selectors) / B28002 total; not evaluated (dropped)"
+    numerator: null
+    denominator: null
+
+  - legacy_name: low_wage_occupation_rate
+    registry_id: null
+    numerator:
+      group: C24010
+      label_regex: "(Service occupations|Sales and related occupations|Natural resources, construction, and maintenance occupations|Production, transportation, and material moving occupations)"
+    denominator: {total_of: C24010}

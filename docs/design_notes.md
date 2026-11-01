@@ -1,0 +1,41 @@
+# Design notes
+
+Running record of design choices and what was kept from the pre-rewrite code (spec rule 5). Updated per phase.
+
+## What was kept, discarded, and why (Phase 1)
+
+The pre-rewrite package `sdoh_tract` (git `e8ad968`) was removed from the working tree (history keeps it).
+
+| Old item | Decision | Reason |
+|---|---|---|
+| `sentinel.py` | Rewritten | Old code nulled every negative value and had no MOE handling; new code follows Census annotation semantics (controlled MOE = 0) and counts every code |
+| `census.py` fetch loop | Rewritten, idea kept (state-wise tract pulls, 45-50 variable batches) | New version adds MOEs, hashed response cache, provenance manifest, failure on any state error, parallelism |
+| `variables.py` label-regex selection | Discarded; logic transcribed to `config/legacy_definitions.yaml` and diffed against the registry | Audit showed it silently selected no cells, the wrong cells, or extra cells for 9 of 19 mapped variables (Report A section 4) |
+| `support/2024/*.json` group layouts | Discarded | Replaced by the full `variables.json` per vintage, cached under `data/raw/meta/` |
+| Notebooks (`01_redundancy_screening`, `02_efa_pipeline`) | Discarded | They implemented the retired multi-factor/rotation approach (spec 7.2); redundancy and EFA diagnostics will be re-implemented in `tractwise.diagnostics` in Phase 3 |
+| `recreate_venv_brew.sh`, `setup.py` | Discarded | No Homebrew Python available; `pyproject.toml` with a pinned `requirements.txt` replaces them |
+| `factor_analyzer` dependency | Dropped | Version 0.5.1 (last release 2024-02-08) raises `TypeError` with scikit-learn 1.9.1; EFA will be implemented directly |
+
+## Conventions
+
+- **Registry is the source of truth** (`config/variables.yaml`). Variables are referenced only by registry ID in code and
+  reports. Cell lists are explicit; the label assertion re-verifies them on every build.
+- **Label assertion semantics.** `expected_label_contains` is applied to numerator cells (every cell must contain every
+  keyword, case-insensitive); denominators use `denominator_label_contains` (default "Total"); a regex and per-cell strings
+  are available. Literal Appendix B strings that fail are carried as non-gating `spec_expected_label_contains`.
+  A MOE twin must exist (the Census lists it in the E variable's `attributes` field; `variables.json` has no M rows).
+- **Raw versus clean.** The raw fetch is stored losslessly (sentinel integers intact). Cleaning is a pure function of raw
+  data, so policy changes need no refetch.
+- **Median income orientation.** `INC_MEDHHI_INV` holds the raw median; inversion happens after standardization in the
+  construction step (recorded here per spec 5.3).
+- **Missing data.** A derived value is null if any contributing cell is null; zero or negative denominators are null with
+  reason `zero_denominator`.
+- **Tract identity.** GEOID = state + county + tract, as published for the vintage. RUCA matching uses both
+  `TractFIPS20` and `TractFIPS23` because Connecticut identifiers changed in 2022.
+- **Puerto Rico** is excluded.
+- **Seeds.** No randomness in Phase 1. Monte Carlo (Phase 2) will log seeds in reports.
+
+## Environment
+
+Python 3.12.7 (Anaconda) in `.venv`; direct dependencies pinned in `requirements.txt`. Run tests with
+`.venv/bin/pytest`. CLI: `tractwise verify-labels | fetch | derive | inventory` (`--acs-year`, default 2024).

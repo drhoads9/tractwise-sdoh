@@ -1,0 +1,94 @@
+# Open questions for the owner
+
+Every unresolved decision, with the default the agent is using. **DECISION** marks items that need an answer
+before Checkpoint B or C. Status: `open` unless noted. Last updated: Phase 1 (Checkpoint A).
+
+## Resolved by the owner (for the record)
+
+| ID | Decision | Date |
+|---|---|---|
+| OQ-NAME | Package and CLI are named `tractwise` | 2026-11-01 |
+| OQ-OVARS | `O`-status variables: existing implementation's intent is authoritative, resolved by label to explicit cells | 2026-11-01 |
+| OQ-ELDALONE | `SUP_ELDALONE` numerator = `B11010_005E` + `B11010_012E` (replacing the earlier `_003E` + `_008E`) | 2026-11-01 |
+| OQ-LEGACY | Legacy-only variables dropped; the registry is the single source of truth | 2026-11-01 |
+| OQ-ADI | Owner will download ADI (block group) and place it in `data/raw/`; instructions given when needed (Phase 3) | 2026-11-01 |
+| OQ-GIT | Local commits on a working branch, never push; tag `analysis-plan-v1` only after owner approval at Checkpoint C | 2026-11-01 |
+
+## Open
+
+### Label assertion (spec 5.3 stops the build on mismatch; these were resolved without substituting a cell)
+
+- **OQ-LABEL-1: `TRN_TRANSIT` keyword.** Appendix B expects the label to contain "Public transportation (excluding
+  taxicab)". The 2024 label of `B08301_010E` is "Public transportation:" (taxi and ride-hailing are now a separate cell,
+  `B08301_016E`). The cell code is unchanged; the keyword is relaxed to "Public transportation". Please confirm.
+  *Default: relaxed keyword in use.*
+- **OQ-LABEL-2: `SUP_DISAB` and `SUP_LEP` keywords.** Appendix B expects "With a disability" and "Speak English less
+  than". Neither string occurs in the 2024 labels (`C18108`: "With one type of disability" / "With two or more types of
+  disability"; `B16004`: Speak English "very well" / "well" / "not well" / "not at all"). Cells resolved by regex on the
+  actual labels (see `config/variables.yaml`). Please confirm. *Default: corrected keywords in use.*
+
+### Variable definitions
+
+- **OQ-ZVALT-1 (DECISION): `TRN_ZV_ALT` numerator.** `B08141` pools bicycle with taxi, ride-hailing, motorcycle and
+  other means in one cell (`B08141_027E`). The registry includes this pooled cell together with public transportation,
+  walking, and working from home. A bicycle-only numerator is not available in ACS. Alternative: exclude the pooled
+  cell. *Default: included.*
+- **OQ-TOPCODE (DECISION): median household income top code.** 553 tracts (0.67%) are at the Census upper bound
+  250,001. *Default: left as published, flagged; Phase 3 reports the effect of capping and of the rank variant.*
+- **OQ-VEHWORKER:** `TRN_VEH_PER_WORKER` excludes the "3+ workers, exactly 3 vehicles" cell because "3 or more"
+  workers makes vehicles < workers undeterminable. The rate is therefore conservative for large households.
+  *Default: as implemented.*
+
+### Exclusions and data handling
+
+- **OQ-EXCL-1 (DECISION): exclusion rule.** Complete-case on the 10 core variables excludes 1,490 tracts (1.77%): 793
+  with zero population and 697 populated tracts, 695 of which have a null median household income. The excluded
+  populated tracts are smaller, higher-poverty (where poverty is defined), more rural and more Northeastern than included
+  tracts. Options: (a) keep complete-case; (b) drop `INC_MEDHHI_INV` from the core (it drives almost all populated
+  exclusions); (c) impute. *Default: (a), documented as a limitation. Checkpoint B will show how each choice changes
+  coverage.*
+- **OQ-PR: Puerto Rico.** Excluded (50 states + DC). Most benchmark and outcome sources are 50-state + DC.
+  *Default: excluded.*
+- **OQ-CT: Connecticut identifiers.** ACS 2020-2024 tracts in Connecticut use 2022+ planning-region county codes
+  (`09110`-`09190`). Outcome and benchmark data on historical county codes (`09001`-`09015`) need a crosswalk (tract
+  boundaries did not change). *Default: handle in Phase 5.*
+- **OQ-NULLSE:** policy for tracts whose input MOE is null (sentinels `-222222222`, `-333333333`). 3,573 MOE cells are
+  `-222222222` (paired one-to-one with null estimates) and 558 are `-333333333` (all `B19013_001E`). Phase 2 decision;
+  not made yet. *Default: propagate null SE and exclude those tracts from uncertainty summaries, counted explicitly.*
+- **OQ-VRE: variance replicate tables.** Tract-level replicates exist for 18 of 28 registry tables but not for
+  `B08141`, `B08201`, `B08203`, `B15003`, `B19013`, `B19083`, `B22003`, `B25047`, `B25051`, `C18108`; core variables
+  `HOU_PLUMB`, `HOU_KITCH`, `TRN_NOVEH` are among the missing. *Default: approximation formulas for every variable,
+  replicates used only to validate them on covered tables.*
+
+### Vintages
+
+- **OQ-2020-SENS: no window excluding 2020.** ACS 2021-2025 is not yet released; the only existing 5-year windows
+  without 2020 end in 2019 or earlier. *Default: use the non-overlapping 2015-2019 comparison for the pandemic-sensitivity
+  check; revisit if 2021-2025 is released before the validation run.*
+- **OQ-2015-LABELS:** ACS 2011-2015 (needed to pair with USALEEP) uses a different label format (no trailing colons;
+  "no wife present"; "Worked at home"). The registry's regexes do not match; a format-normalized resolution is required
+  in Phase 3/5. *Default: do later.*
+
+### Project / process
+
+- **OQ-LICENSE:** `LICENSE` is GPLv3 but `pyproject.toml` and the README say MIT. The agent has not changed either.
+  Needs your decision before the release package (Phase 7).
+- **OQ-B1:** interpretation of baseline model B1 (race/ethnicity composition as a control). *Default: report B0 and B1
+  side by side, as in spec 10.2.*
+- **OQ-TRANSIT-THRESHOLD:** transit-viability threshold t for option S2. *Default: choose from the national
+  distribution (and a mixture model) without outcome data in Phase 3; compare 3%, 5%, 10%.*
+- **OQ-FOOD:** non-ACS food access. *Default: option A (ACS-only, exploratory).*
+- **OQ-S5:** non-ACS transit supply. *Default: do not use.*
+- **OQ-SOCSUP-NAME:** the "Social Support" label does not match its content. Neutral name proposals will be in the
+  Checkpoint B report. *Default: keep the provisional label in code (`social_support`), do not defend it.*
+
+## Auto-recorded label-assertion results
+
+The block below is rewritten by every `tractwise verify-labels` / `tractwise fetch` run. "None." means every registry
+cell passed.
+
+<!-- BEGIN AUTO: label-assertion-2024 -->
+### Label-assertion failures, ACS 5-year 2024
+
+None.
+<!-- END AUTO: label-assertion-2024 -->
