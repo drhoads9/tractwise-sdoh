@@ -25,4 +25,16 @@ are not yet written and `data/outcomes/` is empty).
 Rewritten by `tractwise fetch` and `tractwise inventory`.
 
 <!-- BEGIN AUTO: raw-download-summary -->
+| Dataset | Files | Earliest retrieval (UTC) | Latest retrieval (UTC) | Base URL (query string and key omitted) |
+|---|---|---|---|---|
+| census_acs5_2024_tract | 408 | 2026-11-01T23:36:09Z | 2026-11-01T23:37:50Z | `https://api.census.gov/data/2024/acs/acs5` |
+| census_acs5_variables_2015 | 1 | 2026-11-01T23:44:39Z | 2026-11-01T23:44:39Z | `https://api.census.gov/data/2015/acs/acs5/variables.json` |
+| census_acs5_variables_2019 | 1 | 2026-11-01T23:43:29Z | 2026-11-01T23:43:29Z | `https://api.census.gov/data/2019/acs/acs5/variables.json` |
+| census_acs5_variables_2022 | 1 | 2026-11-01T23:43:30Z | 2026-11-01T23:43:30Z | `https://api.census.gov/data/2022/acs/acs5/variables.json` |
+| census_acs5_variables_2023 | 1 | 2026-11-01T23:43:31Z | 2026-11-01T23:43:31Z | `https://api.census.gov/data/2023/acs/acs5/variables.json` |
+| census_acs5_variables_2024 | 1 | 2026-11-01T23:49:29Z | 2026-11-01T23:49:29Z | `https://api.census.gov/data/2024/acs/acs5/variables.json` |
+| census_acs_vre_table_list_2024 | 1 | 2026-11-01T23:49:28Z | 2026-11-01T23:49:28Z | `https://www2.census.gov/programs-surveys/acs/replicate_estimates/2024/documentation/5-year/VRE_TABLE_LIST_2024.csv` |
+| usda_ers_ruca_2020_tracts | 1 | 2026-11-01T23:49:28Z | 2026-11-01T23:49:28Z | `https://ers.usda.gov/media/5443/2020-rural-urban-commuting-area-codes-census-tracts.csv` |
+
+Per-file URL, retrieval time, byte count and SHA-256 are in `data/raw/manifest.jsonl` (local, gitignored because it can be large). Re-run `tractwise fetch` to regenerate.
 <!-- END AUTO: raw-download-summary -->

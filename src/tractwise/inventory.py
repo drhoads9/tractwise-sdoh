@@ -25,7 +25,7 @@ from tractwise.exclusions import (
 )
 from tractwise.legacy import diff_against_registry
 from tractwise.pipeline import load_phase1
-from tractwise.provenance import sha256_file
+from tractwise.provenance import ensure_manifest_entry, sha256_file, write_data_manifest_block
 from tractwise.registry import Registry
 
 

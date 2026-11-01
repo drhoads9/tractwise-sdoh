@@ -1,7 +1,7 @@
 # Checkpoint A: Data inventory and variable QA
 
-Generated 2026-11-01 23:46 UTC by `tractwise inventory --acs-year 2024`
-(tractwise 0.2.0, git `e8ad968`). Production vintage: **ACS 2020-2024 5-year estimates**
+Generated 2026-11-01 23:49 UTC by `tractwise inventory --acs-year 2024`
+(tractwise 0.2.0, git `ae24b7a`). Production vintage: **ACS 2020-2024 5-year estimates**
 (`acs/acs5`, year 2024), 2020 census tract boundaries. Raw table SHA-256: `635613422f2b837a...`
 (data/interim/acs2024_5yr_tract_raw.parquet). No outcome data have been downloaded or opened.
 
