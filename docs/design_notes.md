@@ -45,6 +45,13 @@ The pre-rewrite package `sdoh_tract` (git `e8ad968`) was removed from the workin
 Python 3.12.7 (Anaconda) in `.venv`; direct dependencies pinned in `requirements.txt`. Run tests with
 `.venv/bin/pytest`. CLI: `tractwise verify-labels | fetch | derive | inventory` (`--acs-year`, default 2024).
 
+## Vintage portability (OQ-2020-SENS)
+
+The owner expects to re-source the production index from ACS 2021-2025 when it is released. Every pipeline stage takes
+`--acs-year`; new code in Phases 2-7 must do the same and must not hard-code 2024 in logic, file names, or labels. The
+Phase 1 report templates still contain some 2024 literals in prose; regenerate and review them when the vintage changes.
+`tractwise check-release` reports whether the 5-year dataset for a year is on the Census API (exit 10 if not).
+
 ## External verification of cell sets (label deviations, 2026-11-01)
 
 The three Appendix B label strings that fail against 2024 labels were checked against Census documentation saved

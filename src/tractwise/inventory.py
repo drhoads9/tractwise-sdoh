@@ -762,7 +762,7 @@ Full text and defaults in `docs/open_questions.md`. Items needing a decision are
 | OQ-PR | **Resolved (option A):** Puerto Rico stays out; documented limitation | As decided |
 | OQ-CT | **Resolved (option A):** current GEOID canonical, `GEOID_LEGACY` carried; county-level sources get a separate rule in Phase 5 | As decided |
 | OQ-VRE | **Resolved (option A):** approximation formulas for every variable; replicate-based validation in Phase 2 (Delaware pilot: close for 5 of 6 covered variables, conservative for `HOU_CROWD`) | As decided |
-| OQ-2020-SENS | No available 5-year window excludes 2020 on 2020 tracts; the 2021-2025 5-year release date is TBD per Census (schedule updated 2026-10-29) | Pending owner decision |
+| OQ-2020-SENS | **Resolved (option A):** sensitivity check against 2021-2025 when released (fallback 2015-2019 via a 2010-to-2020 crosswalk). Owner intends to compare against and likely re-source from 2021-2025; the 5-year release date is TBD per Census (schedule updated 2026-10-29) | As decided; `tractwise check-release` detects the release |
 | OQ-LICENSE | LICENSE is GPLv3 but `pyproject.toml` says MIT | Unchanged |
 | OQ-B1 | Interpretation of baseline model B1 (race/ethnicity composition) | Report B0 and B1 both |
 | OQ-TRANSIT-THRESHOLD | Transit-viability threshold t (S2) | Choose from the national distribution without outcomes; compare 3%, 5%, 10% |

@@ -45,3 +45,20 @@ def test_legacy_selector_reproduces_silent_failures():
     assert resolve({"total_of": "B27001"}, variables) == ["B27001_001E"]
     assert resolve(None, variables) is None
     json.dumps(sel)
+
+
+def test_five_year_available(monkeypatch):
+    import requests
+
+    from tractwise.acs import metadata
+
+    class R:
+        def __init__(self, code):
+            self.status_code = code
+
+        def raise_for_status(self):
+            raise requests.HTTPError(str(self.status_code))
+
+    monkeypatch.setattr(requests, "get", lambda url, timeout: R(200 if "/2024/" in url else 404))
+    assert metadata.five_year_available(2024) is True
+    assert metadata.five_year_available(2025) is False

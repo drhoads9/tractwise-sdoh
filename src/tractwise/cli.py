@@ -25,6 +25,14 @@ def cmd_verify_labels(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_check_release(args: argparse.Namespace) -> int:
+    from tractwise.acs.metadata import five_year_available
+
+    ok = five_year_available(args.acs_year)
+    print(f"ACS 5-year {args.acs_year - 4}-{args.acs_year} on the Census API: {'AVAILABLE' if ok else 'not yet available'}")
+    return 0 if ok else 10
+
+
 def cmd_fetch(args: argparse.Namespace) -> int:
     from tractwise.pipeline import fetch_stage
 
@@ -66,6 +74,10 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("verify-labels", help="Run the label assertion for a vintage")
     add_year(sp)
     sp.set_defaults(func=cmd_verify_labels)
+
+    sp = sub.add_parser("check-release", help="Check whether a new ACS 5-year vintage is on the Census API (exit 10 if not)")
+    sp.add_argument("--acs-year", type=int, default=2025, help="ACS 5-year end year to look for (default 2025 = 2021-2025)")
+    sp.set_defaults(func=cmd_check_release)
 
     sp = sub.add_parser("fetch", help="Label gate, then fetch tract estimates and MOEs")
     add_year(sp)

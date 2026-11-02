@@ -228,3 +228,17 @@ def census_api_key() -> str:
             "and export it (never commit it); stopping per spec 5.1."
         )
     return key
+
+
+def five_year_available(year: int, *, timeout: float = 30.0) -> bool:
+    """True if the Census API serves the ACS 5-year dataset for `year` (checks one small variable endpoint)."""
+    import requests
+
+    url = f"https://api.census.gov/data/{year}/acs/acs5/variables/B01001_001E.json"
+    r = requests.get(url, timeout=timeout)
+    if r.status_code == 200:
+        return True
+    if r.status_code in (404, 400):
+        return False
+    r.raise_for_status()
+    return False
