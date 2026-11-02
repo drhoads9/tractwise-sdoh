@@ -20,6 +20,7 @@ before Checkpoint B or C. Status: `open` unless noted. Last updated: Phase 1 (Ch
 | OQ-LABEL-2b | `SUP_LEP` = the 36 `B16004` "well / not well / not at all" cells over `B16004_001E`. Checked against the Census 2024 Subject Definitions, the Table Shells, and subject table `S1601_C05_001E`: same national count (27,139,643) and identical in all 262 Delaware tracts | 2026-11-01 |
 | OQ-PR | Option A: Puerto Rico stays excluded (50 states + DC). Listed as a limitation and a possible later extension. Basis (verified 2026-11-01): 981 tracts, 3.23M people (0.97% of the 50-state + DC population); USALEEP and PLACES exclude Puerto Rico; SVI 2022 and ADI include it; coverage of CDC WONDER, COVID, overdose and Medicare GV not checked | 2026-11-01 |
 | OQ-CT | Option A: the current Census GEOID is the canonical key. `GEOID_LEGACY` (pre-2022 county-based code) is stored for 879 of 884 Connecticut tracts (the 5 water-only 99xx tracts, population 0, have none); `tractwise.geo.ct` maps legacy codes at load time, returning NaN for unmatched ones. Crosswalk: USDA RUCA file, tract codes identical. County-level sources need a separate rule (see below) | 2026-11-01 |
+| OQ-VRE | Option A: Phase 2 uses the Census approximation formulas for every variable (uniform treatment), validated against replicate-based SEs where tract-level replicates exist (6 of the 9 non-median core variables; not `HOU_PLUMB`, `HOU_KITCH`, `TRN_NOVEH`; median income uses its published MOE). Delaware pilot (`scripts/pilot_vre_delaware.py`): approximation matches replicate SEs closely (median ratio 0.98-1.0) for 5 of 6 variables but overstates SE for `HOU_CROWD` (median x1.33; x2.9 when the numerator is 1-10). Limitation to state: uncertainty is conservative for rare variables | 2026-11-01 |
 | OQ-GIT | Local commits on a working branch, never push; tag `analysis-plan-v1` only after owner approval at Checkpoint C | 2026-11-01 |
 
 ## To revisit in a later phase (owner-directed)
@@ -29,6 +30,7 @@ before Checkpoint B or C. Status: `open` unless noted. Last updated: Phase 1 (Ch
 | OQ-TOPCODE | **Phase 3 sensitivity checks** | Add log-income and rank-income variants of `INC_MEDHHI_INV` (and, if informative, capped income) to the sensitivity set. Report effects on scores, PCA/EFA loadings, domain structure and tract classification, using no outcome data. Decide there whether a transform should become primary. Reference numbers from Phase 1: skewness 1.32 raw vs -0.17 log; Pearson r with poverty -0.63 raw, -0.76 log, -0.72 rank; the 553 top-coded tracts contribute 10.5% of the variance of the raw variable; log income has a heavy low tail (40 tracts below z = -4). |
 | OQ-TOPCODE / OQ-NULLSE | Phase 2 | Coded tracts have no published MOE (`-333333333`); decide how the Monte Carlo treats them. |
 | OQ-CT (county-level sources) | Phase 5 | 7 of 8 legacy Connecticut counties split across 2-3 planning regions, so county-level outcome or benchmark data cannot be mapped exactly by county. Decide per source: leave Connecticut out of that analysis, or use the Census 2022 county-subdivision relationship file with town-based weights. Also confirm which identifier each Phase 3/5 source uses for Connecticut (not yet checked for SVI and ADI). |
+| OQ-VRE | Phase 2 | Extend the Delaware pilot to a national validation of the six covered core variables (bias by numerator size), report it, and state the conservative-uncertainty limitation. Revisit replicates (option B) only if the national bias is large or cross-variable covariance is needed for the composite SE. |
 | OQ-ZVALT-1 | Phase 3 | Report `TRN_ZV_ALT_POOLED` beside `TRN_ZV_ALT` if S3/S4 are in the specification. |
 
 ## Open
@@ -44,16 +46,12 @@ before Checkpoint B or C. Status: `open` unless noted. Last updated: Phase 1 (Ch
 - **OQ-NULLSE:** policy for tracts whose input MOE is null (sentinels `-222222222`, `-333333333`). 3,573 MOE cells are
   `-222222222` (paired one-to-one with null estimates) and 558 are `-333333333` (all `B19013_001E`). Phase 2 decision;
   not made yet. *Default: propagate null SE and exclude those tracts from uncertainty summaries, counted explicitly.*
-- **OQ-VRE: variance replicate tables.** Tract-level replicates exist for 18 of 28 registry tables but not for
-  `B08141`, `B08201`, `B08203`, `B15003`, `B19013`, `B19083`, `B22003`, `B25047`, `B25051`, `C18108`; core variables
-  `HOU_PLUMB`, `HOU_KITCH`, `TRN_NOVEH` are among the missing. *Default: approximation formulas for every variable,
-  replicates used only to validate them on covered tables.*
-
 ### Vintages
 
-- **OQ-2020-SENS: no window excluding 2020.** ACS 2021-2025 is not yet released; the only existing 5-year windows
-  without 2020 end in 2019 or earlier. *Default: use the non-overlapping 2015-2019 comparison for the pandemic-sensitivity
-  check; revisit if 2021-2025 is released before the validation run.*
+- **OQ-2020-SENS: no window excluding 2020.** The 2020-2024 production window contains 2020. As of the Census schedule
+  updated 2026-10-29, the 2025 ACS 1-year was released on 2026-10-29 and the 2021-2025 5-year release date is "TBD"
+  (my earlier note that it was "due after this checkpoint" was not verified). The only existing 5-year windows without 2020
+  end in 2019 or earlier and are on 2010 tract geography. *Default: pending owner decision.*
 - **OQ-2015-LABELS:** ACS 2011-2015 (needed to pair with USALEEP) uses a different label format (no trailing colons;
   "no wife present"; "Worked at home"). The registry's regexes do not match; a format-normalized resolution is required
   in Phase 3/5. *Default: do later.*

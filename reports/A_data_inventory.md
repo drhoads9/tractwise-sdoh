@@ -1,7 +1,7 @@
 # Checkpoint A: Data inventory and variable QA
 
-Generated 2026-11-02 00:34 UTC by `tractwise inventory --acs-year 2024`
-(tractwise 0.2.0, git `94b3944`). Production vintage: **ACS 2020-2024 5-year estimates**
+Generated 2026-11-02 00:40 UTC by `tractwise inventory --acs-year 2024`
+(tractwise 0.2.0, git `d5bafd7`). Production vintage: **ACS 2020-2024 5-year estimates**
 (`acs/acs5`, year 2024), 2020 census tract boundaries. Raw table SHA-256: `635613422f2b837a...`
 (data/interim/acs2024_5yr_tract_raw.parquet). No outcome data have been downloaded or opened.
 
@@ -781,8 +781,8 @@ Full text and defaults in `docs/open_questions.md`. Items needing a decision are
 | OQ-TOPCODE | **Resolved (option B):** leave published values, flag coded tracts; **revisit in Phase 3** with log-income and rank-income sensitivity variants | As decided |
 | OQ-PR | **Resolved (option A):** Puerto Rico stays out; documented limitation | As decided |
 | OQ-CT | **Resolved (option A):** current GEOID canonical, `GEOID_LEGACY` carried; county-level sources get a separate rule in Phase 5 | As decided |
-| OQ-VRE | Approximation formulas (not replicate tables) as the Phase 2 default | Approximation |
-| OQ-2020-SENS | No post-2020 window excludes 2020 yet; 2021-2025 is due after this checkpoint | Use 2015-2019 comparison; revisit when released |
+| OQ-VRE | **Resolved (option A):** approximation formulas for every variable; replicate-based validation in Phase 2 (Delaware pilot: close for 5 of 6 covered variables, conservative for `HOU_CROWD`) | As decided |
+| OQ-2020-SENS | No available 5-year window excludes 2020 on 2020 tracts; the 2021-2025 5-year release date is TBD per Census (schedule updated 2026-10-29) | Pending owner decision |
 | OQ-LICENSE | LICENSE is GPLv3 but `pyproject.toml` says MIT | Unchanged |
 | OQ-B1 | Interpretation of baseline model B1 (race/ethnicity composition) | Report B0 and B1 both |
 | OQ-TRANSIT-THRESHOLD | Transit-viability threshold t (S2) | Choose from the national distribution without outcomes; compare 3%, 5%, 10% |
