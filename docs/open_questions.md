@@ -38,7 +38,7 @@ before Checkpoint B or C. Status: `open` unless noted. Last updated: Phase 1 (Ch
 
 ### Exclusions and data handling
 
-- **OQ-PR: Puerto Rico.** Excluded (50 states + DC). Most benchmark and outcome sources are 50-state + DC.
+- **OQ-PR: Puerto Rico.** Excluded (50 states + DC) pending owner decision. Earlier text said "most benchmark and outcome sources are 50-state + DC"; that was not verified and is only partly true: SVI 2022 and ADI include Puerto Rico, USALEEP and PLACES do not (verified 2026-11-01). Not yet checked: CDC WONDER, COVID, overdose, Medicare GV.
   *Default: excluded.*
 - **OQ-CT: Connecticut identifiers.** ACS 2020-2024 tracts in Connecticut use 2022+ planning-region county codes
   (`09110`-`09190`). Outcome and benchmark data on historical county codes (`09001`-`09015`) need a crosswalk (tract

@@ -1,7 +1,7 @@
 # Checkpoint A: Data inventory and variable QA
 
-Generated 2026-11-02 00:27 UTC by `tractwise inventory --acs-year 2024`
-(tractwise 0.2.0, git `ef7141a`). Production vintage: **ACS 2020-2024 5-year estimates**
+Generated 2026-11-02 00:28 UTC by `tractwise inventory --acs-year 2024`
+(tractwise 0.2.0, git `1b57c87`). Production vintage: **ACS 2020-2024 5-year estimates**
 (`acs/acs5`, year 2024), 2020 census tract boundaries. Raw table SHA-256: `635613422f2b837a...`
 (data/interim/acs2024_5yr_tract_raw.parquet). No outcome data have been downloaded or opened.
 
@@ -754,7 +754,7 @@ limitations section: composite scores will not exist for a set of small, higher-
 | # | Decision / deviation | Reason |
 |---|---|---|
 | 1 | Package and CLI named `tractwise` (not `sdoh_index`) | Owner choice |
-| 2 | Puerto Rico excluded (50 states + DC) | Spec asks to decide and document; benchmark/outcome sources are mostly 50-state + DC. OQ-PR |
+| 2 | Puerto Rico excluded (50 states + DC) | Spec asks to decide and document. SVI and ADI include Puerto Rico; USALEEP and PLACES do not (outcome coverage otherwise unchecked). OQ-PR |
 | 3 | `expected_label_contains` is applied to numerator cells; denominators have their own keyword list | Appendix B keyword lists mix numerator and denominator concepts |
 | 4 | `TRN_TRANSIT`, `SUP_DISAB`, `SUP_LEP` label keywords corrected (cell codes unchanged) | Appendix B strings do not occur in current labels (section 3.2) |
 | 5 | `TRN_ZV_ALT` excludes the pooled "taxi, ride-hailing, motorcycle, bicycle, or other means" cell (`B08141_027E`); `TRN_ZV_ALT_POOLED` keeps it as a sensitivity variant | Owner decision (OQ-ZVALT-1): bicycle cannot be separated, and the cell is mostly "other means" and noisy |

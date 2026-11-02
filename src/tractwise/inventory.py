@@ -655,7 +655,7 @@ def section_decisions() -> str:
 | # | Decision / deviation | Reason |
 |---|---|---|
 | 1 | Package and CLI named `tractwise` (not `sdoh_index`) | Owner choice |
-| 2 | Puerto Rico excluded (50 states + DC) | Spec asks to decide and document; benchmark/outcome sources are mostly 50-state + DC. OQ-PR |
+| 2 | Puerto Rico excluded (50 states + DC) | Spec asks to decide and document. SVI and ADI include Puerto Rico; USALEEP and PLACES do not (outcome coverage otherwise unchecked). OQ-PR |
 | 3 | `expected_label_contains` is applied to numerator cells; denominators have their own keyword list | Appendix B keyword lists mix numerator and denominator concepts |
 | 4 | `TRN_TRANSIT`, `SUP_DISAB`, `SUP_LEP` label keywords corrected (cell codes unchanged) | Appendix B strings do not occur in current labels (section 3.2) |
 | 5 | `TRN_ZV_ALT` excludes the pooled "taxi, ride-hailing, motorcycle, bicycle, or other means" cell (`B08141_027E`); `TRN_ZV_ALT_POOLED` keeps it as a sensitivity variant | Owner decision (OQ-ZVALT-1): bicycle cannot be separated, and the cell is mostly "other means" and noisy |
