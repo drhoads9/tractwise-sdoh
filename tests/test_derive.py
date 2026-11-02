@@ -88,3 +88,16 @@ def test_exclusion_table_reasons():
                                                "income_employment", "transportation"]
     assert ex["primary_reason"].tolist() == ["included", "zero_population", "missing_numerator", "zero_denominator"]
     assert set(core_variable_ids(reg)) >= {"INC_MEDHHI_INV", "TRN_NOVEH"}
+
+
+def test_topcode_flags_do_not_change_values():
+    import pandas as pd
+
+    from tractwise.flags import build_flags
+
+    clean = pd.DataFrame({"GEOID": list("abcd"), "B19013_001E": [250001.0, 2499.0, 80000.0, np.nan]})
+    fl = build_flags(clean)
+    assert fl["INC_MEDHHI_TOPCODED"].tolist() == [True, False, False, False]
+    assert fl["INC_MEDHHI_BOTTOMCODED"].tolist() == [False, True, False, False]
+    assert fl["INC_MEDHHI_CENSORED"].tolist() == [True, True, False, False]
+    assert clean["B19013_001E"].tolist()[0] == 250001.0

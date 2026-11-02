@@ -1,7 +1,7 @@
 # Checkpoint A: Data inventory and variable QA
 
-Generated 2026-11-02 00:12 UTC by `tractwise inventory --acs-year 2024`
-(tractwise 0.2.0, git `cc2f150`). Production vintage: **ACS 2020-2024 5-year estimates**
+Generated 2026-11-02 00:17 UTC by `tractwise inventory --acs-year 2024`
+(tractwise 0.2.0, git `ba92ca5`). Production vintage: **ACS 2020-2024 5-year estimates**
 (`acs/acs5`, year 2024), 2020 census tract boundaries. Raw table SHA-256: `635613422f2b837a...`
 (data/interim/acs2024_5yr_tract_raw.parquet). No outcome data have been downloaded or opened.
 
@@ -545,8 +545,12 @@ unstandardized). Figure: `reports/figures/A_distributions.png`.
 Observations (descriptive, no outcome data used):
 
 - **Median household income is top-coded:** 553 tracts (0.67% of tracts with a value) sit at the Census
-  upper bound of 250,001. A z-score or equal-weight composite will treat them as equal, understating spread at the top.
-  Logged as OQ-TOPCODE.
+  upper bound of 250,001 (and 5 at the 2,499 floor); in all of them the published MOE is null. A z-score or equal-weight
+  composite treats the top-coded tracts as equal, understating spread at the top. **OQ-TOPCODE (resolved, option B):** values are
+  left as published and flagged (`INC_MEDHHI_TOPCODED`, `INC_MEDHHI_BOTTOMCODED`, `INC_MEDHHI_CENSORED` in
+  `data/processed/acs2024_flags.parquet`). **REVISIT IN PHASE 3:** the sensitivity checks must include log-income and rank-income
+  variants of `INC_MEDHHI_INV` and report how scores, loadings and tract classifications change; whether log income should be primary is
+  decided there, without outcome data. The null MOE in coded tracts is handled under OQ-NULLSE (Phase 2).
 - **Zero-inflated housing/transport variables:** `HOU_PLUMB`, `HOU_KITCH`, `HOU_MOBILE`, `HOU_CROWD`, `TRN_NOVEH` have
   low medians (all at or below 5%) with long right tails. Correlation-based methods (PCA/EFA) on such variables are sensitive to
   skew; Phase 3 should report Spearman alongside Pearson and consider the rank variant.
@@ -769,7 +773,7 @@ Full text and defaults in `docs/open_questions.md`. Items needing a decision are
 | OQ-LABEL-2 | Confirm corrected keywords for `SUP_DISAB` and `SUP_LEP` | Corrected keywords in use |
 | OQ-ZVALT-1 | **Resolved:** primary `TRN_ZV_ALT` excludes the pooled cell; `TRN_ZV_ALT_POOLED` is a sensitivity variant | As decided |
 | OQ-EXCL-1 | **Resolved:** complete-case within each domain; composite requires all three domains (no imputation, no dropped variable) | As decided |
-| OQ-TOPCODE | **DECISION:** how to treat median income top-coded at 250,001 | Left as published; flagged |
+| OQ-TOPCODE | **Resolved (option B):** leave published values, flag coded tracts; **revisit in Phase 3** with log-income and rank-income sensitivity variants | As decided |
 | OQ-PR | Confirm Puerto Rico stays out | Excluded |
 | OQ-CT | Connecticut tracts use 2022+ planning-region identifiers; a crosswalk will be needed for outcome and benchmark data keyed on old identifiers | Handle in Phase 5 |
 | OQ-VRE | Approximation formulas (not replicate tables) as the Phase 2 default | Approximation |

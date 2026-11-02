@@ -14,7 +14,16 @@ before Checkpoint B or C. Status: `open` unless noted. Last updated: Phase 1 (Ch
 | OQ-ADI | Owner will download ADI (block group) and place it in `data/raw/`; instructions given when needed (Phase 3) | 2026-11-01 |
 | OQ-EXCL-1 | Complete-case is applied within each domain on that domain's core variables. A domain is scored whenever its own core variables are complete (a missing median income does not block housing or transportation). A tract enters the composite dataset only if all three domains are scored. No imputation; no variable dropped. Provisional until the plan freeze (Checkpoint C) | 2026-11-01 |
 | OQ-ZVALT-1 | `TRN_ZV_ALT` excludes the pooled taxi/ride-hailing/motorcycle/bicycle/other cell (`B08141_027E`); `TRN_ZV_ALT_POOLED` is registered as a sensitivity variant. Departs from the spec wording (bicycle is not counted). Reasons: the pooled all-worker category is about 74% "other means" and 14% bicycle, its share is higher in rural tracts and Alaska, and its MOE exceeds the estimate in 97% of tracts | 2026-11-01 |
+| OQ-TOPCODE | Option B: median household income is left as published; the 553 top-coded (250,001) and 5 bottom-coded (2,499) tracts are flagged (`INC_MEDHHI_TOPCODED`, `INC_MEDHHI_BOTTOMCODED`, `INC_MEDHHI_CENSORED`). **Revisit in Phase 3** (see below) | 2026-11-01 |
 | OQ-GIT | Local commits on a working branch, never push; tag `analysis-plan-v1` only after owner approval at Checkpoint C | 2026-11-01 |
+
+## To revisit in a later phase (owner-directed)
+
+| ID | Revisit in | What |
+|---|---|---|
+| OQ-TOPCODE | **Phase 3 sensitivity checks** | Add log-income and rank-income variants of `INC_MEDHHI_INV` (and, if informative, capped income) to the sensitivity set. Report effects on scores, PCA/EFA loadings, domain structure and tract classification, using no outcome data. Decide there whether a transform should become primary. Reference numbers from Phase 1: skewness 1.32 raw vs -0.17 log; Pearson r with poverty -0.63 raw, -0.76 log, -0.72 rank; the 553 top-coded tracts contribute 10.5% of the variance of the raw variable; log income has a heavy low tail (40 tracts below z = -4). |
+| OQ-TOPCODE / OQ-NULLSE | Phase 2 | Coded tracts have no published MOE (`-333333333`); decide how the Monte Carlo treats them. |
+| OQ-ZVALT-1 | Phase 3 | Report `TRN_ZV_ALT_POOLED` beside `TRN_ZV_ALT` if S3/S4 are in the specification. |
 
 ## Open
 
@@ -31,8 +40,6 @@ before Checkpoint B or C. Status: `open` unless noted. Last updated: Phase 1 (Ch
 
 ### Variable definitions
 
-- **OQ-TOPCODE (DECISION): median household income top code.** 553 tracts (0.67%) are at the Census upper bound
-  250,001. *Default: left as published, flagged; Phase 3 reports the effect of capping and of the rank variant.*
 - **OQ-VEHWORKER:** `TRN_VEH_PER_WORKER` excludes the "3+ workers, exactly 3 vehicles" cell because "3 or more"
   workers makes vehicles < workers undeterminable. The rate is therefore conservative for large households.
   *Default: as implemented.*

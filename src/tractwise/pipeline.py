@@ -15,6 +15,7 @@ from tractwise.acs.metadata import assert_labels_or_stop
 from tractwise.acs.sentinel import clean_frame
 from tractwise.derive import DerivedResult, derive_all
 from tractwise.exclusions import build_exclusion_table
+from tractwise.flags import build_flags
 from tractwise.geo.ruca import attach_ruca
 from tractwise.provenance import write_data_manifest_block
 from tractwise.registry import Registry, moe_cell
@@ -30,6 +31,7 @@ def derived_paths(year: int) -> dict[str, Path]:
         "reasons": paths.PROCESSED_DIR / f"acs{year}_derived_reasons.parquet",
         "tracts": paths.PROCESSED_DIR / f"acs{year}_tracts.parquet",
         "exclusions": paths.PROCESSED_DIR / f"acs{year}_exclusions.parquet",
+        "flags": paths.PROCESSED_DIR / f"acs{year}_flags.parquet",
         "sentinels": paths.INTERIM_DIR / f"acs{year}_sentinel_counts.parquet",
         "fit": paths.PROCESSED_DIR / f"acs{year}_net_pov_fit.json",
     }
@@ -58,6 +60,7 @@ class Phase1Output:
     derived: DerivedResult
     exclusions: pd.DataFrame
     sentinel_counts: pd.DataFrame
+    flags: pd.DataFrame
 
 
 def derive_stage(registry: Registry, year: int, raw: pd.DataFrame | None = None, *, urban_max: int = 3) -> Phase1Output:
@@ -72,6 +75,7 @@ def derive_stage(registry: Registry, year: int, raw: pd.DataFrame | None = None,
     tracts = attach_ruca(meta, urban_max=urban_max)
     tracts.index = meta.index
     excl = build_exclusion_table(tracts, derived, registry)
+    flags = build_flags(clean)
 
     p = derived_paths(year)
     paths.PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
@@ -82,10 +86,11 @@ def derive_stage(registry: Registry, year: int, raw: pd.DataFrame | None = None,
     derived.reasons.astype(str).assign(GEOID=meta["GEOID"].to_numpy()).to_parquet(p["reasons"], index=False)
     tracts.to_parquet(p["tracts"], index=False)
     excl.to_parquet(p["exclusions"], index=False)
+    flags.to_parquet(p["flags"], index=False)
     sentinel_counts.to_parquet(p["sentinels"], index=False)
     if derived.net_pov_fit is not None:
         p["fit"].write_text(json.dumps(derived.net_pov_fit, indent=2))
-    return Phase1Output(tracts, clean, derived, excl, sentinel_counts)
+    return Phase1Output(tracts, clean, derived, excl, sentinel_counts, flags)
 
 
 def load_phase1(registry: Registry, year: int) -> Phase1Output:
@@ -98,4 +103,5 @@ def load_phase1(registry: Registry, year: int) -> Phase1Output:
     fit = json.loads(p["fit"].read_text()) if p["fit"].is_file() else None
     excl = pd.read_parquet(p["exclusions"])
     sent = pd.read_parquet(p["sentinels"])
-    return Phase1Output(tracts, clean, DerivedResult(vals, reas, fit), excl, sent)
+    flags = pd.read_parquet(p["flags"]) if p["flags"].is_file() else build_flags(clean)
+    return Phase1Output(tracts, clean, DerivedResult(vals, reas, fit), excl, sent, flags)
