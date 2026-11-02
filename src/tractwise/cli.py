@@ -36,9 +36,14 @@ def cmd_derive(args: argparse.Namespace) -> int:
     from tractwise.pipeline import derive_stage
 
     out = derive_stage(load_registry(), args.acs_year, urban_max=args.urban_max)
-    n_ex = int(out.exclusions["excluded"].sum())
-    print(f"derived {out.derived.values.shape[1]} variables for {len(out.tracts):,} tracts; "
-          f"{n_ex:,} excluded ({n_ex / len(out.tracts):.2%})")
+    ex = out.exclusions
+    n = len(out.tracts)
+    n_ex = int(ex["composite_excluded"].sum())
+    per_dom = ", ".join(
+        f"{c.removeprefix('domain_eligible_')}={int(ex[c].sum()):,}" for c in ex.columns if c.startswith("domain_eligible_")
+    )
+    print(f"derived {out.derived.values.shape[1]} variables for {n:,} tracts; domains scored: {per_dom}; "
+          f"composite excluded {n_ex:,} ({n_ex / n:.2%})")
     return 0
 
 

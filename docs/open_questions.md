@@ -12,6 +12,7 @@ before Checkpoint B or C. Status: `open` unless noted. Last updated: Phase 1 (Ch
 | OQ-ELDALONE | `SUP_ELDALONE` numerator = `B11010_005E` + `B11010_012E` (replacing the earlier `_003E` + `_008E`) | 2026-11-01 |
 | OQ-LEGACY | Legacy-only variables dropped; the registry is the single source of truth | 2026-11-01 |
 | OQ-ADI | Owner will download ADI (block group) and place it in `data/raw/`; instructions given when needed (Phase 3) | 2026-11-01 |
+| OQ-EXCL-1 | Complete-case is applied within each domain on that domain's core variables. A domain is scored whenever its own core variables are complete (a missing median income does not block housing or transportation). A tract enters the composite dataset only if all three domains are scored. No imputation; no variable dropped. Provisional until the plan freeze (Checkpoint C) | 2026-11-01 |
 | OQ-GIT | Local commits on a working branch, never push; tag `analysis-plan-v1` only after owner approval at Checkpoint C | 2026-11-01 |
 
 ## Open
@@ -41,12 +42,6 @@ before Checkpoint B or C. Status: `open` unless noted. Last updated: Phase 1 (Ch
 
 ### Exclusions and data handling
 
-- **OQ-EXCL-1 (DECISION): exclusion rule.** Complete-case on the 10 core variables excludes 1,490 tracts (1.77%): 793
-  with zero population and 697 populated tracts, 695 of which have a null median household income. The excluded
-  populated tracts are smaller, higher-poverty (where poverty is defined), more rural and more Northeastern than included
-  tracts. Options: (a) keep complete-case; (b) drop `INC_MEDHHI_INV` from the core (it drives almost all populated
-  exclusions); (c) impute. *Default: (a), documented as a limitation. Checkpoint B will show how each choice changes
-  coverage.*
 - **OQ-PR: Puerto Rico.** Excluded (50 states + DC). Most benchmark and outcome sources are 50-state + DC.
   *Default: excluded.*
 - **OQ-CT: Connecticut identifiers.** ACS 2020-2024 tracts in Connecticut use 2022+ planning-region county codes

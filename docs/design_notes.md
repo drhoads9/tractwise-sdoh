@@ -28,6 +28,10 @@ The pre-rewrite package `sdoh_tract` (git `e8ad968`) was removed from the workin
   data, so policy changes need no refetch.
 - **Median income orientation.** `INC_MEDHHI_INV` holds the raw median; inversion happens after standardization in the
   construction step (recorded here per spec 5.3).
+- **Eligibility (OQ-EXCL-1).** Complete-case is decided per domain: a tract gets a domain score if population > 0 and all
+  core variables of that domain are available; the composite requires all three domains. Median income is a core variable of
+  the income/employment domain only, so its absence never blocks housing or transportation. Group-quarters-like tracts
+  (population > 0, zero households) are not scoreable by any rule. Recorded per tract in `acs{year}_exclusions.parquet`.
 - **Missing data.** A derived value is null if any contributing cell is null; zero or negative denominators are null with
   reason `zero_denominator`.
 - **Tract identity.** GEOID = state + county + tract, as published for the vintage. RUCA matching uses both

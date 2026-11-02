@@ -1,4 +1,4 @@
-"""Tract exclusions (spec Section 5.5): complete-case on the core variables, with reasons."""
+"""Tract eligibility (spec Section 5.5): complete-case on core variables within each domain, composite needs all."""
 
 from __future__ import annotations
 
@@ -18,10 +18,24 @@ def core_variable_ids(registry: Registry) -> list[str]:
     return [v.id for v in registry.variables if v.role == "core" and v.domain in FIXED_DOMAINS]
 
 
+def _primary_reason(reasons: pd.DataFrame) -> pd.Series:
+    """Highest-priority non-ok reason across the columns of `reasons` per row ('ok' if none)."""
+    primary = pd.Series("ok", index=reasons.index, dtype="object")
+    for r in reversed(REASON_PRIORITY[1:]):  # lowest priority first so higher priority overwrites
+        primary[reasons.eq(r).any(axis=1)] = r
+    return primary
+
+
 def build_exclusion_table(
     tracts: pd.DataFrame, derived: DerivedResult, registry: Registry
 ) -> pd.DataFrame:
-    """One row per tract: excluded flag, primary reason, detail. `tracts` must align with derived.values."""
+    """Eligibility per tract, decided within each domain and then for the composite.
+
+    Owner decision (OQ-EXCL-1): complete-case is applied to the core variables of each domain separately. A tract
+    gets a domain score if it has population and every core variable of that domain is available, regardless of
+    the other domains. A tract is eligible for the composite only if all three domains are eligible.
+    `tracts` must align with `derived.values`.
+    """
     core = core_variable_ids(registry)
     reasons = derived.reasons[core].astype(str)
     pop = derived.values["AUX_POP"]
@@ -29,17 +43,29 @@ def build_exclusion_table(
     out = pd.DataFrame(index=derived.values.index)
     out["GEOID"] = tracts["GEOID"].to_numpy()
     out["population"] = pop.to_numpy()
-    out["zero_population"] = (pop == 0) | pop.isna()
+    out["zero_population"] = ((pop == 0) | pop.isna()).to_numpy()
 
     not_ok = reasons.ne("ok")
     out["n_core_unavailable"] = not_ok.sum(axis=1).to_numpy()
-    out["excluded"] = out["zero_population"] | (out["n_core_unavailable"] > 0)
 
-    primary = pd.Series("included", index=out.index, dtype="object")
-    for r in reversed(REASON_PRIORITY[1:]):  # lowest priority first so higher priority overwrites
-        primary[reasons.eq(r).any(axis=1)] = r
-    primary[out["zero_population"]] = "zero_population"
-    out["primary_reason"] = primary
+    for dom in FIXED_DOMAINS:
+        ids = [v.id for v in registry.variables if v.role == "core" and v.domain == dom]
+        dom_reason = _primary_reason(reasons[ids])
+        dom_reason[out["zero_population"].to_numpy()] = "zero_population"
+        out[f"domain_reason_{dom}"] = dom_reason.to_numpy()
+        out[f"domain_eligible_{dom}"] = (dom_reason == "ok").to_numpy()
+
+    elig = out[[f"domain_eligible_{d}" for d in FIXED_DOMAINS]]
+    out["composite_eligible"] = elig.all(axis=1)
+    out["composite_excluded"] = ~out["composite_eligible"]
+    out["n_domains_eligible"] = elig.sum(axis=1)
+    out["blocking_domains"] = elig.apply(
+        lambda r: ";".join(d for d, ok in zip(FIXED_DOMAINS, r.to_numpy()) if not ok), axis=1
+    )
+
+    primary = _primary_reason(reasons).replace("ok", "included")
+    primary[out["zero_population"].to_numpy()] = "zero_population"
+    out["primary_reason"] = primary.to_numpy()
 
     detail = pd.Series("", index=out.index, dtype="object")
     sub = reasons[not_ok.any(axis=1)]
@@ -47,10 +73,46 @@ def build_exclusion_table(
         lambda r: ";".join(f"{c}:{x}" for c, x in r.items() if x != "ok"), axis=1
     )
     out["detail"] = detail
-    for dom in FIXED_DOMAINS:
-        ids = [v.id for v in registry.variables if v.role == "core" and v.domain == dom]
-        out[f"complete_{dom}"] = reasons[ids].eq("ok").all(axis=1).to_numpy()
     return out
+
+
+def domain_eligibility_table(excl: pd.DataFrame) -> pd.DataFrame:
+    """Tracts that receive a score per domain and for the composite."""
+    n = len(excl)
+    rows = [
+        {"scope": dom, "n_scored": int(excl[f"domain_eligible_{dom}"].sum()),
+         "share_scored": float(excl[f"domain_eligible_{dom}"].mean()),
+         "n_not_scored": int((~excl[f"domain_eligible_{dom}"]).sum())}
+        for dom in FIXED_DOMAINS
+    ]
+    rows.append({"scope": "composite (all three domains)", "n_scored": int(excl["composite_eligible"].sum()),
+                 "share_scored": float(excl["composite_eligible"].mean()),
+                 "n_not_scored": int(excl["composite_excluded"].sum())})
+    assert sum(r["n_scored"] + r["n_not_scored"] for r in rows) == n * len(rows)
+    return pd.DataFrame(rows)
+
+
+def blocking_pattern_table(excl: pd.DataFrame) -> pd.DataFrame:
+    """Composite-excluded tracts by which domains block them, split by zero population."""
+    ex = excl[excl["composite_excluded"]]
+    t = (
+        ex.assign(populated=~ex["zero_population"])
+        .groupby(["blocking_domains", "populated"]).size().rename("n_tracts").reset_index()
+        .sort_values("n_tracts", ascending=False)
+    )
+    t["blocking_domains"] = t["blocking_domains"].str.replace(";", " + ")
+    t["populated"] = t["populated"].map({True: "yes", False: "no"})
+    return t
+
+
+def populated_excluded_households(excl: pd.DataFrame, clean: pd.DataFrame) -> pd.DataFrame:
+    """Populated composite-excluded tracts by household count (B08201_001E), to separate group-quarters tracts."""
+    d = excl[excl["composite_excluded"] & ~excl["zero_population"]].copy()
+    hh = clean.loc[d.index, "B08201_001E"]
+    d["hh_bucket"] = pd.cut(hh, [-1, 0, 99, 499, np.inf], labels=["0", "1-99", "100-499", "500+"])
+    return d.groupby("hh_bucket", observed=False).size().rename("n_tracts").reset_index().rename(
+        columns={"hh_bucket": "households (B08201_001E)"}
+    )
 
 
 def reason_table(excl: pd.DataFrame, derived: DerivedResult, registry: Registry) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -79,7 +141,7 @@ def compare_included_excluded(
     """Included vs excluded (and excluded-but-populated) on population, rurality, poverty, region."""
     d = pd.DataFrame(
         {
-            "excluded": excl["excluded"].to_numpy(),
+            "excluded": excl["composite_excluded"].to_numpy(),
             "zero_pop": excl["zero_population"].to_numpy(),
             "pop": excl["population"].to_numpy(),
             "rural": (1 - tracts["ruca_urban"]).to_numpy(),

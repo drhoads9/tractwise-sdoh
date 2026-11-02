@@ -19,8 +19,11 @@ from tractwise.acs.metadata import label_drift, load_variables, run_label_assert
 from tractwise.acs.sentinel import SENTINELS
 from tractwise.derive import range_anomalies, run_consistency_checks
 from tractwise.exclusions import (
+    blocking_pattern_table,
     compare_included_excluded,
     core_variable_ids,
+    domain_eligibility_table,
+    populated_excluded_households,
     reason_table,
 )
 from tractwise.legacy import diff_against_registry
@@ -516,34 +519,52 @@ def _excl_sensitivity(out, registry: Registry) -> pd.DataFrame:
 
 
 def section_exclusions(out, registry: Registry) -> str:
-    prim, per_var = reason_table(out.exclusions, out.derived, registry)
-    comp, tests = compare_included_excluded(out.tracts, out.derived, out.exclusions)
+    ex = out.exclusions
+    prim, per_var = reason_table(ex, out.derived, registry)
+    comp, tests = compare_included_excluded(out.tracts, out.derived, ex)
     sens = _excl_sensitivity(out, registry)
-    n_ex = int(out.exclusions["excluded"].sum())
-    n = len(out.exclusions)
+    dom = domain_eligibility_table(ex)
+    pattern = blocking_pattern_table(ex)
+    hh = populated_excluded_households(ex, out.clean)
+    n_ex = int(ex["composite_excluded"].sum())
+    n = len(ex)
     pop_ex = comp.set_index("group").loc["excluded, population > 0"]
     inc = comp.set_index("group").loc["included"]
     comp_t = comp.set_index("group").T.reset_index().rename(columns={"index": "metric"})
+    populated = ~ex["zero_population"]
+    only_income = populated & ex["blocking_domains"].eq("income_employment")
+    income_only_pop = float(ex.loc[only_income, "population"].sum())
+    n_housing_scored = int((ex["domain_eligible_housing"] & ex["composite_excluded"]).sum())
+    n_transport_scored = int((ex["domain_eligible_transportation"] & ex["composite_excluded"]).sum())
     n_missing_med = int(
-        (
-            out.exclusions["excluded"]
-            & ~out.exclusions["zero_population"]
-            & (out.derived.reasons["INC_MEDHHI_INV"].astype(str) == "missing_numerator")
-        ).sum()
+        (populated & ex["composite_excluded"] & (out.derived.reasons["INC_MEDHHI_INV"].astype(str) == "missing_numerator")).sum()
     )
-    return f"""## 10. Exclusions (complete-case on the core variables)
+    return f"""## 10. Exclusions (complete-case within each domain; the composite needs all three)
 
-Primary rule (spec 2.0, "complete-case on the variables of the specification"): a tract is excluded if its population is
-zero or any **core** variable of the three fixed domains is unavailable (`{', '.join(core_variable_ids(registry))}`).
-The specification is not yet frozen, so this is the provisional rule; Checkpoint B will revisit it for the chosen
-specification. Every excluded tract, with reasons, is in `data/processed/acs2024_exclusions.parquet` (local; regenerate
-with `tractwise derive`).
+**Rule (owner decision on OQ-EXCL-1).** Complete-case is applied to the core variables of each fixed domain separately
+(`{', '.join(core_variable_ids(registry))}`). A tract receives a **domain score** if its population is above zero and every
+core variable of that domain is available, whatever the status of the other domains: a missing median household income
+blocks the income/employment domain only, and housing and transportation are still calculated. A tract is in the
+**composite score dataset** only if all three domains are scored. The specification is not yet frozen, so this remains
+the provisional rule until Checkpoint C. Per-tract flags, reasons and blocking domains are in
+`data/processed/acs2024_exclusions.parquet` (local; regenerate with `tractwise derive`): `domain_eligible_<domain>`,
+`domain_reason_<domain>`, `composite_eligible`, `composite_excluded`, `blocking_domains`.
 
-**{n_ex:,} of {n:,} tracts excluded ({_pct(n_ex / n)}).** The earlier design reported about 2.5%; this pull does not reproduce that
-number, but the earlier variable set was different (25 candidates), so the figures are not comparable. The sensitivity
-table below shows how the share rises as more variables are required.
+**{n_ex:,} of {n:,} tracts ({_pct(n_ex / n)}) are not in the composite dataset.** The sensitivity table in 10.3 shows how the
+composite share changes as more variables are required.
 
-### 10.1 Reasons
+### 10.1 Tracts scored per domain and for the composite
+
+{md_table(dom)}
+
+Of the {n_ex:,} tracts left out of the composite, {n_housing_scored:,} still receive a housing score and {n_transport_scored:,} still
+receive a transportation score. Which domains block each composite-excluded tract:
+
+{md_table(pattern)}
+
+### 10.2 Reasons (for the composite exclusion)
+
+The primary reason ranks zero population first, then zero denominator, then missing numerator, then missing denominator.
 
 {md_table(prim)}
 
@@ -551,33 +572,37 @@ Per core variable (counts over all tracts; a tract can be unavailable on several
 
 {md_table(per_var)}
 
-### 10.2 Sensitivity of the exclusion share to the variable set
+Populated tracts left out of the composite, by household count. Tracts with zero households have people but no households, which
+I infer (the group-quarters tables were not fetched) are institutional or group-quarters populations; every household-based
+denominator is zero there, so no rule scores them. The 1-99 household tracts are nearly as sparse. The 500+ household tracts are
+ordinary tracts whose median income was suppressed:
+
+{md_table(hh)}
+
+### 10.3 Sensitivity of the composite share to the variable set
 
 {md_table(sens)}
 
-### 10.3 Included versus excluded tracts
+### 10.4 Included versus left-out tracts (composite dataset)
 
 {md_table(comp_t, floatfmt="{:.4g}")}
 
-Tests (included versus excluded tracts with population > 0; with this many tracts every difference is "significant",
-so read the effect sizes in the table above, not the p-values):
+Tests (composite-included versus composite-excluded tracts with population > 0; with this many tracts every difference is
+"significant", so read the effect sizes in the table above, not the p-values):
 
 {md_table(tests, floatfmt="{:.4g}")}
 
-**Is exclusion plausibly non-random? Yes, in the direction of the most disadvantaged and smallest tracts.** Populated
-excluded tracts (n={int(pop_ex['n_tracts']):,}) have a median population of {pop_ex['pop_median']:.0f} versus {inc['pop_median']:.0f} for included tracts, a
+**Is the composite exclusion plausibly non-random? Yes, in the direction of the most disadvantaged and smallest tracts.** Populated
+tracts left out of the composite (n={int(pop_ex['n_tracts']):,}) have a median population of {pop_ex['pop_median']:.0f} versus {inc['pop_median']:.0f} for included tracts, a
 mean poverty rate of {_pct(pop_ex['poverty_mean_where_defined'])} (defined for only {_pct(pop_ex['poverty_defined_share'])} of them) versus
 {_pct(inc['poverty_mean_where_defined'])}, a rural share of {_pct(pop_ex['share_rural_ruca4plus'])} versus {_pct(inc['share_rural_ruca4plus'])}, and
 over-representation in the Northeast ({_pct(pop_ex['share_Northeast'])} versus {_pct(inc['share_Northeast'])}).
-{n_missing_med:,} of the {int(pop_ex['n_tracts']):,} populated excluded tracts ({100 * n_missing_med / pop_ex['n_tracts']:.1f}%) are excluded because of a missing median household income
-(`INC_MEDHHI_INV`; this counts every tract with a null median, whatever its listed primary reason in 10.1, because the primary-reason
-priority ranks a zero denominator above a missing numerator). The Census sets the median null when too few sample households
-exist or when the MOE exceeds the median. Only {int(pop_ex['n_tracts']) - n_missing_med} populated excluded tract(s) are excluded without a null median.
-Median household income is therefore effectively the single variable that drives exclusion of populated tracts. Poverty is undefined for
-{100 * (1 - pop_ex['poverty_defined_share']):.0f}% of the populated excluded tracts, so the poverty figure above describes only
-the part of the group where it can be computed. What the data support: index scores will not exist for a set of small tracts whose
-observed poverty is far above the national tract mean. This belongs in the limitations section. The owner should decide whether to
-(a) keep complete-case, (b) drop `INC_MEDHHI_INV` from the core, or (c) impute (OQ-EXCL-1).
+{n_missing_med:,} of the {int(pop_ex['n_tracts']):,} populated left-out tracts have a null median household income
+(`INC_MEDHHI_INV`; counted whatever the primary reason in 10.2). The Census sets the median null when too few sample households exist.
+{int(only_income.sum()):,} populated tracts ({income_only_pop:,.0f} people) are left out of the composite **only** because of the
+income/employment domain (nearly all through the null median); they keep housing and transportation scores. Poverty is undefined for {100 * (1 - pop_ex['poverty_defined_share']):.0f}% of the populated
+left-out tracts, so the poverty figure above describes only the part of the group where it can be computed. This belongs in the
+limitations section: composite scores will not exist for a set of small, higher-poverty and more rural tracts.
 """
 
 
@@ -621,7 +646,7 @@ def section_decisions() -> str:
 | 4 | `TRN_TRANSIT`, `SUP_DISAB`, `SUP_LEP` label keywords corrected (cell codes unchanged) | Appendix B strings do not occur in current labels (section 3.2) |
 | 5 | `TRN_ZV_ALT` includes the pooled "taxi, ride-hailing, motorcycle, bicycle, or other means" cell (`B08141_027E`) | Bicycle cannot be separated; OQ-ZVALT-1 |
 | 6 | `TRN_VEH_PER_WORKER` excludes the ambiguous "3+ workers, exactly 3 vehicles" cell | Cannot tell if vehicles < workers; the rate is conservative |
-| 7 | Primary exclusion rule = zero population or any core variable unavailable | Provisional pending the frozen specification (OQ-EXCL-1) |
+| 7 | Eligibility = complete-case on core variables within each domain; the composite requires all three domains | Owner decision (OQ-EXCL-1); provisional until the specification is frozen |
 | 8 | Raw ACS values are stored losslessly; cleaned values are a separate table | Allows policy changes (null-SE handling) without refetching |
 | 9 | Legacy-only variables (foreign-born, 65+ share, moderate rent burden, renter share, broadband, low-wage occupation) dropped | Owner decision; registry is the single source of truth |
 | 10 | Production venv recreated from Anaconda Python 3.12.7; dependencies pinned in `requirements.txt` | No Homebrew Python available; the old venv was 3.9 |
@@ -650,7 +675,8 @@ def write_report_a(registry: Registry, year: int, compare_vintages: list[int] | 
     figure_distributions(out, registry)
     dist_txt, _ = section_distributions(out, registry)
     n_tracts = len(out.tracts)
-    n_ex = int(out.exclusions["excluded"].sum())
+    n_ex = int(out.exclusions["composite_excluded"].sum())
+    n_inc_only = int((~out.exclusions["zero_population"] & out.exclusions["blocking_domains"].eq("income_employment")).sum())
 
     head = f"""# Checkpoint A: Data inventory and variable QA
 
@@ -669,8 +695,10 @@ Generated {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')} by `tractw
   were wrong, as the spec suspected. The `B22010`-versus-`B22003` SNAP question is resolved in favor of `B22003`.
   The four `O` social-support variables were resolved from the legacy *intent*; the elderly-living-alone numerator
   needed a correction you confirmed.
-- **{n_ex:,} tracts ({_pct(n_ex / n_tracts)}) are excluded** under the provisional core complete-case rule. The excluded populated
-  tracts are small, higher-poverty and more rural (section 10). This is non-random and is a limitation.
+- **Exclusion rule (your decision on OQ-EXCL-1):** complete-case within each domain; the composite needs all three domains.
+  {n_ex:,} tracts ({_pct(n_ex / n_tracts)}) are left out of the composite; {n_inc_only:,} of them are blocked only by the income/employment domain
+  (almost all by a suppressed median household income) and still get housing and transportation scores. The left-out populated tracts are small, higher-poverty and more rural
+  (section 10). This is non-random and is a limitation.
 - **Median household income is the weakest core variable:** top-coded at 250,001 and null in {int((out.derived.reasons['INC_MEDHHI_INV'].astype(str) == 'missing_numerator').sum()):,} tracts.
 - **Variance replicate tables cannot cover everything:** 10 of 28 registry tables (including core `HOU_PLUMB`,
   `HOU_KITCH`, `TRN_NOVEH`) have no tract-level replicates, so Phase 2 will default to approximation formulas.
@@ -698,7 +726,7 @@ Full text and defaults in `docs/open_questions.md`. Items needing a decision are
 | OQ-LABEL-1 | Confirm relaxing the `TRN_TRANSIT` keyword from "Public transportation (excluding taxicab)" to "Public transportation" (cell `B08301_010E` unchanged) | Relaxed keyword in use |
 | OQ-LABEL-2 | Confirm corrected keywords for `SUP_DISAB` and `SUP_LEP` | Corrected keywords in use |
 | OQ-ZVALT-1 | **DECISION:** include the pooled taxi/motorcycle/bicycle/other cell in `TRN_ZV_ALT`? | Included |
-| OQ-EXCL-1 | **DECISION:** the exclusion rule. Keep complete-case on core, drop `INC_MEDHHI_INV`, or impute? | Complete-case on core |
+| OQ-EXCL-1 | **Resolved:** complete-case within each domain; composite requires all three domains (no imputation, no dropped variable) | As decided |
 | OQ-TOPCODE | **DECISION:** how to treat median income top-coded at 250,001 | Left as published; flagged |
 | OQ-PR | Confirm Puerto Rico stays out | Excluded |
 | OQ-CT | Connecticut tracts use 2022+ planning-region identifiers; a crosswalk will be needed for outcome and benchmark data keyed on old identifiers | Handle in Phase 5 |

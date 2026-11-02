@@ -79,6 +79,12 @@ def test_exclusion_table_reasons():
     res = derive_all(df, reg)
     tracts = pd.DataFrame({"GEOID": list("abcd")})
     ex = build_exclusion_table(tracts, res, reg)
-    assert ex["excluded"].tolist() == [False, True, True, True]
+    assert ex["composite_excluded"].tolist() == [False, True, True, True]
+    # Domain-level rule: missing income blocks only the income domain, not housing or transportation.
+    assert ex["domain_eligible_income_employment"].tolist() == [True, False, False, True]
+    assert ex["domain_eligible_housing"].tolist() == [True, False, True, True]
+    assert ex["domain_eligible_transportation"].tolist() == [True, False, True, False]
+    assert ex["blocking_domains"].tolist() == ["", "income_employment;housing;transportation",
+                                               "income_employment", "transportation"]
     assert ex["primary_reason"].tolist() == ["included", "zero_population", "missing_numerator", "zero_denominator"]
     assert set(core_variable_ids(reg)) >= {"INC_MEDHHI_INV", "TRN_NOVEH"}

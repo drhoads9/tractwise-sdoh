@@ -1,7 +1,7 @@
 # Checkpoint A: Data inventory and variable QA
 
-Generated 2026-11-01 23:49 UTC by `tractwise inventory --acs-year 2024`
-(tractwise 0.2.0, git `ae24b7a`). Production vintage: **ACS 2020-2024 5-year estimates**
+Generated 2026-11-02 00:04 UTC by `tractwise inventory --acs-year 2024`
+(tractwise 0.2.0, git `68e46e8`). Production vintage: **ACS 2020-2024 5-year estimates**
 (`acs/acs5`, year 2024), 2020 census tract boundaries. Raw table SHA-256: `635613422f2b837a...`
 (data/interim/acs2024_5yr_tract_raw.parquet). No outcome data have been downloaded or opened.
 
@@ -15,8 +15,10 @@ Generated 2026-11-01 23:49 UTC by `tractwise inventory --acs-year 2024`
   were wrong, as the spec suspected. The `B22010`-versus-`B22003` SNAP question is resolved in favor of `B22003`.
   The four `O` social-support variables were resolved from the legacy *intent*; the elderly-living-alone numerator
   needed a correction you confirmed.
-- **1,490 tracts (1.77%) are excluded** under the provisional core complete-case rule. The excluded populated
-  tracts are small, higher-poverty and more rural (section 10). This is non-random and is a limitation.
+- **Exclusion rule (your decision on OQ-EXCL-1):** complete-case within each domain; the composite needs all three domains.
+  1,490 tracts (1.77%) are left out of the composite; 423 of them are blocked only by the income/employment domain
+  (almost all by a suppressed median household income) and still get housing and transportation scores. The left-out populated tracts are small, higher-poverty and more rural
+  (section 10). This is non-random and is a limitation.
 - **Median household income is the weakest core variable:** top-coded at 250,001 and null in 1,488 tracts.
 - **Variance replicate tables cannot cover everything:** 10 of 28 registry tables (including core `HOU_PLUMB`,
   `HOU_KITCH`, `TRN_NOVEH`) have no tract-level replicates, so Phase 2 will default to approximation formulas.
@@ -596,19 +598,43 @@ Cross-cell identities (spec 5.3, commuter denominator):
 registry's use of either denominator is equivalent. Proportion range check: 0 derived proportion values fall
 outside [0, 1] across 29 proportion variables.
 
-## 10. Exclusions (complete-case on the core variables)
+## 10. Exclusions (complete-case within each domain; the composite needs all three)
 
-Primary rule (spec 2.0, "complete-case on the variables of the specification"): a tract is excluded if its population is
-zero or any **core** variable of the three fixed domains is unavailable (`INC_UNEMP, INC_MEDHHI_INV, INC_POV, HOU_PLUMB, HOU_KITCH, HOU_MOBILE, HOU_CROWD, TRN_LONG45, TRN_LONG60, TRN_NOVEH`).
-The specification is not yet frozen, so this is the provisional rule; Checkpoint B will revisit it for the chosen
-specification. Every excluded tract, with reasons, is in `data/processed/acs2024_exclusions.parquet` (local; regenerate
-with `tractwise derive`).
+**Rule (owner decision on OQ-EXCL-1).** Complete-case is applied to the core variables of each fixed domain separately
+(`INC_UNEMP, INC_MEDHHI_INV, INC_POV, HOU_PLUMB, HOU_KITCH, HOU_MOBILE, HOU_CROWD, TRN_LONG45, TRN_LONG60, TRN_NOVEH`). A tract receives a **domain score** if its population is above zero and every
+core variable of that domain is available, whatever the status of the other domains: a missing median household income
+blocks the income/employment domain only, and housing and transportation are still calculated. A tract is in the
+**composite score dataset** only if all three domains are scored. The specification is not yet frozen, so this remains
+the provisional rule until Checkpoint C. Per-tract flags, reasons and blocking domains are in
+`data/processed/acs2024_exclusions.parquet` (local; regenerate with `tractwise derive`): `domain_eligible_<domain>`,
+`domain_reason_<domain>`, `composite_eligible`, `composite_excluded`, `blocking_domains`.
 
-**1,490 of 84,401 tracts excluded (1.77%).** The earlier design reported about 2.5%; this pull does not reproduce that
-number, but the earlier variable set was different (25 candidates), so the figures are not comparable. The sensitivity
-table below shows how the share rises as more variables are required.
+**1,490 of 84,401 tracts (1.77%) are not in the composite dataset.** The sensitivity table in 10.3 shows how the
+composite share changes as more variables are required.
 
-### 10.1 Reasons
+### 10.1 Tracts scored per domain and for the composite
+
+| scope | n_scored | share_scored | n_not_scored |
+|---|---|---|---|
+| income_employment | 82,913 | 0.982 | 1,488 |
+| housing | 83,359 | 0.988 | 1,042 |
+| transportation | 83,334 | 0.987 | 1,067 |
+| composite (all three domains) | 82,911 | 0.982 | 1,490 |
+
+Of the 1,490 tracts left out of the composite, 448 still receive a housing score and 423 still
+receive a transportation score. Which domains block each composite-excluded tract:
+
+| blocking_domains | populated | n_tracts |
+|---|---|---|
+| income_employment + housing + transportation | no | 793 |
+| income_employment | yes | 423 |
+| income_employment + housing + transportation | yes | 249 |
+| income_employment + transportation | yes | 23 |
+| transportation | yes | 2 |
+
+### 10.2 Reasons (for the composite exclusion)
+
+The primary reason ranks zero population first, then zero denominator, then missing numerator, then missing denominator.
 
 | primary_reason | n_tracts | share |
 |---|---|---|
@@ -632,7 +658,19 @@ Per core variable (counts over all tracts; a tract can be unavailable on several
 | TRN_LONG60 | 0 | 83,446 | 955 |
 | TRN_NOVEH | 0 | 83,359 | 1,042 |
 
-### 10.2 Sensitivity of the exclusion share to the variable set
+Populated tracts left out of the composite, by household count. Tracts with zero households have people but no households, which
+I infer (the group-quarters tables were not fetched) are institutional or group-quarters populations; every household-based
+denominator is zero there, so no rule scores them. The 1-99 household tracts are nearly as sparse. The 500+ household tracts are
+ordinary tracts whose median income was suppressed:
+
+| households (B08201_001E) | n_tracts |
+|---|---|
+| 0 | 249 |
+| 1-99 | 190 |
+| 100-499 | 72 |
+| 500+ | 186 |
+
+### 10.3 Sensitivity of the composite share to the variable set
 
 | Complete-case set | n_variables | n_excluded | share_excluded |
 |---|---|---|---|
@@ -640,7 +678,7 @@ Per core variable (counts over all tracts; a tract can be unavailable on several
 | core + candidates, fixed domains (excl. context vars and variants) | 20 | 2,372 | 0.028 |
 | ... + exploratory-domain primary variables (SUP_*, FOOD_SNAP) | 26 | 2,434 | 0.029 |
 
-### 10.3 Included versus excluded tracts
+### 10.4 Included versus left-out tracts (composite dataset)
 
 | metric | included | excluded (all) | excluded, population > 0 |
 |---|---|---|---|
@@ -658,8 +696,8 @@ Per core variable (counts over all tracts; a tract can be unavailable on several
 | share_South | 0.383 | 0.3463 | 0.3415 |
 | share_West | 0.2232 | 0.202 | 0.208 |
 
-Tests (included versus excluded tracts with population > 0; with this many tracts every difference is "significant",
-so read the effect sizes in the table above, not the p-values):
+Tests (composite-included versus composite-excluded tracts with population > 0; with this many tracts every difference is
+"significant", so read the effect sizes in the table above, not the p-values):
 
 | comparison | test | statistic | p_value |
 |---|---|---|---|
@@ -668,20 +706,17 @@ so read the effect sizes in the table above, not the p-values):
 | included vs excluded(pop>0): rurality | chi-square | 15.55 | 8.052e-05 |
 | included vs excluded(pop>0): region | chi-square | 37.64 | 3.362e-08 |
 
-**Is exclusion plausibly non-random? Yes, in the direction of the most disadvantaged and smallest tracts.** Populated
-excluded tracts (n=697) have a median population of 1580 versus 3805 for included tracts, a
+**Is the composite exclusion plausibly non-random? Yes, in the direction of the most disadvantaged and smallest tracts.** Populated
+tracts left out of the composite (n=697) have a median population of 1580 versus 3805 for included tracts, a
 mean poverty rate of 35.77% (defined for only 72.74% of them) versus
 13.44%, a rural share of 25.54% versus 19.52%, and
 over-representation in the Northeast (26.11% versus 17.32%).
-695 of the 697 populated excluded tracts (99.7%) are excluded because of a missing median household income
-(`INC_MEDHHI_INV`; this counts every tract with a null median, whatever its listed primary reason in 10.1, because the primary-reason
-priority ranks a zero denominator above a missing numerator). The Census sets the median null when too few sample households
-exist or when the MOE exceeds the median. Only 2 populated excluded tract(s) are excluded without a null median.
-Median household income is therefore effectively the single variable that drives exclusion of populated tracts. Poverty is undefined for
-27% of the populated excluded tracts, so the poverty figure above describes only
-the part of the group where it can be computed. What the data support: index scores will not exist for a set of small tracts whose
-observed poverty is far above the national tract mean. This belongs in the limitations section. The owner should decide whether to
-(a) keep complete-case, (b) drop `INC_MEDHHI_INV` from the core, or (c) impute (OQ-EXCL-1).
+695 of the 697 populated left-out tracts have a null median household income
+(`INC_MEDHHI_INV`; counted whatever the primary reason in 10.2). The Census sets the median null when too few sample households exist.
+423 populated tracts (894,515 people) are left out of the composite **only** because of the
+income/employment domain (nearly all through the null median); they keep housing and transportation scores. Poverty is undefined for 27% of the populated
+left-out tracts, so the poverty figure above describes only the part of the group where it can be computed. This belongs in the
+limitations section: composite scores will not exist for a set of small, higher-poverty and more rural tracts.
 
 ## 11. Spec Section 14 VERIFY items touched in Phase 1
 
@@ -706,7 +741,7 @@ observed poverty is far above the national tract mean. This belongs in the limit
 | 4 | `TRN_TRANSIT`, `SUP_DISAB`, `SUP_LEP` label keywords corrected (cell codes unchanged) | Appendix B strings do not occur in current labels (section 3.2) |
 | 5 | `TRN_ZV_ALT` includes the pooled "taxi, ride-hailing, motorcycle, bicycle, or other means" cell (`B08141_027E`) | Bicycle cannot be separated; OQ-ZVALT-1 |
 | 6 | `TRN_VEH_PER_WORKER` excludes the ambiguous "3+ workers, exactly 3 vehicles" cell | Cannot tell if vehicles < workers; the rate is conservative |
-| 7 | Primary exclusion rule = zero population or any core variable unavailable | Provisional pending the frozen specification (OQ-EXCL-1) |
+| 7 | Eligibility = complete-case on core variables within each domain; the composite requires all three domains | Owner decision (OQ-EXCL-1); provisional until the specification is frozen |
 | 8 | Raw ACS values are stored losslessly; cleaned values are a separate table | Allows policy changes (null-SE handling) without refetching |
 | 9 | Legacy-only variables (foreign-born, 65+ share, moderate rent burden, renter share, broadband, low-wage occupation) dropped | Owner decision; registry is the single source of truth |
 | 10 | Production venv recreated from Anaconda Python 3.12.7; dependencies pinned in `requirements.txt` | No Homebrew Python available; the old venv was 3.9 |
@@ -721,7 +756,7 @@ Full text and defaults in `docs/open_questions.md`. Items needing a decision are
 | OQ-LABEL-1 | Confirm relaxing the `TRN_TRANSIT` keyword from "Public transportation (excluding taxicab)" to "Public transportation" (cell `B08301_010E` unchanged) | Relaxed keyword in use |
 | OQ-LABEL-2 | Confirm corrected keywords for `SUP_DISAB` and `SUP_LEP` | Corrected keywords in use |
 | OQ-ZVALT-1 | **DECISION:** include the pooled taxi/motorcycle/bicycle/other cell in `TRN_ZV_ALT`? | Included |
-| OQ-EXCL-1 | **DECISION:** the exclusion rule. Keep complete-case on core, drop `INC_MEDHHI_INV`, or impute? | Complete-case on core |
+| OQ-EXCL-1 | **Resolved:** complete-case within each domain; composite requires all three domains (no imputation, no dropped variable) | As decided |
 | OQ-TOPCODE | **DECISION:** how to treat median income top-coded at 250,001 | Left as published; flagged |
 | OQ-PR | Confirm Puerto Rico stays out | Excluded |
 | OQ-CT | Connecticut tracts use 2022+ planning-region identifiers; a crosswalk will be needed for outcome and benchmark data keyed on old identifiers | Handle in Phase 5 |
