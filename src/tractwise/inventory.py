@@ -662,7 +662,7 @@ def section_decisions() -> str:
 | 3 | `expected_label_contains` is applied to numerator cells; denominators have their own keyword list | Appendix B keyword lists mix numerator and denominator concepts |
 | 4 | `TRN_TRANSIT`, `SUP_DISAB`, `SUP_LEP` label keywords corrected (cell codes unchanged) | Appendix B strings do not occur in current labels (section 3.2) |
 | 5 | `TRN_ZV_ALT` excludes the pooled "taxi, ride-hailing, motorcycle, bicycle, or other means" cell (`B08141_027E`); `TRN_ZV_ALT_POOLED` keeps it as a sensitivity variant | Owner decision (OQ-ZVALT-1): bicycle cannot be separated, and the cell is mostly "other means" and noisy |
-| 6 | `TRN_VEH_PER_WORKER` excludes the ambiguous "3+ workers, exactly 3 vehicles" cell | Cannot tell if vehicles < workers; the rate is conservative |
+| 6 | `TRN_VEH_PER_WORKER` is the lower bound (excludes the ambiguous "3+ workers, exactly 3 vehicles" cell); `TRN_VEH_PER_WORKER_UB` adds it as a sensitivity variant | Owner decision (OQ-VEHWORKER, option B): cannot tell if vehicles < workers; the two bounds differ by 3.7 points nationally and change the quintile of 41% of tracts |
 | 7 | Eligibility = complete-case on core variables within each domain; the composite requires all three domains | Owner decision (OQ-EXCL-1); provisional until the specification is frozen |
 | 8 | Raw ACS values are stored losslessly; cleaned values are a separate table | Allows policy changes (null-SE handling) without refetching |
 | 9 | Legacy-only variables (foreign-born, 65+ share, moderate rent burden, renter share, broadband, low-wage occupation) dropped | Owner decision; registry is the single source of truth |
@@ -764,6 +764,7 @@ Full text and defaults in `docs/open_questions.md`. Items needing a decision are
 | OQ-VRE | **Resolved (option A):** approximation formulas for every variable; replicate-based validation in Phase 2 (Delaware pilot: close for 5 of 6 covered variables, conservative for `HOU_CROWD`) | As decided |
 | OQ-2020-SENS | **Resolved (option A):** sensitivity check against 2021-2025 when released (fallback 2015-2019 via a 2010-to-2020 crosswalk). Owner intends to compare against and likely re-source from 2021-2025; the 5-year release date is TBD per Census (schedule updated 2026-10-29) | As decided; `tractwise check-release` detects the release |
 | OQ-LICENSE | **Resolved (option A):** code Apache-2.0; published data/reports intended CC BY 4.0; ADI never redistributed | Owner to confirm institutional ownership before release |
+| OQ-VEHWORKER | **Resolved (option B):** lower-bound `TRN_VEH_PER_WORKER` plus upper-bound variant `TRN_VEH_PER_WORKER_UB` | Phase 3 reports both |
 | OQ-B1 | Interpretation of baseline model B1 (race/ethnicity composition) | Report B0 and B1 both |
 | OQ-TRANSIT-THRESHOLD | Transit-viability threshold t (S2) | Choose from the national distribution without outcomes; compare 3%, 5%, 10% |
 | OQ-FOOD / OQ-S5 | **Resolved:** Food Access stays ACS-only and exploratory (option A); non-ACS transit supply (S5) is not used | Redundancy gate in Phase 3 decides the domain's final name or fold-in |

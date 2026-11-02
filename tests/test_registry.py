@@ -94,3 +94,13 @@ def test_zv_alt_excludes_pooled_cell_and_variant_includes_it():
     assert "B08141_027E" not in reg.by_id["TRN_ZV_ALT"].numerator_cells
     assert "B08141_027E" in reg.by_id["TRN_ZV_ALT_POOLED"].numerator_cells
     assert set(reg.by_id["TRN_ZV_ALT"].numerator_cells) < set(reg.by_id["TRN_ZV_ALT_POOLED"].numerator_cells)
+
+
+def test_veh_per_worker_upper_bound_adds_only_the_ambiguous_cell():
+    reg = load_registry()
+    lo = reg.by_id["TRN_VEH_PER_WORKER"]
+    ub = reg.by_id["TRN_VEH_PER_WORKER_UB"]
+    assert set(ub.numerator_cells) - set(lo.numerator_cells) == {"B08203_029E"}
+    assert set(lo.numerator_cells) < set(ub.numerator_cells)
+    assert ub.denominator_cells == lo.denominator_cells
+    assert ub.denominator_subtract_cells == lo.denominator_subtract_cells

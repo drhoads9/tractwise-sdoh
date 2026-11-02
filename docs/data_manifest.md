@@ -28,7 +28,7 @@ Rewritten by `tractwise fetch` and `tractwise inventory`.
 <!-- BEGIN AUTO: raw-download-summary -->
 | Dataset | Files | Earliest retrieval (UTC) | Latest retrieval (UTC) | Base URL (query string and key omitted) |
 |---|---|---|---|---|
-| census_acs5_2024_tract | 408 | 2026-11-01T23:36:09Z | 2026-11-01T23:37:50Z | `https://api.census.gov/data/2024/acs/acs5` |
+| census_acs5_2024_tract | 765 | 2026-11-01T23:36:09Z | 2026-11-02T00:56:19Z | `https://api.census.gov/data/2024/acs/acs5` |
 | census_acs5_2024_variance_replicates_tract_de | 5 | 2026-11-02T00:36:18Z | 2026-11-02T00:36:18Z | `https://www2.census.gov/programs-surveys/acs/replicate_estimates/2024/data/5-year/140/B08303_10.csv.zip` |
 | census_acs5_variables_2015 | 1 | 2026-11-01T23:44:39Z | 2026-11-01T23:44:39Z | `https://api.census.gov/data/2015/acs/acs5/variables.json` |
 | census_acs5_variables_2019 | 1 | 2026-11-01T23:43:29Z | 2026-11-01T23:43:29Z | `https://api.census.gov/data/2019/acs/acs5/variables.json` |

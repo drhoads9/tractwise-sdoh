@@ -1,14 +1,14 @@
 # Checkpoint A: Data inventory and variable QA
 
-Generated 2026-11-02 00:50 UTC by `tractwise inventory --acs-year 2024`
-(tractwise 0.2.0, git `af03646`). Production vintage: **ACS 2020-2024 5-year estimates**
-(`acs/acs5`, year 2024), 2020 census tract boundaries. Raw table SHA-256: `635613422f2b837a...`
+Generated 2026-11-02 00:56 UTC by `tractwise inventory --acs-year 2024`
+(tractwise 0.2.0, git `0419d6c`). Production vintage: **ACS 2020-2024 5-year estimates**
+(`acs/acs5`, year 2024), 2020 census tract boundaries. Raw table SHA-256: `d705241c0a8db3c8...`
 (data/interim/acs2024_5yr_tract_raw.parquet). No outcome data have been downloaded or opened.
 
 ## 1. Summary for the owner
 
-- **Data layer works end to end.** 84,401 tracts (50 states + DC), 166 ACS cells with estimates and MOEs
-  (332 fields), fetched in one national pull with a hashed response cache.
+- **Data layer works end to end.** 84,401 tracts (50 states + DC), 167 ACS cells with estimates and MOEs
+  (334 fields), fetched in one national pull with a hashed response cache.
 - **All registry cells pass the label assertion for 2020-2024**, but only after correcting three Appendix B keyword
   strings whose cell codes were right (section 3.2).
 - **The legacy implementation was wrong in many places**, mostly silently (section 4). The B08303 travel-time cells
@@ -37,7 +37,7 @@ Generated 2026-11-02 00:50 UTC by `tractwise inventory --acs-year 2024`
 
 ## 3. Variable registry and label assertion (ACS 2020-2024)
 
-**Result:** 216 of 216 cell checks pass (164 distinct registry cells plus the
+**Result:** 225 of 225 cell checks pass (165 distinct registry cells plus the
 consistency-check cells). Every numerator and denominator cell exists, has a published MOE twin, and its live
 Census label satisfies the registry expectations. The label assertion is the gate for `tractwise fetch`: any failure
 stops the build and writes the failing cell to `docs/open_questions.md`.
@@ -75,6 +75,7 @@ numerator cells and uses a separate `denominator_label_contains` list for denomi
 | `TRN_ZV_ALT` | transportation | context | V | proportion | context | `B08141_017E`, `B08141_022E`, `B08141_032E` | `B08141_002E` |
 | `TRN_ZV_ALT_POOLED` | transportation | context | V | proportion | context | `B08141_017E`, `B08141_022E`, `B08141_027E`, `B08141_032E` | `B08141_002E` |
 | `TRN_VEH_PER_WORKER` | transportation | candidate | V | proportion | + | `B08203_014E`, `B08203_020E`, `B08203_021E`, `B08203_026E`, `B08203_027E`, `B08203_028E` | `B08203_001E` minus `B08203_007E` |
+| `TRN_VEH_PER_WORKER_UB` | transportation | context | V | proportion | + | `B08203_014E`, `B08203_020E`, `B08203_021E`, `B08203_026E`-`_029E` (4) | `B08203_001E` minus `B08203_007E` |
 | `SUP_LIVALONE` | social_support | exploratory | C | proportion | + | `B11001_008E` | `B11001_001E` |
 | `SUP_SINGLEPAR` | social_support | exploratory | O | proportion | + | `B11003_010E`, `B11003_016E` | `B11003_001E` |
 | `SUP_SINGLEPAR_KIDS` | social_support | variant | O | proportion | + | `B11003_010E`, `B11003_016E` | `B11003_003E`, `B11003_010E`, `B11003_016E` |
@@ -209,6 +210,15 @@ Definitions, and independent tables (`B18101`, `S1601`); the counts match nation
 | `TRN_VEH_PER_WORKER` | numerator | `B08203_028E` | Estimate!!Total:!!3 or more workers:!!2 vehicles available | pass |
 | `TRN_VEH_PER_WORKER` | denominator | `B08203_001E` | Estimate!!Total: | pass |
 | `TRN_VEH_PER_WORKER` | denominator_subtract | `B08203_007E` | Estimate!!Total:!!No workers: | pass |
+| `TRN_VEH_PER_WORKER_UB` | numerator | `B08203_014E` | Estimate!!Total:!!1 worker:!!No vehicle available | pass |
+| `TRN_VEH_PER_WORKER_UB` | numerator | `B08203_020E` | Estimate!!Total:!!2 workers:!!No vehicle available | pass |
+| `TRN_VEH_PER_WORKER_UB` | numerator | `B08203_021E` | Estimate!!Total:!!2 workers:!!1 vehicle available | pass |
+| `TRN_VEH_PER_WORKER_UB` | numerator | `B08203_026E` | Estimate!!Total:!!3 or more workers:!!No vehicle available | pass |
+| `TRN_VEH_PER_WORKER_UB` | numerator | `B08203_027E` | Estimate!!Total:!!3 or more workers:!!1 vehicle available | pass |
+| `TRN_VEH_PER_WORKER_UB` | numerator | `B08203_028E` | Estimate!!Total:!!3 or more workers:!!2 vehicles available | pass |
+| `TRN_VEH_PER_WORKER_UB` | numerator | `B08203_029E` | Estimate!!Total:!!3 or more workers:!!3 vehicles available | pass |
+| `TRN_VEH_PER_WORKER_UB` | denominator | `B08203_001E` | Estimate!!Total: | pass |
+| `TRN_VEH_PER_WORKER_UB` | denominator_subtract | `B08203_007E` | Estimate!!Total:!!No workers: | pass |
 | `SUP_LIVALONE` | numerator | `B11001_008E` | Estimate!!Total:!!Nonfamily households:!!Householder living alone | pass |
 | `SUP_LIVALONE` | denominator | `B11001_001E` | Estimate!!Total: | pass |
 | `SUP_SINGLEPAR` | numerator | `B11003_010E` | Estimate!!Total:!!Other family:!!Male householder, no spouse present:!!With own children of the householder under 18 years: | pass |
@@ -416,6 +426,7 @@ require format-normalized labels; that is a Phase 3/5 task and is not done here.
 | `TRN_ZV_ALT` | FAIL (3/4) | pass | pass | pass | pass |
 | `TRN_ZV_ALT_POOLED` | FAIL (4/5) | FAIL (2/5) | FAIL (2/5) | FAIL (2/5) | pass |
 | `TRN_VEH_PER_WORKER` | FAIL (6/8) | pass | pass | pass | pass |
+| `TRN_VEH_PER_WORKER_UB` | FAIL (7/9) | pass | pass | pass | pass |
 | `SUP_LIVALONE` | pass | pass | pass | pass | pass |
 | `SUP_SINGLEPAR` | FAIL (2/3) | pass | pass | pass | pass |
 | `SUP_SINGLEPAR_KIDS` | FAIL (5/5) | pass | pass | pass | pass |
@@ -434,6 +445,7 @@ Details of failures in non-production vintages:
 - ACS 2015, `SUP_SINGLEPAR_KIDS`: 5 cell(s) fail; e.g. `B11003_010E` label "Estimate!!Total!!Other family!!Male householder, no wife present!!With own children of the householder under 18 years" (missing "no spouse present"; regex /with own children of the householder under 18 years:$/ did not match).
 - ACS 2015, `TRN_MEANTT`: 1 cell(s) fail; e.g. `B08301_021E` label "Estimate!!Total!!Worked at home" (missing "Worked from home").
 - ACS 2015, `TRN_VEH_PER_WORKER`: 6 cell(s) fail; e.g. `B08203_014E` label "Estimate!!Total!!1 worker!!No vehicle available" (regex /(1 worker:!!No vehicle available|2 workers:!!(No vehicle available|1 vehicle available)|3 or more workers:!!(No vehicle available|1 vehicle available|2 vehicles available))/ did not match).
+- ACS 2015, `TRN_VEH_PER_WORKER_UB`: 7 cell(s) fail; e.g. `B08203_014E` label "Estimate!!Total!!1 worker!!No vehicle available" (regex /(1 worker:!!No vehicle available|2 workers:!!(No vehicle available|1 vehicle available)|3 or more workers:!!(No vehicle available|1 vehicle available|2 vehicles available|3 vehicles available))/ did not match).
 - ACS 2015, `TRN_ZV_ALT`: 3 cell(s) fail; e.g. `B08141_017E` label "Estimate!!Total!!Public transportation (excluding taxicab)!!No vehicle available" (regex /(Public transportation( \(excluding taxicab\))?|Walked|Worked from home):!!No vehicle available/ did not match).
 - ACS 2015, `TRN_ZV_ALT_POOLED`: 4 cell(s) fail; e.g. `B08141_017E` label "Estimate!!Total!!Public transportation (excluding taxicab)!!No vehicle available" (regex /(Public transportation|Walked|Taxi or ride-hailing services, motorcycle, bicycle, or other means|Worked from home):!!No vehicle available/ did not match).
 - ACS 2019, `TRN_ZV_ALT_POOLED`: 2 cell(s) fail; e.g. `B08141_017E` label "Estimate!!Total:!!Public transportation (excluding taxicab):!!No vehicle available" (regex /(Public transportation|Walked|Taxi or ride-hailing services, motorcycle, bicycle, or other means|Worked from home):!!No vehicle available/ did not match).
@@ -442,7 +454,7 @@ Details of failures in non-production vintages:
 
 ### 5.2 Label drift, 2019 versus 2024
 
-4 of 166 registry cells have a different label in 2019; 0 of them are missing in one of the two vintages. The differences are wording (the dollar year in the median-income label; "Public transportation (excluding taxicab)" versus "Public transportation"; "Taxicab" versus "Taxi or ride-hailing services"), not cell moves: every registry cell keeps its position between 2019 and 2024. Phase 3 should still resolve cells by label per vintage rather than assume this holds for other vintages.
+4 of 167 registry cells have a different label in 2019; 0 of them are missing in one of the two vintages. The differences are wording (the dollar year in the median-income label; "Public transportation (excluding taxicab)" versus "Public transportation"; "Taxicab" versus "Taxi or ride-hailing services"), not cell moves: every registry cell keeps its position between 2019 and 2024. Phase 3 should still resolve cells by label per vintage rather than assume this holds for other vintages.
 
 | cell | label_2019 | label_2024 |
 |---|---|---|
@@ -529,6 +541,7 @@ unstandardized). Figure: `reports/figures/A_distributions.png`.
 | `TRN_ZV_ALT` | 64,865 | 0 | 0 | 19,536 | 0 | 0.345 | 0.3731 | 0 | 0 | 0.2222 | 0.6598 | 1 | 1 |
 | `TRN_ZV_ALT_POOLED` | 64,865 | 0 | 0 | 19,536 | 0 | 0.442 | 0.3967 | 0 | 0 | 0.4068 | 0.8585 | 1 | 1 |
 | `TRN_VEH_PER_WORKER` | 83,329 | 0 | 0 | 1,072 | 0 | 0.1247 | 0.1406 | 0 | 0.04364 | 0.08216 | 0.148 | 0.776 | 1 |
+| `TRN_VEH_PER_WORKER_UB` | 83,329 | 0 | 0 | 1,072 | 0 | 0.1603 | 0.1388 | 0.006584 | 0.07766 | 0.1235 | 0.1924 | 0.7817 | 1 |
 | `SUP_LIVALONE` | 83,359 | 0 | 0 | 1,042 | 0 | 0.2868 | 0.1269 | 0.05528 | 0.1979 | 0.2737 | 0.3596 | 0.6569 | 1 |
 | `SUP_SINGLEPAR` | 83,293 | 0 | 0 | 1,108 | 0 | 0.1392 | 0.1111 | 0 | 0.06014 | 0.1119 | 0.1888 | 0.5148 | 1 |
 | `SUP_SINGLEPAR_KIDS` | 82,831 | 0 | 0 | 1,570 | 0 | 0.3378 | 0.2206 | 0 | 0.1691 | 0.2998 | 0.4688 | 0.9804 | 1 |
@@ -617,7 +630,7 @@ Cross-cell identities (spec 5.3, commuter denominator):
 
 `B08303_001E` (workers who did not work from home) equals `B08301_001E - B08301_021E` in every tract with both values, so the
 registry's use of either denominator is equivalent. Proportion range check: 0 derived proportion values fall
-outside [0, 1] across 30 proportion variables.
+outside [0, 1] across 31 proportion variables.
 
 ## 10. Exclusions (complete-case within each domain; the composite needs all three)
 
@@ -761,7 +774,7 @@ limitations section: composite scores will not exist for a set of small, higher-
 | 3 | `expected_label_contains` is applied to numerator cells; denominators have their own keyword list | Appendix B keyword lists mix numerator and denominator concepts |
 | 4 | `TRN_TRANSIT`, `SUP_DISAB`, `SUP_LEP` label keywords corrected (cell codes unchanged) | Appendix B strings do not occur in current labels (section 3.2) |
 | 5 | `TRN_ZV_ALT` excludes the pooled "taxi, ride-hailing, motorcycle, bicycle, or other means" cell (`B08141_027E`); `TRN_ZV_ALT_POOLED` keeps it as a sensitivity variant | Owner decision (OQ-ZVALT-1): bicycle cannot be separated, and the cell is mostly "other means" and noisy |
-| 6 | `TRN_VEH_PER_WORKER` excludes the ambiguous "3+ workers, exactly 3 vehicles" cell | Cannot tell if vehicles < workers; the rate is conservative |
+| 6 | `TRN_VEH_PER_WORKER` is the lower bound (excludes the ambiguous "3+ workers, exactly 3 vehicles" cell); `TRN_VEH_PER_WORKER_UB` adds it as a sensitivity variant | Owner decision (OQ-VEHWORKER, option B): cannot tell if vehicles < workers; the two bounds differ by 3.7 points nationally and change the quintile of 41% of tracts |
 | 7 | Eligibility = complete-case on core variables within each domain; the composite requires all three domains | Owner decision (OQ-EXCL-1); provisional until the specification is frozen |
 | 8 | Raw ACS values are stored losslessly; cleaned values are a separate table | Allows policy changes (null-SE handling) without refetching |
 | 9 | Legacy-only variables (foreign-born, 65+ share, moderate rent burden, renter share, broadband, low-wage occupation) dropped | Owner decision; registry is the single source of truth |
@@ -784,6 +797,7 @@ Full text and defaults in `docs/open_questions.md`. Items needing a decision are
 | OQ-VRE | **Resolved (option A):** approximation formulas for every variable; replicate-based validation in Phase 2 (Delaware pilot: close for 5 of 6 covered variables, conservative for `HOU_CROWD`) | As decided |
 | OQ-2020-SENS | **Resolved (option A):** sensitivity check against 2021-2025 when released (fallback 2015-2019 via a 2010-to-2020 crosswalk). Owner intends to compare against and likely re-source from 2021-2025; the 5-year release date is TBD per Census (schedule updated 2026-10-29) | As decided; `tractwise check-release` detects the release |
 | OQ-LICENSE | **Resolved (option A):** code Apache-2.0; published data/reports intended CC BY 4.0; ADI never redistributed | Owner to confirm institutional ownership before release |
+| OQ-VEHWORKER | **Resolved (option B):** lower-bound `TRN_VEH_PER_WORKER` plus upper-bound variant `TRN_VEH_PER_WORKER_UB` | Phase 3 reports both |
 | OQ-B1 | Interpretation of baseline model B1 (race/ethnicity composition) | Report B0 and B1 both |
 | OQ-TRANSIT-THRESHOLD | Transit-viability threshold t (S2) | Choose from the national distribution without outcomes; compare 3%, 5%, 10% |
 | OQ-FOOD / OQ-S5 | **Resolved:** Food Access stays ACS-only and exploratory (option A); non-ACS transit supply (S5) is not used | Redundancy gate in Phase 3 decides the domain's final name or fold-in |

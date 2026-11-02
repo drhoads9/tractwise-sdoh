@@ -25,6 +25,7 @@ before Checkpoint B or C. Status: `open` unless noted. Last updated: Phase 1 (Ch
 | OQ-LICENSE | Option A: code under Apache-2.0 (`LICENSE`, `NOTICE`, `pyproject.toml`); published index data and reports intended for CC BY 4.0. ADI data is never committed or redistributed (UW terms). Owner to confirm institutional/employer ownership before the public release | 2026-11-01 |
 | OQ-FOOD | Option A: Food Access stays ACS-only and exploratory; relabel as "food assistance reliance" or fold into Income/Employment in Phase 3 after the redundancy gate (2.3). Evidence at decision time: `FOOD_SNAP` Spearman 0.70 with `INC_POV`; `FOOD_SNAP_POVSHARE` and `FOOD_SNAP_GAP` are exact complements (r = -1), so at most one of the pair is used; no non-ACS food data is downloaded | 2026-11-01 |
 | OQ-S5 | Do not use non-ACS transit supply; transportation stratification uses ACS-only options S1-S4 | 2026-11-01 |
+| OQ-VEHWORKER | Option B: `TRN_VEH_PER_WORKER` stays the lower bound (excludes B08203_029E, 3+ workers with exactly 3 vehicles); new sensitivity variant `TRN_VEH_PER_WORKER_UB` adds that cell. National rate 12.3% (lower) to 16.0% (upper); tract Spearman 0.89; 41% of tracts change quintile. The 3+ workers / 4+ vehicles cell (B08203_030E) is also indeterminate and is in neither version | 2026-11-01 |
 | OQ-GIT | Local commits on a working branch, never push; tag `analysis-plan-v1` only after owner approval at Checkpoint C | 2026-11-01 |
 
 ## To revisit in a later phase (owner-directed)
@@ -37,16 +38,11 @@ before Checkpoint B or C. Status: `open` unless noted. Last updated: Phase 1 (Ch
 | OQ-2020-SENS | **When ACS 2021-2025 is released** (release date TBD per Census, schedule updated 2026-10-29; the 5-year API returns 404 as of 2026-11-01) | Run `tractwise check-release` (exit 0 when the API serves it). Then, in order: (1) `tractwise verify-labels --acs-year 2025`; a label failure stops the build and is recorded, with no substituted cells; (2) `tractwise fetch`, `derive`, `inventory` for 2025 and rerun the Phase 1 checks (exclusions, sentinels, top-code flags, Connecticut and RUCA joins, variance-replicate coverage list for the new release); (3) compare 2020-2024 with 2021-2025 on variables, domain scores and tract classification; (4) owner decision: re-source the production vintage to 2021-2025 (then 2020-2024 becomes the 2020-containing sensitivity comparator). Make the decision before Checkpoint C if possible; a switch after the `analysis-plan-v1` tag would be an amendment to the frozen plan. Phases 2-3 must keep `acs_year` a parameter and not hard-code 2024. |
 | OQ-LICENSE | Before Phase 7 release | Attach CC BY 4.0 to the published data/reports; confirm the copyright holder named in `NOTICE` (currently "Tractwise contributors") and any employer/university IP clearance. |
 | OQ-FOOD | Phase 3 | Decide the domain's final name or fold-in after the redundancy gate; test `FOOD_SNAP_NET_POV` vs the SNAP pair; use only one of POVSHARE/GAP. Later non-ACS extension (USDA Food Access Research Atlas, VERIFY release and refresh) remains possible only as a labelled add-on. |
+| OQ-VEHWORKER | Phase 3 | Report `TRN_VEH_PER_WORKER` and `TRN_VEH_PER_WORKER_UB` side by side in the car-dependent stratum; drop the variable if the two disagree materially or it fails the redundancy gate (Spearman 0.63 with `TRN_NOVEH`). |
 | OQ-VRE | Phase 2 | Extend the Delaware pilot to a national validation of the six covered core variables (bias by numerator size), report it, and state the conservative-uncertainty limitation. Revisit replicates (option B) only if the national bias is large or cross-variable covariance is needed for the composite SE. |
 | OQ-ZVALT-1 | Phase 3 | Report `TRN_ZV_ALT_POOLED` beside `TRN_ZV_ALT` if S3/S4 are in the specification. |
 
 ## Open
-
-### Variable definitions
-
-- **OQ-VEHWORKER:** `TRN_VEH_PER_WORKER` excludes the "3+ workers, exactly 3 vehicles" cell because "3 or more"
-  workers makes vehicles < workers undeterminable. The rate is therefore conservative for large households.
-  *Default: as implemented.*
 
 ### Exclusions and data handling
 

@@ -399,8 +399,32 @@ variables:
     denominator_label_contains: ["Total"]
     denominator_subtract_label_contains: ["No workers"]
     notes: >
-      "3 or more workers" with exactly 3 vehicles is ambiguous (3+ workers) and is excluded from the
-      numerator, so the rate is conservative for large households.
+      LOWER BOUND. "3 or more workers" with exactly 3 vehicles (B08203_029E) is ambiguous (3+ workers) and is
+      excluded from the numerator, so the rate is conservative for large households. See
+      TRN_VEH_PER_WORKER_UB for the upper bound (OQ-VEHWORKER, owner chose option B). The cell
+      "3+ workers, 4+ vehicles" (B08203_030E) is also technically indeterminate but is not added to either
+      version.
+
+  - id: TRN_VEH_PER_WORKER_UB
+    domain: transportation
+    role: context
+    status: V
+    kind: proportion
+    description: >
+      Upper-bound variant of TRN_VEH_PER_WORKER: also counts every household with 3+ workers and exactly
+      3 vehicles as having fewer vehicles than workers.
+    numerator_cells: [B08203_014E, B08203_020E, B08203_021E, B08203_026E, B08203_027E, B08203_028E, B08203_029E]
+    denominator_cells: [B08203_001E]
+    denominator_subtract_cells: [B08203_007E]
+    orientation: "+"
+    expected_label_contains: []
+    expected_label_regex: "(1 worker:!!No vehicle available|2 workers:!!(No vehicle available|1 vehicle available)|3 or more workers:!!(No vehicle available|1 vehicle available|2 vehicles available|3 vehicles available))"
+    denominator_label_contains: ["Total"]
+    denominator_subtract_label_contains: ["No workers"]
+    notes: >
+      Registered sensitivity variant (OQ-VEHWORKER, option B). The true rate lies between TRN_VEH_PER_WORKER
+      and this variable (apart from the 4+ vehicle cell). National rate 12.3% (lower) to 16.0% (upper); tract
+      Spearman between the two is 0.89 and 41% of tracts change national quintile.
 
   # ----------------------------------------------------------------------------------------
   # Social Support (exploratory; provisional name, see spec 2.1)
