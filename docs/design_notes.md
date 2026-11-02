@@ -36,7 +36,8 @@ The pre-rewrite package `sdoh_tract` (git `e8ad968`) was removed from the workin
   reason `zero_denominator`.
 - **Tract identity.** GEOID = state + county + tract, as published for the vintage. RUCA matching uses both
   `TractFIPS20` and `TractFIPS23` because Connecticut identifiers changed in 2022.
-- **Puerto Rico** is excluded.
+- **Puerto Rico** is excluded (owner decision OQ-PR).
+- **Connecticut keys (OQ-CT).** Canonical key = current GEOID; `GEOID_LEGACY` carried; loaders normalize through `tractwise.geo.ct`.
 - **Seeds.** No randomness in Phase 1. Monte Carlo (Phase 2) will log seeds in reports.
 
 ## Environment

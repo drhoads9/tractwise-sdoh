@@ -1,7 +1,7 @@
 # Checkpoint A: Data inventory and variable QA
 
-Generated 2026-11-02 00:28 UTC by `tractwise inventory --acs-year 2024`
-(tractwise 0.2.0, git `1b57c87`). Production vintage: **ACS 2020-2024 5-year estimates**
+Generated 2026-11-02 00:34 UTC by `tractwise inventory --acs-year 2024`
+(tractwise 0.2.0, git `94b3944`). Production vintage: **ACS 2020-2024 5-year estimates**
 (`acs/acs5`, year 2024), 2020 census tract boundaries. Raw table SHA-256: `635613422f2b837a...`
 (data/interim/acs2024_5yr_tract_raw.parquet). No outcome data have been downloaded or opened.
 
@@ -573,7 +573,7 @@ Observations (descriptive, no outcome data used):
 
 ## 8. Geography and RUCA
 
-- **Tracts:** 84,401 (50 states + DC; **Puerto Rico excluded**, see OQ-PR). All on 2020 census tract boundaries
+- **Tracts:** 84,401 (50 states + DC; **Puerto Rico excluded** by owner decision, see OQ-PR). All on 2020 census tract boundaries
   (the 2016-2020 5-year release was the first on 2020 tract geography; later releases follow the January 1 geography
   of their end year).
 - **Connecticut:** the 2020-2024 ACS identifies Connecticut tracts by the 2022 planning-region county equivalents
@@ -583,7 +583,10 @@ Observations (descriptive, no outcome data used):
   (all Connecticut) and 83,517 on `TractFIPS20`.
   The 5 Connecticut tracts without a match are all the 99xx water-only tracts (population 0), as are the
   5 tracts overall that are absent from the RUCA file: `09120990000`, `09130990100`, `09170990000`, `09180990100`, `09190990000`.
-  **Any outcome or benchmark dataset on pre-2022 Connecticut identifiers will need a crosswalk.**
+  **OQ-CT (resolved, option A):** the current GEOID is the canonical key; `GEOID_LEGACY` (pre-2022 county-based code) is carried in
+  `acs2024_tracts.parquet` for 879 of the 884 Connecticut tracts (the 5 water-only tracts have none), and `tractwise.geo.ct.to_current_geoid`
+  maps legacy codes at load time and returns NaN, never a silent drop, for unmatched ones. Tracts map one to one (identical six-digit
+  tract codes); counties do not (7 of 8 legacy counties split over 2-3 planning regions), so county-level sources need a separate rule in Phase 5.
 - **RUCA:** USDA ERS 2020 RUCA, tract file (last updated 2025-07-31), defined on 2020 tracts, so no 2010-to-2020 mapping is
   needed for the production index. 84,081 tracts have a primary RUCA code; 320 do not
   (5 not in the RUCA file at all; the rest carry code 99 "not coded", mainly zero-population tracts).
@@ -754,7 +757,7 @@ limitations section: composite scores will not exist for a set of small, higher-
 | # | Decision / deviation | Reason |
 |---|---|---|
 | 1 | Package and CLI named `tractwise` (not `sdoh_index`) | Owner choice |
-| 2 | Puerto Rico excluded (50 states + DC) | Spec asks to decide and document. SVI and ADI include Puerto Rico; USALEEP and PLACES do not (outcome coverage otherwise unchecked). OQ-PR |
+| 2 | Puerto Rico excluded (50 states + DC) | Owner decision (OQ-PR). SVI and ADI include Puerto Rico; USALEEP and PLACES do not (other outcome coverage unchecked) |
 | 3 | `expected_label_contains` is applied to numerator cells; denominators have their own keyword list | Appendix B keyword lists mix numerator and denominator concepts |
 | 4 | `TRN_TRANSIT`, `SUP_DISAB`, `SUP_LEP` label keywords corrected (cell codes unchanged) | Appendix B strings do not occur in current labels (section 3.2) |
 | 5 | `TRN_ZV_ALT` excludes the pooled "taxi, ride-hailing, motorcycle, bicycle, or other means" cell (`B08141_027E`); `TRN_ZV_ALT_POOLED` keeps it as a sensitivity variant | Owner decision (OQ-ZVALT-1): bicycle cannot be separated, and the cell is mostly "other means" and noisy |
@@ -776,8 +779,8 @@ Full text and defaults in `docs/open_questions.md`. Items needing a decision are
 | OQ-ZVALT-1 | **Resolved:** primary `TRN_ZV_ALT` excludes the pooled cell; `TRN_ZV_ALT_POOLED` is a sensitivity variant | As decided |
 | OQ-EXCL-1 | **Resolved:** complete-case within each domain; composite requires all three domains (no imputation, no dropped variable) | As decided |
 | OQ-TOPCODE | **Resolved (option B):** leave published values, flag coded tracts; **revisit in Phase 3** with log-income and rank-income sensitivity variants | As decided |
-| OQ-PR | Confirm Puerto Rico stays out | Excluded |
-| OQ-CT | Connecticut tracts use 2022+ planning-region identifiers; a crosswalk will be needed for outcome and benchmark data keyed on old identifiers | Handle in Phase 5 |
+| OQ-PR | **Resolved (option A):** Puerto Rico stays out; documented limitation | As decided |
+| OQ-CT | **Resolved (option A):** current GEOID canonical, `GEOID_LEGACY` carried; county-level sources get a separate rule in Phase 5 | As decided |
 | OQ-VRE | Approximation formulas (not replicate tables) as the Phase 2 default | Approximation |
 | OQ-2020-SENS | No post-2020 window excludes 2020 yet; 2021-2025 is due after this checkpoint | Use 2015-2019 comparison; revisit when released |
 | OQ-LICENSE | LICENSE is GPLv3 but `pyproject.toml` says MIT | Unchanged |

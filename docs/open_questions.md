@@ -18,6 +18,8 @@ before Checkpoint B or C. Status: `open` unless noted. Last updated: Phase 1 (Ch
 | OQ-LABEL-1 | `TRN_TRANSIT` keyword relaxed from "Public transportation (excluding taxicab)" to "Public transportation"; cell `B08301_010E` unchanged. Census Subject Definitions 2024: public transportation has excluded taxicab since 2004; in 2024 only the taxicab category was relabelled "Taxi or ride-hailing services" | 2026-11-01 |
 | OQ-LABEL-2a | `SUP_DISAB` = six "With one type / two or more types of disability" cells of `C18108` over `C18108_001E`. Checked against the Census 2024 5-year Table Shells and against `B18101` ("With a disability"): same national count (43,869,797) and identical in all 262 Delaware tracts | 2026-11-01 |
 | OQ-LABEL-2b | `SUP_LEP` = the 36 `B16004` "well / not well / not at all" cells over `B16004_001E`. Checked against the Census 2024 Subject Definitions, the Table Shells, and subject table `S1601_C05_001E`: same national count (27,139,643) and identical in all 262 Delaware tracts | 2026-11-01 |
+| OQ-PR | Option A: Puerto Rico stays excluded (50 states + DC). Listed as a limitation and a possible later extension. Basis (verified 2026-11-01): 981 tracts, 3.23M people (0.97% of the 50-state + DC population); USALEEP and PLACES exclude Puerto Rico; SVI 2022 and ADI include it; coverage of CDC WONDER, COVID, overdose and Medicare GV not checked | 2026-11-01 |
+| OQ-CT | Option A: the current Census GEOID is the canonical key. `GEOID_LEGACY` (pre-2022 county-based code) is stored for 879 of 884 Connecticut tracts (the 5 water-only 99xx tracts, population 0, have none); `tractwise.geo.ct` maps legacy codes at load time, returning NaN for unmatched ones. Crosswalk: USDA RUCA file, tract codes identical. County-level sources need a separate rule (see below) | 2026-11-01 |
 | OQ-GIT | Local commits on a working branch, never push; tag `analysis-plan-v1` only after owner approval at Checkpoint C | 2026-11-01 |
 
 ## To revisit in a later phase (owner-directed)
@@ -26,6 +28,7 @@ before Checkpoint B or C. Status: `open` unless noted. Last updated: Phase 1 (Ch
 |---|---|---|
 | OQ-TOPCODE | **Phase 3 sensitivity checks** | Add log-income and rank-income variants of `INC_MEDHHI_INV` (and, if informative, capped income) to the sensitivity set. Report effects on scores, PCA/EFA loadings, domain structure and tract classification, using no outcome data. Decide there whether a transform should become primary. Reference numbers from Phase 1: skewness 1.32 raw vs -0.17 log; Pearson r with poverty -0.63 raw, -0.76 log, -0.72 rank; the 553 top-coded tracts contribute 10.5% of the variance of the raw variable; log income has a heavy low tail (40 tracts below z = -4). |
 | OQ-TOPCODE / OQ-NULLSE | Phase 2 | Coded tracts have no published MOE (`-333333333`); decide how the Monte Carlo treats them. |
+| OQ-CT (county-level sources) | Phase 5 | 7 of 8 legacy Connecticut counties split across 2-3 planning regions, so county-level outcome or benchmark data cannot be mapped exactly by county. Decide per source: leave Connecticut out of that analysis, or use the Census 2022 county-subdivision relationship file with town-based weights. Also confirm which identifier each Phase 3/5 source uses for Connecticut (not yet checked for SVI and ADI). |
 | OQ-ZVALT-1 | Phase 3 | Report `TRN_ZV_ALT_POOLED` beside `TRN_ZV_ALT` if S3/S4 are in the specification. |
 
 ## Open
@@ -38,11 +41,6 @@ before Checkpoint B or C. Status: `open` unless noted. Last updated: Phase 1 (Ch
 
 ### Exclusions and data handling
 
-- **OQ-PR: Puerto Rico.** Excluded (50 states + DC) pending owner decision. Earlier text said "most benchmark and outcome sources are 50-state + DC"; that was not verified and is only partly true: SVI 2022 and ADI include Puerto Rico, USALEEP and PLACES do not (verified 2026-11-01). Not yet checked: CDC WONDER, COVID, overdose, Medicare GV.
-  *Default: excluded.*
-- **OQ-CT: Connecticut identifiers.** ACS 2020-2024 tracts in Connecticut use 2022+ planning-region county codes
-  (`09110`-`09190`). Outcome and benchmark data on historical county codes (`09001`-`09015`) need a crosswalk (tract
-  boundaries did not change). *Default: handle in Phase 5.*
 - **OQ-NULLSE:** policy for tracts whose input MOE is null (sentinels `-222222222`, `-333333333`). 3,573 MOE cells are
   `-222222222` (paired one-to-one with null estimates) and 558 are `-333333333` (all `B19013_001E`). Phase 2 decision;
   not made yet. *Default: propagate null SE and exclude those tracts from uncertainty summaries, counted explicitly.*

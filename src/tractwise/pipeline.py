@@ -16,6 +16,7 @@ from tractwise.acs.sentinel import clean_frame
 from tractwise.derive import DerivedResult, derive_all
 from tractwise.exclusions import build_exclusion_table
 from tractwise.flags import build_flags
+from tractwise.geo.ct import attach_legacy_geoid
 from tractwise.geo.ruca import attach_ruca
 from tractwise.provenance import write_data_manifest_block
 from tractwise.registry import Registry, moe_cell
@@ -74,6 +75,7 @@ def derive_stage(registry: Registry, year: int, raw: pd.DataFrame | None = None,
     derived = derive_all(clean, registry)
     tracts = attach_ruca(meta, urban_max=urban_max)
     tracts.index = meta.index
+    tracts = attach_legacy_geoid(tracts)
     excl = build_exclusion_table(tracts, derived, registry)
     flags = build_flags(clean)
 
