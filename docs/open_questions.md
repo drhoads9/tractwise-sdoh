@@ -13,6 +13,7 @@ before Checkpoint B or C. Status: `open` unless noted. Last updated: Phase 1 (Ch
 | OQ-LEGACY | Legacy-only variables dropped; the registry is the single source of truth | 2026-11-01 |
 | OQ-ADI | Owner will download ADI (block group) and place it in `data/raw/`; instructions given when needed (Phase 3) | 2026-11-01 |
 | OQ-EXCL-1 | Complete-case is applied within each domain on that domain's core variables. A domain is scored whenever its own core variables are complete (a missing median income does not block housing or transportation). A tract enters the composite dataset only if all three domains are scored. No imputation; no variable dropped. Provisional until the plan freeze (Checkpoint C) | 2026-11-01 |
+| OQ-ZVALT-1 | `TRN_ZV_ALT` excludes the pooled taxi/ride-hailing/motorcycle/bicycle/other cell (`B08141_027E`); `TRN_ZV_ALT_POOLED` is registered as a sensitivity variant. Departs from the spec wording (bicycle is not counted). Reasons: the pooled all-worker category is about 74% "other means" and 14% bicycle, its share is higher in rural tracts and Alaska, and its MOE exceeds the estimate in 97% of tracts | 2026-11-01 |
 | OQ-GIT | Local commits on a working branch, never push; tag `analysis-plan-v1` only after owner approval at Checkpoint C | 2026-11-01 |
 
 ## Open
@@ -30,10 +31,6 @@ before Checkpoint B or C. Status: `open` unless noted. Last updated: Phase 1 (Ch
 
 ### Variable definitions
 
-- **OQ-ZVALT-1 (DECISION): `TRN_ZV_ALT` numerator.** `B08141` pools bicycle with taxi, ride-hailing, motorcycle and
-  other means in one cell (`B08141_027E`). The registry includes this pooled cell together with public transportation,
-  walking, and working from home. A bicycle-only numerator is not available in ACS. Alternative: exclude the pooled
-  cell. *Default: included.*
 - **OQ-TOPCODE (DECISION): median household income top code.** 553 tracts (0.67%) are at the Census upper bound
   250,001. *Default: left as published, flagged; Phase 3 reports the effect of capping and of the rank variant.*
 - **OQ-VEHWORKER:** `TRN_VEH_PER_WORKER` excludes the "3+ workers, exactly 3 vehicles" cell because "3 or more"

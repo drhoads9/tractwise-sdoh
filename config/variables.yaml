@@ -346,7 +346,30 @@ variables:
     kind: proportion
     description: >
       Share of workers in zero-vehicle households commuting by public transportation, walking,
-      or working from home, plus the pooled "taxi/ride-hailing/motorcycle/bicycle/other" cell
+      or working from home. Excludes the pooled "taxi/ride-hailing/motorcycle/bicycle/other"
+      cell (see TRN_ZV_ALT_POOLED for the variant that includes it).
+    numerator_cells: [B08141_017E, B08141_022E, B08141_032E]
+    denominator_cells: [B08141_002E]
+    orientation: context
+    expected_label_contains: ["No vehicle available"]
+    expected_label_regex: "(Public transportation( \\(excluding taxicab\\))?|Walked|Worked from home):!!No vehicle available"
+    denominator_label_contains: ["No vehicle available"]
+    notes: >
+      Owner decision on OQ-ZVALT-1 (2026-11-01): the pooled cell B08141_027E is excluded from the primary
+      definition. In 2024 about 74% of the all-worker pooled category is "other means" and 14% is bicycle, its
+      share is higher in rural tracts and Alaska, and its counts are small and noisy (MOE exceeds the estimate
+      in 97% of tracts with zero-vehicle workers). The cost is that bicycle commuters are not counted, which
+      departs from the spec's wording ("transit, walking, bicycle, or working from home"). The regex also accepts
+      the pre-2024 "Public transportation (excluding taxicab)" wording.
+
+  - id: TRN_ZV_ALT_POOLED
+    domain: transportation
+    role: context
+    status: V
+    kind: proportion
+    description: >
+      Sensitivity variant of TRN_ZV_ALT that adds the pooled "taxi or ride-hailing, motorcycle,
+      bicycle, or other means" cell (B08141_027E).
     numerator_cells: [B08141_017E, B08141_022E, B08141_027E, B08141_032E]
     denominator_cells: [B08141_002E]
     orientation: context
@@ -354,8 +377,8 @@ variables:
     expected_label_regex: "(Public transportation|Walked|Taxi or ride-hailing services, motorcycle, bicycle, or other means|Worked from home):!!No vehicle available"
     denominator_label_contains: ["No vehicle available"]
     notes: >
-      B08141 pools bicycle with taxi, ride-hailing, motorcycle and other means (B08141_027E), so a
-      bicycle-only numerator is not available. The pooled cell is included (OQ-ZVALT-1).
+      Registered sensitivity variant (OQ-ZVALT-1). Spearman correlation with TRN_ZV_ALT is 0.83 across the 64,865
+      tracts where both are defined. Only 2024-style labels are matched.
 
   - id: TRN_VEH_PER_WORKER
     domain: transportation

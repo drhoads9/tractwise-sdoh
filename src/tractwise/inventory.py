@@ -381,6 +381,9 @@ def section_distributions(out, registry: Registry) -> tuple[str, pd.DataFrame]:
     net = out.derived.net_pov_fit or {}
     zvd = out.clean["B08141_002E"]
     zvd = zvd[zvd > 0]
+    zv_pair = out.derived.values[["TRN_ZV_ALT", "TRN_ZV_ALT_POOLED"]].dropna()
+    zv_rho = zv_pair["TRN_ZV_ALT"].corr(zv_pair["TRN_ZV_ALT_POOLED"], method="spearman")
+    zv_pooled_nat = out.clean["B08141_027E"].sum() / out.clean["B08141_002E"].sum()
     txt = f"""## 7. Distributions and missingness per variable
 
 Point estimates for all {len(vals):,} tracts (50 states + DC). A derived value is null if any contributing cell is
@@ -404,6 +407,10 @@ Observations (descriptive, no outcome data used):
   tracts versus {d.set_index('ID').loc['`TRN_NOVEH`', 'n_valid']:,} for `TRN_NOVEH`. Where defined, the denominator (workers in zero-vehicle
   households) has a median of {zvd.median():.0f} workers and {100 * (zvd < 20).mean():.0f}% of valid tracts have fewer than 20, so the share is very noisy in many
   tracts. Option S3 would have to drop or special-case roughly a quarter of tracts (spec 2.1.1 anticipated this).
+  **Pooled cell (OQ-ZVALT-1, resolved):** the primary `TRN_ZV_ALT` counts transit, walking and working from home. The pooled
+  "taxi/ride-hailing, motorcycle, bicycle, or other means" cell (`B08141_027E`, {_pct(zv_pooled_nat)} of zero-vehicle workers nationally) is
+  excluded because bicycle cannot be separated from it; `TRN_ZV_ALT_POOLED` keeps it as a sensitivity variant (Spearman
+  {zv_rho:.2f} with the primary over {len(zv_pair):,} tracts).
 - **Nested pairs:** `FOOD_SNAP_GAP` = 1 - `FOOD_SNAP_POVSHARE` exactly (same denominator), so they are perfectly
   collinear and cannot both enter a scale. `SUP_LEP_STRICT` is a subset of `SUP_LEP`, `SUP_SINGLEPAR_KIDS` shares its
   numerator with `SUP_SINGLEPAR`, and `SUP_ELDALONE_HH` shares its numerator with `SUP_ELDALONE`.
@@ -644,7 +651,7 @@ def section_decisions() -> str:
 | 2 | Puerto Rico excluded (50 states + DC) | Spec asks to decide and document; benchmark/outcome sources are mostly 50-state + DC. OQ-PR |
 | 3 | `expected_label_contains` is applied to numerator cells; denominators have their own keyword list | Appendix B keyword lists mix numerator and denominator concepts |
 | 4 | `TRN_TRANSIT`, `SUP_DISAB`, `SUP_LEP` label keywords corrected (cell codes unchanged) | Appendix B strings do not occur in current labels (section 3.2) |
-| 5 | `TRN_ZV_ALT` includes the pooled "taxi, ride-hailing, motorcycle, bicycle, or other means" cell (`B08141_027E`) | Bicycle cannot be separated; OQ-ZVALT-1 |
+| 5 | `TRN_ZV_ALT` excludes the pooled "taxi, ride-hailing, motorcycle, bicycle, or other means" cell (`B08141_027E`); `TRN_ZV_ALT_POOLED` keeps it as a sensitivity variant | Owner decision (OQ-ZVALT-1): bicycle cannot be separated, and the cell is mostly "other means" and noisy |
 | 6 | `TRN_VEH_PER_WORKER` excludes the ambiguous "3+ workers, exactly 3 vehicles" cell | Cannot tell if vehicles < workers; the rate is conservative |
 | 7 | Eligibility = complete-case on core variables within each domain; the composite requires all three domains | Owner decision (OQ-EXCL-1); provisional until the specification is frozen |
 | 8 | Raw ACS values are stored losslessly; cleaned values are a separate table | Allows policy changes (null-SE handling) without refetching |
@@ -725,7 +732,7 @@ Full text and defaults in `docs/open_questions.md`. Items needing a decision are
 |---|---|---|
 | OQ-LABEL-1 | Confirm relaxing the `TRN_TRANSIT` keyword from "Public transportation (excluding taxicab)" to "Public transportation" (cell `B08301_010E` unchanged) | Relaxed keyword in use |
 | OQ-LABEL-2 | Confirm corrected keywords for `SUP_DISAB` and `SUP_LEP` | Corrected keywords in use |
-| OQ-ZVALT-1 | **DECISION:** include the pooled taxi/motorcycle/bicycle/other cell in `TRN_ZV_ALT`? | Included |
+| OQ-ZVALT-1 | **Resolved:** primary `TRN_ZV_ALT` excludes the pooled cell; `TRN_ZV_ALT_POOLED` is a sensitivity variant | As decided |
 | OQ-EXCL-1 | **Resolved:** complete-case within each domain; composite requires all three domains (no imputation, no dropped variable) | As decided |
 | OQ-TOPCODE | **DECISION:** how to treat median income top-coded at 250,001 | Left as published; flagged |
 | OQ-PR | Confirm Puerto Rico stays out | Excluded |

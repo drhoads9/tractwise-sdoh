@@ -87,3 +87,10 @@ def test_registry_passes_against_cached_2024_labels():
     variables = json.loads((paths.RAW_DIR / "meta" / "variables_2024.json").read_text())["variables"]
     df = run_label_assertion(reg, 2024, variables)
     assert df["passed"].all(), df[~df["passed"]][["variable_id", "cell", "failure"]].to_string()
+
+
+def test_zv_alt_excludes_pooled_cell_and_variant_includes_it():
+    reg = load_registry()
+    assert "B08141_027E" not in reg.by_id["TRN_ZV_ALT"].numerator_cells
+    assert "B08141_027E" in reg.by_id["TRN_ZV_ALT_POOLED"].numerator_cells
+    assert set(reg.by_id["TRN_ZV_ALT"].numerator_cells) < set(reg.by_id["TRN_ZV_ALT_POOLED"].numerator_cells)

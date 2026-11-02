@@ -1,7 +1,7 @@
 # Checkpoint A: Data inventory and variable QA
 
-Generated 2026-11-02 00:04 UTC by `tractwise inventory --acs-year 2024`
-(tractwise 0.2.0, git `68e46e8`). Production vintage: **ACS 2020-2024 5-year estimates**
+Generated 2026-11-02 00:12 UTC by `tractwise inventory --acs-year 2024`
+(tractwise 0.2.0, git `cc2f150`). Production vintage: **ACS 2020-2024 5-year estimates**
 (`acs/acs5`, year 2024), 2020 census tract boundaries. Raw table SHA-256: `635613422f2b837a...`
 (data/interim/acs2024_5yr_tract_raw.parquet). No outcome data have been downloaded or opened.
 
@@ -37,7 +37,7 @@ Generated 2026-11-02 00:04 UTC by `tractwise inventory --acs-year 2024`
 
 ## 3. Variable registry and label assertion (ACS 2020-2024)
 
-**Result:** 212 of 212 cell checks pass (164 distinct registry cells plus the
+**Result:** 216 of 216 cell checks pass (164 distinct registry cells plus the
 consistency-check cells). Every numerator and denominator cell exists, has a published MOE twin, and its live
 Census label satisfies the registry expectations. The label assertion is the gate for `tractwise fetch`: any failure
 stops the build and writes the failing cell to `docs/open_questions.md`.
@@ -72,7 +72,8 @@ numerator cells and uses a separate `denominator_label_contains` list for denomi
 | `TRN_NOVEH` | transportation | core | C | proportion | + | `B08201_002E` | `B08201_001E` |
 | `TRN_TRANSIT` | transportation | context | C | proportion | context | `B08301_010E` | `B08301_001E` |
 | `TRN_MEANTT` | transportation | candidate | V | ratio | + | `B08013_001E` | `B08301_001E` minus `B08301_021E` |
-| `TRN_ZV_ALT` | transportation | context | V | proportion | context | `B08141_017E`, `B08141_022E`, `B08141_027E`, `B08141_032E` | `B08141_002E` |
+| `TRN_ZV_ALT` | transportation | context | V | proportion | context | `B08141_017E`, `B08141_022E`, `B08141_032E` | `B08141_002E` |
+| `TRN_ZV_ALT_POOLED` | transportation | context | V | proportion | context | `B08141_017E`, `B08141_022E`, `B08141_027E`, `B08141_032E` | `B08141_002E` |
 | `TRN_VEH_PER_WORKER` | transportation | candidate | V | proportion | + | `B08203_014E`, `B08203_020E`, `B08203_021E`, `B08203_026E`, `B08203_027E`, `B08203_028E` | `B08203_001E` minus `B08203_007E` |
 | `SUP_LIVALONE` | social_support | exploratory | C | proportion | + | `B11001_008E` | `B11001_001E` |
 | `SUP_SINGLEPAR` | social_support | exploratory | O | proportion | + | `B11003_010E`, `B11003_016E` | `B11003_001E` |
@@ -191,9 +192,13 @@ OQ-LABEL-1 and OQ-LABEL-2 in `docs/open_questions.md` for owner confirmation.
 | `TRN_MEANTT` | denominator_subtract | `B08301_021E` | Estimate!!Total:!!Worked from home | pass |
 | `TRN_ZV_ALT` | numerator | `B08141_017E` | Estimate!!Total:!!Public transportation:!!No vehicle available | pass |
 | `TRN_ZV_ALT` | numerator | `B08141_022E` | Estimate!!Total:!!Walked:!!No vehicle available | pass |
-| `TRN_ZV_ALT` | numerator | `B08141_027E` | Estimate!!Total:!!Taxi or ride-hailing services, motorcycle, bicycle, or other means:!!No vehicle available | pass |
 | `TRN_ZV_ALT` | numerator | `B08141_032E` | Estimate!!Total:!!Worked from home:!!No vehicle available | pass |
 | `TRN_ZV_ALT` | denominator | `B08141_002E` | Estimate!!Total:!!No vehicle available | pass |
+| `TRN_ZV_ALT_POOLED` | numerator | `B08141_017E` | Estimate!!Total:!!Public transportation:!!No vehicle available | pass |
+| `TRN_ZV_ALT_POOLED` | numerator | `B08141_022E` | Estimate!!Total:!!Walked:!!No vehicle available | pass |
+| `TRN_ZV_ALT_POOLED` | numerator | `B08141_027E` | Estimate!!Total:!!Taxi or ride-hailing services, motorcycle, bicycle, or other means:!!No vehicle available | pass |
+| `TRN_ZV_ALT_POOLED` | numerator | `B08141_032E` | Estimate!!Total:!!Worked from home:!!No vehicle available | pass |
+| `TRN_ZV_ALT_POOLED` | denominator | `B08141_002E` | Estimate!!Total:!!No vehicle available | pass |
 | `TRN_VEH_PER_WORKER` | numerator | `B08203_014E` | Estimate!!Total:!!1 worker:!!No vehicle available | pass |
 | `TRN_VEH_PER_WORKER` | numerator | `B08203_020E` | Estimate!!Total:!!2 workers:!!No vehicle available | pass |
 | `TRN_VEH_PER_WORKER` | numerator | `B08203_021E` | Estimate!!Total:!!2 workers:!!1 vehicle available | pass |
@@ -406,7 +411,8 @@ require format-normalized labels; that is a Phase 3/5 task and is not done here.
 | `TRN_NOVEH` | pass | pass | pass | pass | pass |
 | `TRN_TRANSIT` | pass | pass | pass | pass | pass |
 | `TRN_MEANTT` | FAIL (1/3) | pass | pass | pass | pass |
-| `TRN_ZV_ALT` | FAIL (4/5) | FAIL (2/5) | FAIL (2/5) | FAIL (2/5) | pass |
+| `TRN_ZV_ALT` | FAIL (3/4) | pass | pass | pass | pass |
+| `TRN_ZV_ALT_POOLED` | FAIL (4/5) | FAIL (2/5) | FAIL (2/5) | FAIL (2/5) | pass |
 | `TRN_VEH_PER_WORKER` | FAIL (6/8) | pass | pass | pass | pass |
 | `SUP_LIVALONE` | pass | pass | pass | pass | pass |
 | `SUP_SINGLEPAR` | FAIL (2/3) | pass | pass | pass | pass |
@@ -426,10 +432,11 @@ Details of failures in non-production vintages:
 - ACS 2015, `SUP_SINGLEPAR_KIDS`: 5 cell(s) fail; e.g. `B11003_010E` label "Estimate!!Total!!Other family!!Male householder, no wife present!!With own children of the householder under 18 years" (missing "no spouse present"; regex /with own children of the householder under 18 years:$/ did not match).
 - ACS 2015, `TRN_MEANTT`: 1 cell(s) fail; e.g. `B08301_021E` label "Estimate!!Total!!Worked at home" (missing "Worked from home").
 - ACS 2015, `TRN_VEH_PER_WORKER`: 6 cell(s) fail; e.g. `B08203_014E` label "Estimate!!Total!!1 worker!!No vehicle available" (regex /(1 worker:!!No vehicle available|2 workers:!!(No vehicle available|1 vehicle available)|3 or more workers:!!(No vehicle available|1 vehicle available|2 vehicles available))/ did not match).
-- ACS 2015, `TRN_ZV_ALT`: 4 cell(s) fail; e.g. `B08141_017E` label "Estimate!!Total!!Public transportation (excluding taxicab)!!No vehicle available" (regex /(Public transportation|Walked|Taxi or ride-hailing services, motorcycle, bicycle, or other means|Worked from home):!!No vehicle available/ did not match).
-- ACS 2019, `TRN_ZV_ALT`: 2 cell(s) fail; e.g. `B08141_017E` label "Estimate!!Total:!!Public transportation (excluding taxicab):!!No vehicle available" (regex /(Public transportation|Walked|Taxi or ride-hailing services, motorcycle, bicycle, or other means|Worked from home):!!No vehicle available/ did not match).
-- ACS 2022, `TRN_ZV_ALT`: 2 cell(s) fail; e.g. `B08141_017E` label "Estimate!!Total:!!Public transportation (excluding taxicab):!!No vehicle available" (regex /(Public transportation|Walked|Taxi or ride-hailing services, motorcycle, bicycle, or other means|Worked from home):!!No vehicle available/ did not match).
-- ACS 2023, `TRN_ZV_ALT`: 2 cell(s) fail; e.g. `B08141_017E` label "Estimate!!Total:!!Public transportation (excluding taxicab):!!No vehicle available" (regex /(Public transportation|Walked|Taxi or ride-hailing services, motorcycle, bicycle, or other means|Worked from home):!!No vehicle available/ did not match).
+- ACS 2015, `TRN_ZV_ALT`: 3 cell(s) fail; e.g. `B08141_017E` label "Estimate!!Total!!Public transportation (excluding taxicab)!!No vehicle available" (regex /(Public transportation( \(excluding taxicab\))?|Walked|Worked from home):!!No vehicle available/ did not match).
+- ACS 2015, `TRN_ZV_ALT_POOLED`: 4 cell(s) fail; e.g. `B08141_017E` label "Estimate!!Total!!Public transportation (excluding taxicab)!!No vehicle available" (regex /(Public transportation|Walked|Taxi or ride-hailing services, motorcycle, bicycle, or other means|Worked from home):!!No vehicle available/ did not match).
+- ACS 2019, `TRN_ZV_ALT_POOLED`: 2 cell(s) fail; e.g. `B08141_017E` label "Estimate!!Total:!!Public transportation (excluding taxicab):!!No vehicle available" (regex /(Public transportation|Walked|Taxi or ride-hailing services, motorcycle, bicycle, or other means|Worked from home):!!No vehicle available/ did not match).
+- ACS 2022, `TRN_ZV_ALT_POOLED`: 2 cell(s) fail; e.g. `B08141_017E` label "Estimate!!Total:!!Public transportation (excluding taxicab):!!No vehicle available" (regex /(Public transportation|Walked|Taxi or ride-hailing services, motorcycle, bicycle, or other means|Worked from home):!!No vehicle available/ did not match).
+- ACS 2023, `TRN_ZV_ALT_POOLED`: 2 cell(s) fail; e.g. `B08141_017E` label "Estimate!!Total:!!Public transportation (excluding taxicab):!!No vehicle available" (regex /(Public transportation|Walked|Taxi or ride-hailing services, motorcycle, bicycle, or other means|Worked from home):!!No vehicle available/ did not match).
 
 ### 5.2 Label drift, 2019 versus 2024
 
@@ -517,7 +524,8 @@ unstandardized). Figure: `reports/figures/A_distributions.png`.
 | `TRN_NOVEH` | 83,359 | 0 | 0 | 1,042 | 0 | 0.08608 | 0.1184 | 0 | 0.02064 | 0.04788 | 0.1001 | 0.6509 | 1 |
 | `TRN_TRANSIT` | 83,459 | 0 | 0 | 942 | 0 | 0.03392 | 0.08786 | 0 | 0 | 0.001105 | 0.02394 | 0.4977 | 1 |
 | `TRN_MEANTT` | 83,245 | 1,156 | 0 | 0 | 0 | 26.28 | 7.215 | 12.35 | 21.29 | 25.55 | 30.42 | 47.17 | 87.64 |
-| `TRN_ZV_ALT` | 64,865 | 0 | 0 | 19,536 | 0 | 0.442 | 0.3967 | 0 | 0 | 0.4068 | 0.8585 | 1 | 1 |
+| `TRN_ZV_ALT` | 64,865 | 0 | 0 | 19,536 | 0 | 0.345 | 0.3731 | 0 | 0 | 0.2222 | 0.6598 | 1 | 1 |
+| `TRN_ZV_ALT_POOLED` | 64,865 | 0 | 0 | 19,536 | 0 | 0.442 | 0.3967 | 0 | 0 | 0.4068 | 0.8585 | 1 | 1 |
 | `TRN_VEH_PER_WORKER` | 83,329 | 0 | 0 | 1,072 | 0 | 0.1247 | 0.1406 | 0 | 0.04364 | 0.08216 | 0.148 | 0.776 | 1 |
 | `SUP_LIVALONE` | 83,359 | 0 | 0 | 1,042 | 0 | 0.2868 | 0.1269 | 0.05528 | 0.1979 | 0.2737 | 0.3596 | 0.6569 | 1 |
 | `SUP_SINGLEPAR` | 83,293 | 0 | 0 | 1,108 | 0 | 0.1392 | 0.1111 | 0 | 0.06014 | 0.1119 | 0.1888 | 0.5148 | 1 |
@@ -546,6 +554,10 @@ Observations (descriptive, no outcome data used):
   tracts versus 83,359 for `TRN_NOVEH`. Where defined, the denominator (workers in zero-vehicle
   households) has a median of 47 workers and 24% of valid tracts have fewer than 20, so the share is very noisy in many
   tracts. Option S3 would have to drop or special-case roughly a quarter of tracts (spec 2.1.1 anticipated this).
+  **Pooled cell (OQ-ZVALT-1, resolved):** the primary `TRN_ZV_ALT` counts transit, walking and working from home. The pooled
+  "taxi/ride-hailing, motorcycle, bicycle, or other means" cell (`B08141_027E`, 9.28% of zero-vehicle workers nationally) is
+  excluded because bicycle cannot be separated from it; `TRN_ZV_ALT_POOLED` keeps it as a sensitivity variant (Spearman
+  0.83 with the primary over 64,865 tracts).
 - **Nested pairs:** `FOOD_SNAP_GAP` = 1 - `FOOD_SNAP_POVSHARE` exactly (same denominator), so they are perfectly
   collinear and cannot both enter a scale. `SUP_LEP_STRICT` is a subset of `SUP_LEP`, `SUP_SINGLEPAR_KIDS` shares its
   numerator with `SUP_SINGLEPAR`, and `SUP_ELDALONE_HH` shares its numerator with `SUP_ELDALONE`.
@@ -596,7 +608,7 @@ Cross-cell identities (spec 5.3, commuter denominator):
 
 `B08303_001E` (workers who did not work from home) equals `B08301_001E - B08301_021E` in every tract with both values, so the
 registry's use of either denominator is equivalent. Proportion range check: 0 derived proportion values fall
-outside [0, 1] across 29 proportion variables.
+outside [0, 1] across 30 proportion variables.
 
 ## 10. Exclusions (complete-case within each domain; the composite needs all three)
 
@@ -739,7 +751,7 @@ limitations section: composite scores will not exist for a set of small, higher-
 | 2 | Puerto Rico excluded (50 states + DC) | Spec asks to decide and document; benchmark/outcome sources are mostly 50-state + DC. OQ-PR |
 | 3 | `expected_label_contains` is applied to numerator cells; denominators have their own keyword list | Appendix B keyword lists mix numerator and denominator concepts |
 | 4 | `TRN_TRANSIT`, `SUP_DISAB`, `SUP_LEP` label keywords corrected (cell codes unchanged) | Appendix B strings do not occur in current labels (section 3.2) |
-| 5 | `TRN_ZV_ALT` includes the pooled "taxi, ride-hailing, motorcycle, bicycle, or other means" cell (`B08141_027E`) | Bicycle cannot be separated; OQ-ZVALT-1 |
+| 5 | `TRN_ZV_ALT` excludes the pooled "taxi, ride-hailing, motorcycle, bicycle, or other means" cell (`B08141_027E`); `TRN_ZV_ALT_POOLED` keeps it as a sensitivity variant | Owner decision (OQ-ZVALT-1): bicycle cannot be separated, and the cell is mostly "other means" and noisy |
 | 6 | `TRN_VEH_PER_WORKER` excludes the ambiguous "3+ workers, exactly 3 vehicles" cell | Cannot tell if vehicles < workers; the rate is conservative |
 | 7 | Eligibility = complete-case on core variables within each domain; the composite requires all three domains | Owner decision (OQ-EXCL-1); provisional until the specification is frozen |
 | 8 | Raw ACS values are stored losslessly; cleaned values are a separate table | Allows policy changes (null-SE handling) without refetching |
@@ -755,7 +767,7 @@ Full text and defaults in `docs/open_questions.md`. Items needing a decision are
 |---|---|---|
 | OQ-LABEL-1 | Confirm relaxing the `TRN_TRANSIT` keyword from "Public transportation (excluding taxicab)" to "Public transportation" (cell `B08301_010E` unchanged) | Relaxed keyword in use |
 | OQ-LABEL-2 | Confirm corrected keywords for `SUP_DISAB` and `SUP_LEP` | Corrected keywords in use |
-| OQ-ZVALT-1 | **DECISION:** include the pooled taxi/motorcycle/bicycle/other cell in `TRN_ZV_ALT`? | Included |
+| OQ-ZVALT-1 | **Resolved:** primary `TRN_ZV_ALT` excludes the pooled cell; `TRN_ZV_ALT_POOLED` is a sensitivity variant | As decided |
 | OQ-EXCL-1 | **Resolved:** complete-case within each domain; composite requires all three domains (no imputation, no dropped variable) | As decided |
 | OQ-TOPCODE | **DECISION:** how to treat median income top-coded at 250,001 | Left as published; flagged |
 | OQ-PR | Confirm Puerto Rico stays out | Excluded |
