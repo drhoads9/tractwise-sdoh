@@ -13,8 +13,11 @@ before Checkpoint B or C. Status: `open` unless noted. Last updated: Phase 1 (Ch
 | OQ-LEGACY | Legacy-only variables dropped; the registry is the single source of truth | 2026-11-01 |
 | OQ-ADI | Owner will download ADI (block group) and place it in `data/raw/`; instructions given when needed (Phase 3) | 2026-11-01 |
 | OQ-EXCL-1 | Complete-case is applied within each domain on that domain's core variables. A domain is scored whenever its own core variables are complete (a missing median income does not block housing or transportation). A tract enters the composite dataset only if all three domains are scored. No imputation; no variable dropped. Provisional until the plan freeze (Checkpoint C) | 2026-11-01 |
-| OQ-ZVALT-1 | **(figures corrected 2026-11-01; owner to reconfirm)** `TRN_ZV_ALT` excludes the pooled taxi/ride-hailing/motorcycle/bicycle/other cell (`B08141_027E`); `TRN_ZV_ALT_POOLED` is registered as a sensitivity variant. Departs from the spec wording (bicycle is not counted). Reasons: the pooled category (all-worker B08301 mix, national; the zero-vehicle mix is not published) is about 58% "other means", 23% bicycle, 13% taxi/ride-hailing and 6% motorcycle; its share is higher in rural tracts and Alaska, and its MOE exceeds the estimate in 97% of tracts | 2026-11-01 |
+| OQ-ZVALT-1 | **(figures corrected 2026-11-01; owner reconfirmed the exclusion)** `TRN_ZV_ALT` excludes the pooled taxi/ride-hailing/motorcycle/bicycle/other cell (`B08141_027E`); `TRN_ZV_ALT_POOLED` is registered as a sensitivity variant. Departs from the spec wording (bicycle is not counted). Reasons: the pooled category (all-worker B08301 mix, national; the zero-vehicle mix is not published) is about 58% "other means", 23% bicycle, 13% taxi/ride-hailing and 6% motorcycle; its share is higher in rural tracts and Alaska, and its MOE exceeds the estimate in 97% of tracts | 2026-11-01 |
 | OQ-TOPCODE | Option B: median household income is left as published; the 553 top-coded (250,001) and 5 bottom-coded (2,499) tracts are flagged (`INC_MEDHHI_TOPCODED`, `INC_MEDHHI_BOTTOMCODED`, `INC_MEDHHI_CENSORED`). **Revisit in Phase 3** (see below) | 2026-11-01 |
+| OQ-LABEL-1 | `TRN_TRANSIT` keyword relaxed from "Public transportation (excluding taxicab)" to "Public transportation"; cell `B08301_010E` unchanged. Census Subject Definitions 2024: public transportation has excluded taxicab since 2004; in 2024 only the taxicab category was relabelled "Taxi or ride-hailing services" | 2026-11-01 |
+| OQ-LABEL-2a | `SUP_DISAB` = six "With one type / two or more types of disability" cells of `C18108` over `C18108_001E`. Checked against the Census 2024 5-year Table Shells and against `B18101` ("With a disability"): same national count (43,869,797) and identical in all 262 Delaware tracts | 2026-11-01 |
+| OQ-LABEL-2b | `SUP_LEP` = the 36 `B16004` "well / not well / not at all" cells over `B16004_001E`. Checked against the Census 2024 Subject Definitions, the Table Shells, and subject table `S1601_C05_001E`: same national count (27,139,643) and identical in all 262 Delaware tracts | 2026-11-01 |
 | OQ-GIT | Local commits on a working branch, never push; tag `analysis-plan-v1` only after owner approval at Checkpoint C | 2026-11-01 |
 
 ## To revisit in a later phase (owner-directed)
@@ -26,17 +29,6 @@ before Checkpoint B or C. Status: `open` unless noted. Last updated: Phase 1 (Ch
 | OQ-ZVALT-1 | Phase 3 | Report `TRN_ZV_ALT_POOLED` beside `TRN_ZV_ALT` if S3/S4 are in the specification. |
 
 ## Open
-
-### Label assertion (spec 5.3 stops the build on mismatch; these were resolved without substituting a cell)
-
-- **OQ-LABEL-1: `TRN_TRANSIT` keyword.** Appendix B expects the label to contain "Public transportation (excluding
-  taxicab)". The 2024 label of `B08301_010E` is "Public transportation:" (taxi and ride-hailing are now a separate cell,
-  `B08301_016E`). The cell code is unchanged; the keyword is relaxed to "Public transportation". Please confirm.
-  *Default: relaxed keyword in use.*
-- **OQ-LABEL-2: `SUP_DISAB` and `SUP_LEP` keywords.** Appendix B expects "With a disability" and "Speak English less
-  than". Neither string occurs in the 2024 labels (`C18108`: "With one type of disability" / "With two or more types of
-  disability"; `B16004`: Speak English "very well" / "well" / "not well" / "not at all"). Cells resolved by regex on the
-  actual labels (see `config/variables.yaml`). Please confirm. *Default: corrected keywords in use.*
 
 ### Variable definitions
 

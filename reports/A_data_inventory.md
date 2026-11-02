@@ -1,7 +1,7 @@
 # Checkpoint A: Data inventory and variable QA
 
-Generated 2026-11-02 00:17 UTC by `tractwise inventory --acs-year 2024`
-(tractwise 0.2.0, git `ba92ca5`). Production vintage: **ACS 2020-2024 5-year estimates**
+Generated 2026-11-02 00:27 UTC by `tractwise inventory --acs-year 2024`
+(tractwise 0.2.0, git `ef7141a`). Production vintage: **ACS 2020-2024 5-year estimates**
 (`acs/acs5`, year 2024), 2020 census tract boundaries. Raw table SHA-256: `635613422f2b837a...`
 (data/interim/acs2024_5yr_tract_raw.parquet). No outcome data have been downloaded or opened.
 
@@ -92,14 +92,16 @@ numerator cells and uses a separate `denominator_label_contains` list for denomi
 
 Three literal strings from Appendix B fail against 2024 labels. In each case the **cell code was right and the
 keyword was stale or wrong**; no cell was substituted. The registry carries the literal spec string
-(`spec_expected_label_contains`, reported, non-gating) next to the corrected keyword. These are recorded as
-OQ-LABEL-1 and OQ-LABEL-2 in `docs/open_questions.md` for owner confirmation.
+(`spec_expected_label_contains`, reported, non-gating) next to the corrected keyword. The owner confirmed all three
+(OQ-LABEL-1, OQ-LABEL-2). `SUP_DISAB` and `SUP_LEP` were also checked against the Census 2024 Table Shells, Subject
+Definitions, and independent tables (`B18101`, `S1601`); the counts match nationally and in every Delaware tract (see
+`docs/design_notes.md`).
 
 | ID | Appendix B expected | Actual 2024 label (first numerator cell) | Spec string passes? | Resolution |
 |---|---|---|---|---|
-| `TRN_TRANSIT` | "Public transportation (excluding taxicab)" | Estimate!!Total:!!Public transportation: | no | Appendix B expects "Public transportation (excluding taxicab)". The 2024 label is "Public transportation:" with Bus / Subway or elevated rail / Long-distance train or commuter rail / Light rail / Ferryboat sub-cells; taxi and ride-hailing are now a separate cell (B08301_016E). Cell code unchanged; keyword relaxed. Logged in docs/open_questions.md (OQ-LABEL-1). |
-| `SUP_DISAB` | "With a disability" | Estimate!!Total:!!Under 18 years:!!With one type of disability | no | The literal string "With a disability" does not occur in C18108 labels; the table splits "With one type of disability" and "With two or more types of disability" (OQ-LABEL-2). The legacy pattern "With a disability" matched zero cells. |
-| `SUP_LEP` | "Speak English less than" | Estimate!!Total:!!5 to 17 years:!!Speak Spanish:!!Speak English "well" | no | B16004 labels are Speak English "very well" / "well" / "not well" / "not at all"; the string "Speak English less than" never occurs (OQ-LABEL-2). The legacy pattern selected the "very well" cells, i.e. the English-proficient population (inverse of the intended measure). |
+| `TRN_TRANSIT` | "Public transportation (excluding taxicab)" | Estimate!!Total:!!Public transportation: | no | Appendix B expects "Public transportation (excluding taxicab)". The 2024 label is "Public transportation:" with Bus / Subway or elevated rail / Long-distance train or commuter rail / Light rail / Ferryboat sub-cells. Taxi was already a separate cell in 2023 (B08301_016E, "Taxicab"); in 2024 it became "Taxi or ride-hailing services". Cell code unchanged; keyword relaxed. Owner confirmed 2026-11-01 (OQ-LABEL-1). Census Subject Definitions 2024 (Means of Transportation to Work): since 2004 "Public transportation" excludes taxicab; in 2024 only the taxicab category was relabelled. |
+| `SUP_DISAB` | "With a disability" | Estimate!!Total:!!Under 18 years:!!With one type of disability | no | The literal string "With a disability" does not occur in C18108 labels; the table splits "With one type of disability" and "With two or more types of disability" (OQ-LABEL-2). The legacy pattern "With a disability" matched zero cells. Owner confirmed 2026-11-01. Verified against the Census 2024 5-year Table Shells (the six cells are exactly the C18108 lines labelled "With ..."; universe civilian noninstitutionalized population) and against B18101, whose "With a disability" cells (the literal spec string) sum to the same count: 43,869,797 nationally and identical in all 262 Delaware tracts. |
+| `SUP_LEP` | "Speak English less than" | Estimate!!Total:!!5 to 17 years:!!Speak Spanish:!!Speak English "well" | no | B16004 labels are Speak English "very well" / "well" / "not well" / "not at all"; the string "Speak English less than" never occurs (OQ-LABEL-2). The legacy pattern selected the "very well" cells, i.e. the English-proficient population (inverse of the intended measure). Owner confirmed 2026-11-01. Verified against the Census 2024 Subject Definitions (the "Well", "Not well" and "Not at all" answers are "less than 'very well'"), the 5-year Table Shells (the 36 cells are exactly the B16004 lines with those labels), and the Census subject table S1601_C05_001E ("Speak English less than 'very well'"), which equals the registry numerator: 27,139,643 nationally and identical in all 262 Delaware tracts. |
 
 ### 3.3 Full cell-level label table (actual labels retrieved)
 
@@ -769,8 +771,8 @@ Full text and defaults in `docs/open_questions.md`. Items needing a decision are
 
 | ID | Question | Agent default if no reply |
 |---|---|---|
-| OQ-LABEL-1 | Confirm relaxing the `TRN_TRANSIT` keyword from "Public transportation (excluding taxicab)" to "Public transportation" (cell `B08301_010E` unchanged) | Relaxed keyword in use |
-| OQ-LABEL-2 | Confirm corrected keywords for `SUP_DISAB` and `SUP_LEP` | Corrected keywords in use |
+| OQ-LABEL-1 | **Resolved:** relaxed `TRN_TRANSIT` keyword confirmed | As decided |
+| OQ-LABEL-2 | **Resolved:** `SUP_DISAB` and `SUP_LEP` cell sets confirmed and verified against Census documentation | As decided |
 | OQ-ZVALT-1 | **Resolved:** primary `TRN_ZV_ALT` excludes the pooled cell; `TRN_ZV_ALT_POOLED` is a sensitivity variant | As decided |
 | OQ-EXCL-1 | **Resolved:** complete-case within each domain; composite requires all three domains (no imputation, no dropped variable) | As decided |
 | OQ-TOPCODE | **Resolved (option B):** leave published values, flag coded tracts; **revisit in Phase 3** with log-income and rank-income sensitivity variants | As decided |

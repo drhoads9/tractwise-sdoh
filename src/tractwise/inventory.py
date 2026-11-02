@@ -148,8 +148,10 @@ numerator cells and uses a separate `denominator_label_contains` list for denomi
 
 Three literal strings from Appendix B fail against 2024 labels. In each case the **cell code was right and the
 keyword was stale or wrong**; no cell was substituted. The registry carries the literal spec string
-(`spec_expected_label_contains`, reported, non-gating) next to the corrected keyword. These are recorded as
-OQ-LABEL-1 and OQ-LABEL-2 in `docs/open_questions.md` for owner confirmation.
+(`spec_expected_label_contains`, reported, non-gating) next to the corrected keyword. The owner confirmed all three
+(OQ-LABEL-1, OQ-LABEL-2). `SUP_DISAB` and `SUP_LEP` were also checked against the Census 2024 Table Shells, Subject
+Definitions, and independent tables (`B18101`, `S1601`); the counts match nationally and in every Delaware tract (see
+`docs/design_notes.md`).
 
 {dev_tbl}
 
@@ -671,6 +673,20 @@ def write_report_a(registry: Registry, year: int, compare_vintages: list[int] | 
     ruca_csv = paths.RAW_DIR / "ruca" / "ruca2020_tracts.csv"
     vre_list = paths.RAW_DIR / "vre" / "VRE_TABLE_LIST_2024.csv"
     ensure_manifest_entry("usda_ers_ruca_2020_tracts", "https://ers.usda.gov/media/5443/2020-rural-urban-commuting-area-codes-census-tracts.csv", ruca_csv)
+    shells = paths.RAW_DIR / "docs" / "ACS20245YR_Table_Shells.txt"
+    subjdef = paths.RAW_DIR / "docs" / "ACS_SubjectDefinitions_2024.pdf"
+    if shells.is_file():
+        ensure_manifest_entry(
+            "census_acs_2024_5yr_table_shells",
+            "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/documentation/ACS20245YR_Table_Shells.txt",
+            shells,
+        )
+    if subjdef.is_file():
+        ensure_manifest_entry(
+            "census_acs_2024_subject_definitions",
+            "https://www2.census.gov/programs-surveys/acs/tech_docs/subject_definitions/2024_ACSSubjectDefinitions.pdf",
+            subjdef,
+        )
     if vre_list.is_file():
         ensure_manifest_entry(
             "census_acs_vre_table_list_2024",
@@ -735,8 +751,8 @@ Full text and defaults in `docs/open_questions.md`. Items needing a decision are
 
 | ID | Question | Agent default if no reply |
 |---|---|---|
-| OQ-LABEL-1 | Confirm relaxing the `TRN_TRANSIT` keyword from "Public transportation (excluding taxicab)" to "Public transportation" (cell `B08301_010E` unchanged) | Relaxed keyword in use |
-| OQ-LABEL-2 | Confirm corrected keywords for `SUP_DISAB` and `SUP_LEP` | Corrected keywords in use |
+| OQ-LABEL-1 | **Resolved:** relaxed `TRN_TRANSIT` keyword confirmed | As decided |
+| OQ-LABEL-2 | **Resolved:** `SUP_DISAB` and `SUP_LEP` cell sets confirmed and verified against Census documentation | As decided |
 | OQ-ZVALT-1 | **Resolved:** primary `TRN_ZV_ALT` excludes the pooled cell; `TRN_ZV_ALT_POOLED` is a sensitivity variant | As decided |
 | OQ-EXCL-1 | **Resolved:** complete-case within each domain; composite requires all three domains (no imputation, no dropped variable) | As decided |
 | OQ-TOPCODE | **Resolved (option B):** leave published values, flag coded tracts; **revisit in Phase 3** with log-income and rank-income sensitivity variants | As decided |

@@ -320,8 +320,10 @@ variables:
     label_deviation: >
       Appendix B expects "Public transportation (excluding taxicab)". The 2024 label is
       "Public transportation:" with Bus / Subway or elevated rail / Long-distance train or commuter
-      rail / Light rail / Ferryboat sub-cells; taxi and ride-hailing are now a separate cell
-      (B08301_016E). Cell code unchanged; keyword relaxed. Logged in docs/open_questions.md (OQ-LABEL-1).
+      rail / Light rail / Ferryboat sub-cells. Taxi was already a separate cell in 2023 (B08301_016E,
+      "Taxicab"); in 2024 it became "Taxi or ride-hailing services". Cell code unchanged; keyword relaxed.
+      Owner confirmed 2026-11-01 (OQ-LABEL-1). Census Subject Definitions 2024 (Means of Transportation to Work):
+      since 2004 "Public transportation" excludes taxicab; in 2024 only the taxicab category was relabelled.
     denominator_label_contains: ["Total"]
 
   - id: TRN_MEANTT
@@ -461,8 +463,11 @@ variables:
     spec_expected_label_contains: ["With a disability"]
     label_deviation: >
       The literal string "With a disability" does not occur in C18108 labels; the table splits
-      "With one type of disability" and "With two or more types of disability" (OQ-LABEL-2).
-      The legacy pattern "With a disability" matched zero cells.
+      "With one type of disability" and "With two or more types of disability" (OQ-LABEL-2). The legacy
+      pattern "With a disability" matched zero cells. Owner confirmed 2026-11-01. Verified against the Census
+      2024 5-year Table Shells (the six cells are exactly the C18108 lines labelled "With ..."; universe civilian
+      noninstitutionalized population) and against B18101, whose "With a disability" cells (the literal spec
+      string) sum to the same count: 43,869,797 nationally and identical in all 262 Delaware tracts.
     denominator_label_contains: ["Total"]
 
   - id: SUP_LEP
@@ -486,6 +491,10 @@ variables:
       B16004 labels are Speak English "very well" / "well" / "not well" / "not at all"; the string
       "Speak English less than" never occurs (OQ-LABEL-2). The legacy pattern selected the
       "very well" cells, i.e. the English-proficient population (inverse of the intended measure).
+      Owner confirmed 2026-11-01. Verified against the Census 2024 Subject Definitions (the "Well", "Not well" and
+      "Not at all" answers are "less than 'very well'"), the 5-year Table Shells (the 36 cells are exactly the B16004
+      lines with those labels), and the Census subject table S1601_C05_001E ("Speak English less than 'very well'"),
+      which equals the registry numerator: 27,139,643 nationally and identical in all 262 Delaware tracts.
     denominator_label_contains: ["Total"]
 
   - id: SUP_LEP_STRICT

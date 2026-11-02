@@ -43,3 +43,20 @@ The pre-rewrite package `sdoh_tract` (git `e8ad968`) was removed from the workin
 
 Python 3.12.7 (Anaconda) in `.venv`; direct dependencies pinned in `requirements.txt`. Run tests with
 `.venv/bin/pytest`. CLI: `tractwise verify-labels | fetch | derive | inventory` (`--acs-year`, default 2024).
+
+## External verification of cell sets (label deviations, 2026-11-01)
+
+The three Appendix B label strings that fail against 2024 labels were checked against Census documentation saved
+under `data/raw/docs/` (ACS 2024 5-year Table Shells, text file; 2024 ACS Subject Definitions PDF; both in
+`data/raw/manifest.jsonl`):
+
+- The table shells list the same lines, indentation, labels and universes as the API `variables.json` for every registry cell
+  of `C18108`, `B16004` and `B08301_010`. The `SUP_DISAB` and `SUP_LEP` cell sets are exactly the lines carrying the
+  relevant labels.
+- Independent counts reproduce the numerators: `B18101` "With a disability" for `SUP_DISAB`; `S1601_C05_001E` for `SUP_LEP`.
+  Both match nationally and in every Delaware tract. Delaware was the only tract-level test; other states were not checked.
+- Universe notes from the Census: disability tabulations use the civilian noninstitutionalized population; both
+  disability and language data include noninstitutionalized group quarters, which can distort tracts with large group-quarters
+  populations.
+- Comparability: in 2024 the taxicab category became "Taxi or ride-hailing services", which may move some ride-hailing
+  respondents out of other categories; relevant to `TRN_ZV_ALT_POOLED` across vintages, not to `TRN_TRANSIT`.
