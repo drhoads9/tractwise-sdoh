@@ -356,7 +356,7 @@ variables:
     denominator_label_contains: ["No vehicle available"]
     notes: >
       Owner decision on OQ-ZVALT-1 (2026-11-01): the pooled cell B08141_027E is excluded from the primary
-      definition. In 2024 about 74% of the all-worker pooled category is "other means" and 14% is bicycle, its
+      definition. In 2024 (all-worker B08301 mix, national) the pooled category is about 58% "other means", 23% bicycle, 13% taxi/ride-hailing and 6% motorcycle (the zero-vehicle mix is not published), its
       share is higher in rural tracts and Alaska, and its counts are small and noisy (MOE exceeds the estimate
       in 97% of tracts with zero-vehicle workers). The cost is that bicycle commuters are not counted, which
       departs from the spec's wording ("transit, walking, bicycle, or working from home"). The regex also accepts
