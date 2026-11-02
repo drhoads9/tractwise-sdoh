@@ -45,4 +45,8 @@ The production vintage is ACS 2020-2024 (`--acs-year 2024`) on 2020 tract bounda
 
 ## License
 
-Undecided (open question OQ-LICENSE): the `LICENSE` file is GPLv3 while `pyproject.toml` says MIT.
+Code: Apache License 2.0 (`LICENSE`, `NOTICE`).
+
+Published index values and reports are intended to be released under CC BY 4.0 (to be attached to the release
+package in Phase 7). Input and comparison data keep their own terms (`docs/data_manifest.md`). ADI data from the
+Neighborhood Atlas may not be redistributed and must never be committed; `data/` is gitignored.

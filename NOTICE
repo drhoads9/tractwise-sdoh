@@ -1,0 +1,10 @@
+Tractwise
+Copyright 2026 Tractwise contributors
+
+This product includes software developed by the Tractwise contributors and is
+licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Published index values and reports are intended to be released separately under
+CC BY 4.0. Third-party data used or compared against (ACS, CDC SVI, and others) keep
+their own terms; see docs/data_manifest.md. ADI (Neighborhood Atlas) data may not be
+redistributed and must not be committed to this repository.
