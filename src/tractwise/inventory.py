@@ -766,7 +766,7 @@ Full text and defaults in `docs/open_questions.md`. Items needing a decision are
 | OQ-LICENSE | **Resolved (option A):** code Apache-2.0; published data/reports intended CC BY 4.0; ADI never redistributed | Owner to confirm institutional ownership before release |
 | OQ-B1 | Interpretation of baseline model B1 (race/ethnicity composition) | Report B0 and B1 both |
 | OQ-TRANSIT-THRESHOLD | Transit-viability threshold t (S2) | Choose from the national distribution without outcomes; compare 3%, 5%, 10% |
-| OQ-FOOD / OQ-S5 | Non-ACS food access and transit supply | Option A, S5 off |
+| OQ-FOOD / OQ-S5 | **Resolved:** Food Access stays ACS-only and exploratory (option A); non-ACS transit supply (S5) is not used | Redundancy gate in Phase 3 decides the domain's final name or fold-in |
 | OQ-ADI | ADI download needed for Phase 3 convergent validity (you will supply the file) | Wait for file |
 """
     body = "\n".join(
