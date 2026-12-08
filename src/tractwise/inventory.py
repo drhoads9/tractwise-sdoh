@@ -773,7 +773,7 @@ Full text and defaults in `docs/open_questions.md`. Items needing a decision are
 | OQ-S3 | **Resolved (not preferred):** do not use S3 stratification (`TRN_ZV_ALT` threshold); coverage/noise limitation in §7 | Prefer S1/S2/S4 |
 | OQ-RUCA-INTENT | Transportation split targets transit adequacy vs car-dependence, not urbanization; RUCA S1 is proxy only (§8) | Re-specify in Phase 3 (favor S2/S4) |
 | OQ-ZEROINFLATE | Phase 3: for zero-inflated housing/transport vars, report Spearman with Pearson and consider rank variant | As recorded in §7 |
-| OQ-NULLSE | Policy for tracts with a null input MOE (Phase 2) | Propagate a null SE; exclude those tracts from uncertainty summaries and count them |
+| OQ-NULLSE | **Resolved (2026-12-08):** coded median-income tracts get an imputed SE (CV of the 200 nearest uncoded tracts x code), flagged, with sensitivity checks | Implemented in `tractwise uncertainty` (Phase 2) |
 | OQ-2015-LABELS | ACS 2011-2015 uses a different label format (Phase 3/5) | Format-normalized resolution later |
 | OQ-SOCSUP-NAME | Neutral name for the "Social Support" domain (Checkpoint B) | Keep the provisional label in code |
 | OQ-B1 | Interpretation of baseline model B1 (race/ethnicity composition) | Report B0 and B1 both |

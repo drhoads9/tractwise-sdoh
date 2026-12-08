@@ -55,6 +55,21 @@ def cmd_derive(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_uncertainty(args: argparse.Namespace) -> int:
+    from tractwise.uncertainty.stage import se_paths, uncertainty_stage
+
+    res, sens = uncertainty_stage(load_registry(), args.acs_year, k=args.k)
+    n = len(res.se)
+    print(f"standard errors for {res.se.shape[1]} variables x {n:,} tracts "
+          f"-> {se_paths(args.acs_year)['se']}")
+    for i in res.imputation:
+        print(f"  imputed median-income SE for {i.n_tracts:,} tracts coded at {i.code:,.0f}: "
+              f"CV {i.cv:.3f} (k={i.k}, reference {i.reference_min:,.0f}-{i.reference_max:,.0f}) -> SE {i.se:,.0f}")
+    print("  sensitivity to k (CV): " + "; ".join(
+        f"code {r.code:,.0f}, k={r.k}: {r.cv:.3f}" for r in sens.itertuples()))
+    return 0
+
+
 def cmd_inventory(args: argparse.Namespace) -> int:
     from tractwise.inventory import write_report_a
 
@@ -89,6 +104,11 @@ def build_parser() -> argparse.ArgumentParser:
     add_year(sp)
     sp.add_argument("--urban-max", type=int, default=3, help="Urban = RUCA 1..N (default 3)")
     sp.set_defaults(func=cmd_derive)
+
+    sp = sub.add_parser("uncertainty", help="Phase 2: standard errors for every registry variable")
+    add_year(sp)
+    sp.add_argument("--k", type=int, default=200, help="Reference tracts for coded-income SE imputation (default 200)")
+    sp.set_defaults(func=cmd_uncertainty)
 
     sp = sub.add_parser("inventory", help="Write reports/A_data_inventory.md (Checkpoint A)")
     add_year(sp)

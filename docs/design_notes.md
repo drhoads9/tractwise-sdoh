@@ -57,6 +57,33 @@ Python 3.12.7 (Anaconda) in `.venv`; direct dependencies pinned in `requirements
   adequate-enough public transit (not necessarily car-focused) from car-dependent tracts. Phase 3 may re-specify away
   from a pure RUCA cut toward S2/S4.
 
+## Phase 2: uncertainty layer (in progress)
+
+**Standard errors (`tractwise uncertainty`, `src/tractwise/uncertainty/`).** One SE per tract and registry variable,
+written to `data/processed/acs{year}_derived_se.parquet` with a method column (`sum`, `proportion`,
+`proportion_ratio_fallback`, `ratio`, `published_moe`, `imputed_cv`, `derived_independent`) and an imputation flag.
+- Cell SE = MOE / 1.645; controlled estimates (MOE sentinel `-555555555`, total population only) have SE 0, as the Census
+  Accuracy of the Data document prescribes.
+- Sums and differences: sqrt(sum SE^2). Proportions (numerator a subset of the denominator): (1/Y) sqrt(SE_X^2 - p^2
+  SE_Y^2), with the ratio formula when the radicand is negative. Ratios (numerator not a subset): (1/Y) sqrt(SE_X^2 + R^2
+  SE_Y^2). Medians and the Gini index use the published MOE. `FOOD_SNAP_NET_POV` combines the SNAP and poverty SEs through
+  the fixed national slope, assuming independence.
+- All formulas ignore covariance between cells (stated by the Census document). The Delaware pilot (OQ-VRE) found the
+  approximation close to replicate-based SEs for 5 of 6 covered variables and conservative for `HOU_CROWD`; the national
+  replicate validation is still to do.
+- Tests reproduce the published numbers in the Census 2024 "Worked Examples for Approximating Standard Errors" (Examples
+  1-5, the statistical-test example, and the approximation-error ratios 1.24, 4.07 and 3.6 in Examples B and C).
+  Documents are stored in `data/raw/docs/` and listed in the data manifest. The Census 2024 Accuracy of the Data document
+  available now is the 1-year version; its text says the 2020-2024 5-year version follows the Dec 2025 release.
+- The Census documents place the approximation formulas and worked examples outside the Accuracy document ("Instructions for
+  Applying Statistical Testing" and "Worked Examples"); both were used.
+
+**Null-MOE policy (OQ-NULLSE, owner decision 2026-12-08).** Coded median-income tracts get SE = CV x code, with CV the median
+CV of the k = 200 uncoded tracts nearest in estimate. Values: top-coded 0.095 (SE 23,720; k sensitivity 0.091-0.098),
+bottom-coded 0.253 (SE 631; 0.223-0.258). Imputed tracts are flagged and reported with and without. Caveats: top-coded
+true values are at least the code, so a symmetric draw is a convention; the bottom-coded case extrapolates; the effect on the
+log-income variant (OQ-TOPCODE) needs checking in Phase 3.
+
 ## Vintage portability (OQ-2020-SENS)
 
 The owner expects to re-source the production index from ACS 2021-2025 when it is released. Every pipeline stage takes

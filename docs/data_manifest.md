@@ -36,7 +36,10 @@ Rewritten by `tractwise fetch` and `tractwise inventory`.
 | census_acs5_variables_2023 | 1 | 2026-11-01T23:43:31Z | 2026-11-01T23:43:31Z | `https://api.census.gov/data/2023/acs/acs5/variables.json` |
 | census_acs5_variables_2024 | 1 | 2026-11-01T23:49:29Z | 2026-11-01T23:49:29Z | `https://api.census.gov/data/2024/acs/acs5/variables.json` |
 | census_acs_2024_5yr_table_shells | 1 | 2026-11-02T00:27:13Z | 2026-11-02T00:27:13Z | `https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/documentation/ACS20245YR_Table_Shells.txt` |
+| census_acs_2024_accuracy_of_data_1yr | 1 | 2026-12-08T22:05:57Z | 2026-12-08T22:05:57Z | `https://www2.census.gov/programs-surveys/acs/tech_docs/accuracy/ACS_Accuracy_of_Data_2024.pdf` |
+| census_acs_2024_instructions_statistical_testing | 1 | 2026-12-08T22:05:57Z | 2026-12-08T22:05:57Z | `https://www2.census.gov/programs-surveys/acs/tech_docs/statistical_testing/2024_Instructions_for_Stat_Testing_ACS.pdf` |
 | census_acs_2024_subject_definitions | 1 | 2026-11-02T00:27:13Z | 2026-11-02T00:27:13Z | `https://www2.census.gov/programs-surveys/acs/tech_docs/subject_definitions/2024_ACSSubjectDefinitions.pdf` |
+| census_acs_2024_worked_examples_moe | 1 | 2026-12-08T22:05:57Z | 2026-12-08T22:05:57Z | `https://www2.census.gov/programs-surveys/acs/tech_docs/accuracy/2024_ACS_Accuracy_Document_Worked_Examples.pdf` |
 | census_acs_vre_table_list_2024 | 1 | 2026-11-01T23:49:28Z | 2026-11-01T23:49:28Z | `https://www2.census.gov/programs-surveys/acs/replicate_estimates/2024/documentation/5-year/VRE_TABLE_LIST_2024.csv` |
 | usda_ers_ruca_2020_tracts | 1 | 2026-11-01T23:49:28Z | 2026-11-01T23:49:28Z | `https://ers.usda.gov/media/5443/2020-rural-urban-commuting-area-codes-census-tracts.csv` |
 
