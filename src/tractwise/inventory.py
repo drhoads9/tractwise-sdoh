@@ -770,6 +770,9 @@ Full text and defaults in `docs/open_questions.md`. Items needing a decision are
 | OQ-2020-SENS | **Resolved (option A):** sensitivity check against 2021-2025 when released (fallback 2015-2019 via a 2010-to-2020 crosswalk). Owner intends to compare against and likely re-source from 2021-2025; the 5-year release date is TBD per Census (schedule updated 2026-10-29) | As decided; `tractwise check-release` detects the release |
 | OQ-LICENSE | **Resolved (option A):** code Apache-2.0; published data/reports intended CC BY 4.0; ADI never redistributed | Owner to confirm institutional ownership before release |
 | OQ-VEHWORKER | **Resolved (option B):** lower-bound `TRN_VEH_PER_WORKER` plus upper-bound variant `TRN_VEH_PER_WORKER_UB` | Phase 3 reports both |
+| OQ-S3 | **Resolved (not preferred):** do not use S3 stratification (`TRN_ZV_ALT` threshold); coverage/noise limitation in §7 | Prefer S1/S2/S4 |
+| OQ-RUCA-INTENT | Transportation split targets transit adequacy vs car-dependence, not urbanization; RUCA S1 is proxy only (§8) | Re-specify in Phase 3 (favor S2/S4) |
+| OQ-ZEROINFLATE | Phase 3: for zero-inflated housing/transport vars, report Spearman with Pearson and consider rank variant | As recorded in §7 |
 | OQ-NULLSE | Policy for tracts with a null input MOE (Phase 2) | Propagate a null SE; exclude those tracts from uncertainty summaries and count them |
 | OQ-2015-LABELS | ACS 2011-2015 uses a different label format (Phase 3/5) | Format-normalized resolution later |
 | OQ-SOCSUP-NAME | Neutral name for the "Social Support" domain (Checkpoint B) | Keep the provisional label in code |
