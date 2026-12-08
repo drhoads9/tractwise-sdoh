@@ -1,0 +1,82 @@
+# Open questions for the owner
+
+Every unresolved decision, with the default the agent is using. **DECISION** marks items that need an answer
+before Checkpoint B or C. Status: `open` unless noted. Last updated: Phase 1 (Checkpoint A).
+
+## Resolved by the owner (for the record)
+
+| ID | Decision | Date |
+|---|---|---|
+| OQ-NAME | Package and CLI are named `tractwise` | 2026-11-01 |
+| OQ-OVARS | `O`-status variables: existing implementation's intent is authoritative, resolved by label to explicit cells | 2026-11-01 |
+| OQ-ELDALONE | `SUP_ELDALONE` numerator = `B11010_005E` + `B11010_012E` (replacing the earlier `_003E` + `_008E`) | 2026-11-01 |
+| OQ-LEGACY | Legacy-only variables dropped; the registry is the single source of truth | 2026-11-01 |
+| OQ-ADI | Owner will download ADI (block group) and place it in `data/raw/`; instructions given when needed (Phase 3) | 2026-11-01 |
+| OQ-EXCL-1 | Complete-case is applied within each domain on that domain's core variables. A domain is scored whenever its own core variables are complete (a missing median income does not block housing or transportation). A tract enters the composite dataset only if all three domains are scored. No imputation; no variable dropped. Provisional until the plan freeze (Checkpoint C) | 2026-11-01 |
+| OQ-ZVALT-1 | **(figures corrected 2026-11-01; owner reconfirmed the exclusion)** `TRN_ZV_ALT` excludes the pooled taxi/ride-hailing/motorcycle/bicycle/other cell (`B08141_027E`); `TRN_ZV_ALT_POOLED` is registered as a sensitivity variant. Departs from the spec wording (bicycle is not counted). Reasons: the pooled category (all-worker B08301 mix, national; the zero-vehicle mix is not published) is about 58% "other means", 23% bicycle, 13% taxi/ride-hailing and 6% motorcycle; its share is higher in rural tracts and Alaska, and its MOE exceeds the estimate in 97% of tracts | 2026-11-01 |
+| OQ-TOPCODE | Option B: median household income is left as published; the 553 top-coded (250,001) and 5 bottom-coded (2,499) tracts are flagged (`INC_MEDHHI_TOPCODED`, `INC_MEDHHI_BOTTOMCODED`, `INC_MEDHHI_CENSORED`). **Revisit in Phase 3** (see below) | 2026-11-01 |
+| OQ-LABEL-1 | `TRN_TRANSIT` keyword relaxed from "Public transportation (excluding taxicab)" to "Public transportation"; cell `B08301_010E` unchanged. Census Subject Definitions 2024: public transportation has excluded taxicab since 2004; in 2024 only the taxicab category was relabelled "Taxi or ride-hailing services" | 2026-11-01 |
+| OQ-LABEL-2a | `SUP_DISAB` = six "With one type / two or more types of disability" cells of `C18108` over `C18108_001E`. Checked against the Census 2024 5-year Table Shells and against `B18101` ("With a disability"): same national count (43,869,797) and identical in all 262 Delaware tracts | 2026-11-01 |
+| OQ-LABEL-2b | `SUP_LEP` = the 36 `B16004` "well / not well / not at all" cells over `B16004_001E`. Checked against the Census 2024 Subject Definitions, the Table Shells, and subject table `S1601_C05_001E`: same national count (27,139,643) and identical in all 262 Delaware tracts | 2026-11-01 |
+| OQ-PR | Option A: Puerto Rico stays excluded (50 states + DC). Listed as a limitation and a possible later extension. Basis (verified 2026-11-01): 981 tracts, 3.23M people (0.97% of the 50-state + DC population); USALEEP and PLACES exclude Puerto Rico; SVI 2022 and ADI include it; coverage of CDC WONDER, COVID, overdose and Medicare GV not checked | 2026-11-01 |
+| OQ-CT | Option A: the current Census GEOID is the canonical key. `GEOID_LEGACY` (pre-2022 county-based code) is stored for 879 of 884 Connecticut tracts (the 5 water-only 99xx tracts, population 0, have none); `tractwise.geo.ct` maps legacy codes at load time, returning NaN for unmatched ones. Crosswalk: USDA RUCA file, tract codes identical. County-level sources need a separate rule (see below) | 2026-11-01 |
+| OQ-VRE | Option A: Phase 2 uses the Census approximation formulas for every variable (uniform treatment), validated against replicate-based SEs where tract-level replicates exist (6 of the 9 non-median core variables; not `HOU_PLUMB`, `HOU_KITCH`, `TRN_NOVEH`; median income uses its published MOE). Delaware pilot (`scripts/pilot_vre_delaware.py`): approximation matches replicate SEs closely (median ratio 0.98-1.0) for 5 of 6 variables but overstates SE for `HOU_CROWD` (median x1.33; x2.9 when the numerator is 1-10). Limitation to state: uncertainty is conservative for rare variables | 2026-11-01 |
+| OQ-2020-SENS | Option A: pre-specified two-tier sensitivity check. First choice: ACS 2021-2025 against 2020-2024 (swaps 2020 for 2025). Fallback if 2021-2025 is not released before the validation run: 2015-2019 against 2020-2024 through a 2010-to-2020 tract crosswalk (about 72% of 2020 tracts have a near-identical 2010 counterpart by land area), with unmatched tracts flagged; the plan must state that the fallback measures stability, not the pandemic effect. **Owner intends to compare against, and likely re-source the production index from, ACS 2021-2025 when it is released** (see the revisit table) | 2026-11-01 |
+| OQ-LICENSE | Option A: code under Apache-2.0 (`LICENSE`, `NOTICE`, `pyproject.toml`); published index data and reports intended for CC BY 4.0. ADI data is never committed or redistributed (UW terms). Owner to confirm institutional/employer ownership before the public release | 2026-11-01 |
+| OQ-FOOD | Option A: Food Access stays ACS-only and exploratory; relabel as "food assistance reliance" or fold into Income/Employment in Phase 3 after the redundancy gate (2.3). Evidence at decision time: `FOOD_SNAP` Spearman 0.70 with `INC_POV`; `FOOD_SNAP_POVSHARE` and `FOOD_SNAP_GAP` are exact complements (r = -1), so at most one of the pair is used; no non-ACS food data is downloaded | 2026-11-01 |
+| OQ-S5 | Do not use non-ACS transit supply; transportation stratification uses ACS-only options S1-S4 | 2026-11-01 |
+| OQ-VEHWORKER | Option B: `TRN_VEH_PER_WORKER` stays the lower bound (excludes B08203_029E, 3+ workers with exactly 3 vehicles); new sensitivity variant `TRN_VEH_PER_WORKER_UB` adds that cell. National rate 12.3% (lower) to 16.0% (upper); tract Spearman 0.89; 41% of tracts change quintile. The 3+ workers / 4+ vehicles cell (B08203_030E) is also indeterminate and is in neither version | 2026-11-01 |
+| OQ-S3 | **Not preferred:** do not use stratification option S3 (car-free viability from `TRN_ZV_ALT` threshold). Reason from Checkpoint A §7: `TRN_ZV_ALT` is undefined for ~19.5k tracts (no workers in zero-vehicle households) and is noisy in many remaining tracts (24% of valid tracts have denominator < 20 workers), so S3 would drop or special-case roughly a quarter of tracts | 2026-12-08 |
+| OQ-RUCA-INTENT | Transportation stratification should target **transit adequacy** (adequate-enough public transit so travel is not necessarily car-focused) vs car-dependent areas—not urbanization per se. RUCA urban/rural (S1) remains available as a proxy/sensitivity factor, but the delineation may need re-specification in Phase 3 toward S2/S4-style definitions | 2026-12-08 |
+| OQ-GIT | Local commits on a working branch, never push; tag `analysis-plan-v1` only after owner approval at Checkpoint C | 2026-11-01 |
+
+## To revisit in a later phase (owner-directed)
+
+| ID | Revisit in | What |
+|---|---|---|
+| OQ-TOPCODE | **Phase 3 sensitivity checks** | Add log-income and rank-income variants of `INC_MEDHHI_INV` (and, if informative, capped income) to the sensitivity set. Report effects on scores, PCA/EFA loadings, domain structure and tract classification, using no outcome data. Decide there whether a transform should become primary. Reference numbers from Phase 1: skewness 1.32 raw vs -0.17 log; Pearson r with poverty -0.63 raw, -0.76 log, -0.72 rank; the 553 top-coded tracts contribute 10.5% of the variance of the raw variable; log income has a heavy low tail (40 tracts below z = -4). |
+| OQ-TOPCODE / OQ-NULLSE | Phase 2 | Coded tracts have no published MOE (`-333333333`); decide how the Monte Carlo treats them. |
+| OQ-CT (county-level sources) | Phase 5 | 7 of 8 legacy Connecticut counties split across 2-3 planning regions, so county-level outcome or benchmark data cannot be mapped exactly by county. Decide per source: leave Connecticut out of that analysis, or use the Census 2022 county-subdivision relationship file with town-based weights. Also confirm which identifier each Phase 3/5 source uses for Connecticut (not yet checked for SVI and ADI). |
+| OQ-2020-SENS | **When ACS 2021-2025 is released** (release date TBD per Census, schedule updated 2026-10-29; the 5-year API returned 404 on 2026-11-01 and again on 2026-12-08; the Census 2025 release schedule, updated 2026-10-29, still lists the 5-year release as TBD while the 2025 1-year estimates came out 2026-10-29) | Run `tractwise check-release` (exit 0 when the API serves it). Then, in order: (1) `tractwise verify-labels --acs-year 2025`; a label failure stops the build and is recorded, with no substituted cells; (2) `tractwise fetch`, `derive`, `inventory` for 2025 and rerun the Phase 1 checks (exclusions, sentinels, top-code flags, Connecticut and RUCA joins, variance-replicate coverage list for the new release); (3) compare 2020-2024 with 2021-2025 on variables, domain scores and tract classification; (4) owner decision: re-source the production vintage to 2021-2025 (then 2020-2024 becomes the 2020-containing sensitivity comparator). Make the decision before Checkpoint C if possible; a switch after the `analysis-plan-v1` tag would be an amendment to the frozen plan. Phases 2-3 must keep `acs_year` a parameter and not hard-code 2024. |
+| OQ-LICENSE | Before Phase 7 release | Attach CC BY 4.0 to the published data/reports; confirm the copyright holder named in `NOTICE` (currently "Tractwise contributors") and any employer/university IP clearance. |
+| OQ-FOOD | Phase 3 | Decide the domain's final name or fold-in after the redundancy gate; test `FOOD_SNAP_NET_POV` vs the SNAP pair; use only one of POVSHARE/GAP. Later non-ACS extension (USDA Food Access Research Atlas, VERIFY release and refresh) remains possible only as a labelled add-on. |
+| OQ-VEHWORKER | Phase 3 | Report `TRN_VEH_PER_WORKER` and `TRN_VEH_PER_WORKER_UB` side by side in the car-dependent stratum; drop the variable if the two disagree materially or it fails the redundancy gate (Spearman 0.63 with `TRN_NOVEH`). |
+| OQ-VRE | Phase 2 | Extend the Delaware pilot to a national validation of the six covered core variables (bias by numerator size), report it, and state the conservative-uncertainty limitation. Revisit replicates (option B) only if the national bias is large or cross-variable covariance is needed for the composite SE. |
+| OQ-ZVALT-1 | Phase 3 | Report `TRN_ZV_ALT_POOLED` beside `TRN_ZV_ALT` only if S4 (or another retained use of `TRN_ZV_ALT`) remains in the specification. **S3 is not preferred** (owner, Checkpoint A review): undefined for ~19.5k tracts with no zero-vehicle workers, and noisy where the denominator is small. |
+| OQ-ZEROINFLATE | Phase 3 | For zero-inflated housing/transport variables (`HOU_PLUMB`, `HOU_KITCH`, `HOU_MOBILE`, `HOU_CROWD`, `TRN_NOVEH`): report Spearman correlations alongside Pearson in redundancy/structure checks, and consider a rank (percentile) construction variant because Pearson/PCA/EFA are sensitive to the skew. |
+| OQ-RUCA-INTENT | Phase 3 | Re-specify the transportation split around transit adequacy (vs car-focused), not RUCA urbanization alone. Keep S1 as a proxy/sensitivity option; prioritize testing S2 (transit-share threshold) and S4 (continuous viability weighting). Decide the primary stratification definition before plan freeze (Checkpoint C). |
+
+## Open
+
+### Exclusions and data handling
+
+- **OQ-NULLSE:** policy for tracts whose input MOE is null (sentinels `-222222222`, `-333333333`). 3,573 MOE cells are
+  `-222222222` (paired one-to-one with null estimates) and 558 are `-333333333` (all `B19013_001E`). Phase 2 decision;
+  not made yet. *Default: propagate null SE and exclude those tracts from uncertainty summaries, counted explicitly.*
+### Vintages
+
+- **OQ-2015-LABELS:** ACS 2011-2015 (needed to pair with USALEEP) uses a different label format (no trailing colons;
+  "no wife present"; "Worked at home"). The registry's regexes do not match; a format-normalized resolution is required
+  in Phase 3/5. *Default: do later.*
+
+### Project / process
+
+- **OQ-B1:** interpretation of baseline model B1 (race/ethnicity composition as a control). *Default: report B0 and B1
+  side by side, as in spec 10.2.*
+- **OQ-TRANSIT-THRESHOLD:** transit-viability threshold t for option S2. *Default: choose from the national
+  distribution (and a mixture model) without outcome data in Phase 3; compare 3%, 5%, 10%.* More important after
+  `OQ-RUCA-INTENT`: if S2 is primary (or co-primary) instead of RUCA S1, this threshold choice is part of the
+  transportation-index definition, not a secondary sensitivity only.
+- **OQ-SOCSUP-NAME:** the "Social Support" label does not match its content. Neutral name proposals will be in the
+  Checkpoint B report. *Default: keep the provisional label in code (`social_support`), do not defend it.*
+
+## Auto-recorded label-assertion results
+
+The block below is rewritten by every `tractwise verify-labels` / `tractwise fetch` run. "None." means every registry
+cell passed.
+
+<!-- BEGIN AUTO: label-assertion-2024 -->
+### Label-assertion failures, ACS 5-year 2024
+
+None.
+<!-- END AUTO: label-assertion-2024 -->

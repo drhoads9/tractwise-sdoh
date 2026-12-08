@@ -1,0 +1,646 @@
+# Variable registry: single source of truth for every ACS input used by Tractwise.
+# Loaded from Appendix B of sdoh_index_agent_spec.md and then reconciled against the live
+# Census variable labels (Section 5.3). Cell codes are NOT authoritative; labels are.
+#
+# Field reference
+#   id                       registry ID (never describe a variable except by this ID)
+#   domain                   income_employment | housing | transportation | social_support | food_access | aux
+#   role                     core | candidate | exploratory | context | aux | variant
+#   status                   spec Appendix B status: C confident, V verify, O owner-defined
+#   kind                     SE method class for Phase 2:
+#                              proportion  numerator is a subset of the denominator
+#                              ratio       non-nested ratio (or aggregate / count)
+#                              median      published statistic with published MOE (no derivation)
+#                              derived     computed from other registry variables
+#   numerator_cells          E-variables summed to form the numerator
+#   denominator_cells        E-variables summed to form the denominator (null for median/raw)
+#   denominator_subtract_cells  E-variables subtracted from the denominator sum
+#   orientation              "+" higher raw = more deprived | "inv" invert after standardization | "context"
+#   expected_label_contains  strings that must appear (case-insensitive) in EVERY numerator cell label
+#   expected_label_regex     optional regex that every numerator cell label must match
+#   expected_label_by_cell   optional per-cell strings (e.g. first/last cell of a range)
+#   denominator_label_contains / _regex / denominator_subtract_label_contains
+#                            same idea for denominator cells (spec 5.3 is silent on denominators;
+#                            this is an agent addition, see docs/design_notes.md)
+#   spec_expected_label_contains
+#                            the literal Appendix B string when it differs from what the Census
+#                            publishes; evaluated and reported but NOT gating (label_deviation explains)
+#
+# Cell lists are explicit. Ranges were expanded by hand from the 2024 labels and are re-verified
+# by the label assertion on every build.
+
+registry_version: 1
+
+variables:
+
+  # ----------------------------------------------------------------------------------------
+  # Auxiliary (not scored)
+  # ----------------------------------------------------------------------------------------
+  - id: AUX_POP
+    domain: aux
+    role: aux
+    status: C
+    kind: ratio
+    description: Total population (used for exclusion analysis and population weighting)
+    numerator_cells: [B01001_001E]
+    denominator_cells: null
+    orientation: context
+    expected_label_contains: ["Total"]
+    notes: Agent addition; not a scored variable.
+
+  # ----------------------------------------------------------------------------------------
+  # Income / Employment
+  # ----------------------------------------------------------------------------------------
+  - id: INC_UNEMP
+    domain: income_employment
+    role: core
+    status: C
+    kind: proportion
+    description: Unemployment rate
+    numerator_cells: [B23025_005E]
+    denominator_cells: [B23025_003E]
+    orientation: "+"
+    expected_label_contains: ["Unemployed", "Civilian labor force"]
+    denominator_label_contains: ["Civilian labor force"]
+
+  - id: INC_MEDHHI_INV
+    domain: income_employment
+    role: core
+    status: C
+    kind: median
+    description: Median household income (inverted after standardization)
+    numerator_cells: [B19013_001E]
+    denominator_cells: null
+    orientation: inv
+    expected_label_contains: ["Median household income"]
+    notes: Inversion convention is recorded in docs/design_notes.md (invert after z-scoring).
+
+  - id: INC_POV
+    domain: income_employment
+    role: core
+    status: C
+    kind: proportion
+    description: Poverty rate
+    numerator_cells: [B17001_002E]
+    denominator_cells: [B17001_001E]
+    orientation: "+"
+    expected_label_contains: ["Income in the past 12 months below poverty level"]
+    denominator_label_contains: ["Total"]
+
+  - id: INC_LTHS
+    domain: income_employment
+    role: candidate
+    status: V
+    kind: proportion
+    description: Adults 25+ with less than a high school diploma
+    numerator_cells: [B15003_002E, B15003_003E, B15003_004E, B15003_005E, B15003_006E, B15003_007E,
+                      B15003_008E, B15003_009E, B15003_010E, B15003_011E, B15003_012E, B15003_013E,
+                      B15003_014E, B15003_015E, B15003_016E]
+    denominator_cells: [B15003_001E]
+    orientation: "+"
+    expected_label_contains: []
+    expected_label_by_cell:
+      B15003_002E: ["No schooling completed"]
+      B15003_016E: ["12th grade, no diploma"]
+    denominator_label_contains: ["Total"]
+    notes: >
+      Range 002-016 per spec. The legacy package used sex-split ranges (003-017, 027-041) that do
+      not exist in B15003; see reports/A_data_inventory.md section on legacy diff.
+
+  - id: INC_UNINS
+    domain: income_employment
+    role: candidate
+    status: V
+    kind: proportion
+    description: Uninsured rate
+    numerator_cells: [B27001_005E, B27001_008E, B27001_011E, B27001_014E, B27001_017E, B27001_020E,
+                      B27001_023E, B27001_026E, B27001_029E, B27001_033E, B27001_036E, B27001_039E,
+                      B27001_042E, B27001_045E, B27001_048E, B27001_051E, B27001_054E, B27001_057E]
+    denominator_cells: [B27001_001E]
+    orientation: "+"
+    expected_label_contains: ["No health insurance coverage"]
+    denominator_label_contains: ["Total"]
+
+  - id: INC_PUBASST
+    domain: income_employment
+    role: candidate
+    status: V
+    kind: proportion
+    description: Households with public assistance income
+    numerator_cells: [B19057_002E]
+    denominator_cells: [B19057_001E]
+    orientation: "+"
+    expected_label_contains: ["With public assistance income"]
+    denominator_label_contains: ["Total"]
+
+  - id: INC_GINI
+    domain: income_employment
+    role: candidate
+    status: C
+    kind: median
+    description: Gini index of income inequality
+    numerator_cells: [B19083_001E]
+    denominator_cells: null
+    orientation: "+"
+    expected_label_contains: ["Gini Index"]
+    notes: Published statistic with published MOE (treated like a median in Phase 2).
+
+  # ----------------------------------------------------------------------------------------
+  # Housing
+  # ----------------------------------------------------------------------------------------
+  - id: HOU_PLUMB
+    domain: housing
+    role: core
+    status: V
+    kind: proportion
+    description: Housing units lacking complete plumbing facilities
+    numerator_cells: [B25047_003E]
+    denominator_cells: [B25047_001E]
+    orientation: "+"
+    expected_label_contains: ["Lacking complete plumbing facilities"]
+    denominator_label_contains: ["Total"]
+
+  - id: HOU_KITCH
+    domain: housing
+    role: core
+    status: V
+    kind: proportion
+    description: Housing units lacking complete kitchen facilities
+    numerator_cells: [B25051_003E]
+    denominator_cells: [B25051_001E]
+    orientation: "+"
+    expected_label_contains: ["Lacking complete kitchen facilities"]
+    denominator_label_contains: ["Total"]
+
+  - id: HOU_MOBILE
+    domain: housing
+    role: core
+    status: C
+    kind: proportion
+    description: Mobile homes
+    numerator_cells: [B25024_010E]
+    denominator_cells: [B25024_001E]
+    orientation: "+"
+    expected_label_contains: ["Mobile home"]
+    denominator_label_contains: ["Total"]
+
+  - id: HOU_CROWD
+    domain: housing
+    role: core
+    status: V
+    kind: proportion
+    description: Overcrowding (more than 1.00 occupants per room), owner plus renter
+    numerator_cells: [B25014_005E, B25014_006E, B25014_007E, B25014_011E, B25014_012E, B25014_013E]
+    denominator_cells: [B25014_001E]
+    orientation: "+"
+    expected_label_contains: ["occupants per room"]
+    expected_label_regex: "(1\\.01 to 1\\.50|1\\.51 to 2\\.00|2\\.01 or more) occupants per room"
+    denominator_label_contains: ["Total"]
+    notes: Each of the three bins under each tenure; the regex is checked for all six cells.
+
+  - id: HOU_RENT50
+    domain: housing
+    role: candidate
+    status: V
+    kind: proportion
+    description: Severe rent burden (50% or more of income)
+    numerator_cells: [B25070_010E]
+    denominator_cells: [B25070_001E]
+    denominator_subtract_cells: [B25070_011E]
+    orientation: "+"
+    expected_label_contains: ["50.0 percent or more"]
+    denominator_label_contains: ["Total"]
+    denominator_subtract_label_contains: ["Not computed"]
+
+  - id: HOU_OWN50
+    domain: housing
+    role: candidate
+    status: V
+    kind: proportion
+    description: Severe owner cost burden (50% or more), with and without mortgage
+    numerator_cells: [B25091_011E, B25091_022E]
+    denominator_cells: [B25091_001E]
+    denominator_subtract_cells: [B25091_012E, B25091_023E]
+    orientation: "+"
+    expected_label_contains: ["50.0 percent or more"]
+    denominator_label_contains: ["Total"]
+    denominator_subtract_label_contains: ["Not computed"]
+
+  - id: HOU_PRE1980
+    domain: housing
+    role: candidate
+    status: V
+    kind: proportion
+    description: Housing units built 1979 or earlier
+    numerator_cells: [B25034_007E, B25034_008E, B25034_009E, B25034_010E, B25034_011E]
+    denominator_cells: [B25034_001E]
+    orientation: "+"
+    expected_label_contains: []
+    expected_label_regex: "Built (1970 to 1979|1960 to 1969|1950 to 1959|1940 to 1949|1939 or earlier)"
+    expected_label_by_cell:
+      B25034_007E: ["Built 1970 to 1979"]
+      B25034_011E: ["Built 1939 or earlier"]
+    denominator_label_contains: ["Total"]
+    notes: Cells 007-011 (1970-79 through 1939 or earlier) keep their positions in the vintages tested (2015-2024); the top bins differ, so still resolve by label per vintage.
+
+  - id: HOU_VACANT
+    domain: housing
+    role: candidate
+    status: C
+    kind: proportion
+    description: Vacant housing units
+    numerator_cells: [B25002_003E]
+    denominator_cells: [B25002_001E]
+    orientation: "+"
+    expected_label_contains: ["Vacant"]
+    denominator_label_contains: ["Total"]
+
+  # ----------------------------------------------------------------------------------------
+  # Transportation
+  # ----------------------------------------------------------------------------------------
+  - id: TRN_LONG45
+    domain: transportation
+    role: core
+    status: V
+    kind: proportion
+    description: Commute 45-59 minutes
+    numerator_cells: [B08303_011E]
+    denominator_cells: [B08303_001E]
+    orientation: "+"
+    expected_label_contains: ["45 to 59 minutes"]
+    denominator_label_contains: ["Total"]
+    notes: >
+      RESOLVED BY LABEL: B08303_011E is 45-59 minutes. The earlier design (B08303_013E) selects the
+      90+ bin. Commuter denominator is cross-checked against B08301_001E - B08301_021E
+      (consistency_checks below).
+
+  - id: TRN_LONG60
+    domain: transportation
+    role: core
+    status: V
+    kind: proportion
+    description: Commute 60 or more minutes
+    numerator_cells: [B08303_012E, B08303_013E]
+    denominator_cells: [B08303_001E]
+    orientation: "+"
+    expected_label_contains: []
+    expected_label_regex: "(60 to 89 minutes|90 or more minutes)"
+    expected_label_by_cell:
+      B08303_012E: ["60 to 89 minutes"]
+      B08303_013E: ["90 or more minutes"]
+    denominator_label_contains: ["Total"]
+    notes: >
+      RESOLVED BY LABEL. Earlier design used B08303_013E + _014E + _015E; _014E and _015E do not
+      exist in B08303 (13 cells).
+
+  - id: TRN_NOVEH
+    domain: transportation
+    role: core
+    status: C
+    kind: proportion
+    description: Households with no vehicle available
+    numerator_cells: [B08201_002E]
+    denominator_cells: [B08201_001E]
+    orientation: "+"
+    expected_label_contains: ["No vehicle available"]
+    denominator_label_contains: ["Total"]
+    notes: Meaning differs by stratum (spec 2.1.1).
+
+  - id: TRN_TRANSIT
+    domain: transportation
+    role: context
+    status: C
+    kind: proportion
+    description: Workers commuting by public transit
+    numerator_cells: [B08301_010E]
+    denominator_cells: [B08301_001E]
+    orientation: context
+    expected_label_contains: ["Public transportation"]
+    spec_expected_label_contains: ["Public transportation (excluding taxicab)"]
+    label_deviation: >
+      Appendix B expects "Public transportation (excluding taxicab)". The 2024 label is
+      "Public transportation:" with Bus / Subway or elevated rail / Long-distance train or commuter
+      rail / Light rail / Ferryboat sub-cells. Taxi was already a separate cell in 2023 (B08301_016E,
+      "Taxicab"); in 2024 it became "Taxi or ride-hailing services". Cell code unchanged; keyword relaxed.
+      Owner confirmed 2026-11-01 (OQ-LABEL-1). Census Subject Definitions 2024 (Means of Transportation to Work):
+      since 2004 "Public transportation" excludes taxicab; in 2024 only the taxicab category was relabelled.
+    denominator_label_contains: ["Total"]
+
+  - id: TRN_MEANTT
+    domain: transportation
+    role: candidate
+    status: V
+    kind: ratio
+    description: Mean travel time to work (minutes)
+    numerator_cells: [B08013_001E]
+    denominator_cells: [B08301_001E]
+    denominator_subtract_cells: [B08301_021E]
+    orientation: "+"
+    expected_label_contains: ["Aggregate travel time to work"]
+    denominator_label_contains: ["Total"]
+    denominator_subtract_label_contains: ["Worked from home"]
+    notes: Aggregate minutes divided by workers who did not work from home.
+
+  - id: TRN_ZV_ALT
+    domain: transportation
+    role: context
+    status: V
+    kind: proportion
+    description: >
+      Share of workers in zero-vehicle households commuting by public transportation, walking,
+      or working from home. Excludes the pooled "taxi/ride-hailing/motorcycle/bicycle/other"
+      cell (see TRN_ZV_ALT_POOLED for the variant that includes it).
+    numerator_cells: [B08141_017E, B08141_022E, B08141_032E]
+    denominator_cells: [B08141_002E]
+    orientation: context
+    expected_label_contains: ["No vehicle available"]
+    expected_label_regex: "(Public transportation( \\(excluding taxicab\\))?|Walked|Worked from home):!!No vehicle available"
+    denominator_label_contains: ["No vehicle available"]
+    notes: >
+      Owner decision on OQ-ZVALT-1 (2026-11-01): the pooled cell B08141_027E is excluded from the primary
+      definition. In 2024 (all-worker B08301 mix, national) the pooled category is about 58% "other means", 23% bicycle, 13% taxi/ride-hailing and 6% motorcycle (the zero-vehicle mix is not published), its
+      share is higher in rural tracts and Alaska, and its counts are small and noisy (MOE exceeds the estimate
+      in 97% of tracts with zero-vehicle workers). The cost is that bicycle commuters are not counted, which
+      departs from the spec's wording ("transit, walking, bicycle, or working from home"). The regex also accepts
+      the pre-2024 "Public transportation (excluding taxicab)" wording.
+
+  - id: TRN_ZV_ALT_POOLED
+    domain: transportation
+    role: context
+    status: V
+    kind: proportion
+    description: >
+      Sensitivity variant of TRN_ZV_ALT that adds the pooled "taxi or ride-hailing, motorcycle,
+      bicycle, or other means" cell (B08141_027E).
+    numerator_cells: [B08141_017E, B08141_022E, B08141_027E, B08141_032E]
+    denominator_cells: [B08141_002E]
+    orientation: context
+    expected_label_contains: ["No vehicle available"]
+    expected_label_regex: "(Public transportation|Walked|Taxi or ride-hailing services, motorcycle, bicycle, or other means|Worked from home):!!No vehicle available"
+    denominator_label_contains: ["No vehicle available"]
+    notes: >
+      Registered sensitivity variant (OQ-ZVALT-1). Spearman correlation with TRN_ZV_ALT is 0.83 across the 64,865
+      tracts where both are defined. Only 2024-style labels are matched.
+
+  - id: TRN_VEH_PER_WORKER
+    domain: transportation
+    role: candidate
+    status: V
+    kind: proportion
+    description: >
+      Households with fewer vehicles than workers (households with workers only). Counted cells:
+      1 worker/0 vehicles; 2 workers/0 or 1 vehicles; 3+ workers/0, 1 or 2 vehicles.
+    numerator_cells: [B08203_014E, B08203_020E, B08203_021E, B08203_026E, B08203_027E, B08203_028E]
+    denominator_cells: [B08203_001E]
+    denominator_subtract_cells: [B08203_007E]
+    orientation: "+"
+    expected_label_contains: []
+    expected_label_regex: "(1 worker:!!No vehicle available|2 workers:!!(No vehicle available|1 vehicle available)|3 or more workers:!!(No vehicle available|1 vehicle available|2 vehicles available))"
+    denominator_label_contains: ["Total"]
+    denominator_subtract_label_contains: ["No workers"]
+    notes: >
+      LOWER BOUND. "3 or more workers" with exactly 3 vehicles (B08203_029E) is ambiguous (3+ workers) and is
+      excluded from the numerator, so the rate is conservative for large households. See
+      TRN_VEH_PER_WORKER_UB for the upper bound (OQ-VEHWORKER, owner chose option B). The cell
+      "3+ workers, 4+ vehicles" (B08203_030E) is also technically indeterminate but is not added to either
+      version.
+
+  - id: TRN_VEH_PER_WORKER_UB
+    domain: transportation
+    role: context
+    status: V
+    kind: proportion
+    description: >
+      Upper-bound variant of TRN_VEH_PER_WORKER: also counts every household with 3+ workers and exactly
+      3 vehicles as having fewer vehicles than workers.
+    numerator_cells: [B08203_014E, B08203_020E, B08203_021E, B08203_026E, B08203_027E, B08203_028E, B08203_029E]
+    denominator_cells: [B08203_001E]
+    denominator_subtract_cells: [B08203_007E]
+    orientation: "+"
+    expected_label_contains: []
+    expected_label_regex: "(1 worker:!!No vehicle available|2 workers:!!(No vehicle available|1 vehicle available)|3 or more workers:!!(No vehicle available|1 vehicle available|2 vehicles available|3 vehicles available))"
+    denominator_label_contains: ["Total"]
+    denominator_subtract_label_contains: ["No workers"]
+    notes: >
+      Registered sensitivity variant (OQ-VEHWORKER, option B). The true rate lies between TRN_VEH_PER_WORKER
+      and this variable (apart from the 4+ vehicle cell). National rate 12.3% (lower) to 16.0% (upper); tract
+      Spearman between the two is 0.89 and 41% of tracts change national quintile.
+
+  # ----------------------------------------------------------------------------------------
+  # Social Support (exploratory; provisional name, see spec 2.1)
+  # ----------------------------------------------------------------------------------------
+  - id: SUP_LIVALONE
+    domain: social_support
+    role: exploratory
+    status: C
+    kind: proportion
+    description: Householders living alone
+    numerator_cells: [B11001_008E]
+    denominator_cells: [B11001_001E]
+    orientation: "+"
+    expected_label_contains: ["Householder living alone"]
+    denominator_label_contains: ["Total"]
+
+  - id: SUP_SINGLEPAR
+    domain: social_support
+    role: exploratory
+    status: O
+    kind: proportion
+    description: Single-parent families (no spouse present, with own children under 18), per all families
+    numerator_cells: [B11003_010E, B11003_016E]
+    denominator_cells: [B11003_001E]
+    orientation: "+"
+    expected_label_contains: ["no spouse present", "own children"]
+    expected_label_regex: "with own children of the householder under 18 years:$"
+    denominator_label_contains: ["Total"]
+    notes: >
+      OWNER-RESOLVED (existing implementation intent: denominator = all families, B11003 total).
+      The legacy regex ("no wife present" / "no husband present") matched zero cells in current
+      vintages, producing silent nulls. Alternative denominator in SUP_SINGLEPAR_KIDS.
+
+  - id: SUP_SINGLEPAR_KIDS
+    domain: social_support
+    role: variant
+    status: O
+    kind: proportion
+    description: Single-parent families as a share of families with own children under 18
+    numerator_cells: [B11003_010E, B11003_016E]
+    denominator_cells: [B11003_003E, B11003_010E, B11003_016E]
+    orientation: "+"
+    expected_label_contains: ["no spouse present", "own children"]
+    expected_label_regex: "with own children of the householder under 18 years:$"
+    denominator_label_contains: ["own children"]
+    denominator_label_regex: "with own children of the householder under 18 years:$"
+    notes: Candidate variant of SUP_SINGLEPAR (spec 2.4 item 3).
+
+  - id: SUP_DISAB
+    domain: social_support
+    role: exploratory
+    status: O
+    kind: proportion
+    description: Persons with a disability (civilian noninstitutionalized population)
+    numerator_cells: [C18108_003E, C18108_004E, C18108_007E, C18108_008E, C18108_011E, C18108_012E]
+    denominator_cells: [C18108_001E]
+    orientation: "+"
+    expected_label_contains: ["disability"]
+    expected_label_regex: "With (one type|two or more types) of disability"
+    spec_expected_label_contains: ["With a disability"]
+    label_deviation: >
+      The literal string "With a disability" does not occur in C18108 labels; the table splits
+      "With one type of disability" and "With two or more types of disability" (OQ-LABEL-2). The legacy
+      pattern "With a disability" matched zero cells. Owner confirmed 2026-11-01. Verified against the Census
+      2024 5-year Table Shells (the six cells are exactly the C18108 lines labelled "With ..."; universe civilian
+      noninstitutionalized population) and against B18101, whose "With a disability" cells (the literal spec
+      string) sum to the same count: 43,869,797 nationally and identical in all 262 Delaware tracts.
+    denominator_label_contains: ["Total"]
+
+  - id: SUP_LEP
+    domain: social_support
+    role: exploratory
+    status: O
+    kind: proportion
+    description: Persons 5+ who speak English less than "very well" (well, not well, not at all)
+    numerator_cells: [B16004_006E, B16004_007E, B16004_008E, B16004_011E, B16004_012E, B16004_013E,
+                      B16004_016E, B16004_017E, B16004_018E, B16004_021E, B16004_022E, B16004_023E,
+                      B16004_028E, B16004_029E, B16004_030E, B16004_033E, B16004_034E, B16004_035E,
+                      B16004_038E, B16004_039E, B16004_040E, B16004_043E, B16004_044E, B16004_045E,
+                      B16004_050E, B16004_051E, B16004_052E, B16004_055E, B16004_056E, B16004_057E,
+                      B16004_060E, B16004_061E, B16004_062E, B16004_065E, B16004_066E, B16004_067E]
+    denominator_cells: [B16004_001E]
+    orientation: "+"
+    expected_label_contains: ["Speak English"]
+    expected_label_regex: "Speak English \"(well|not well|not at all)\"$"
+    spec_expected_label_contains: ["Speak English less than"]
+    label_deviation: >
+      B16004 labels are Speak English "very well" / "well" / "not well" / "not at all"; the string
+      "Speak English less than" never occurs (OQ-LABEL-2). The legacy pattern selected the
+      "very well" cells, i.e. the English-proficient population (inverse of the intended measure).
+      Owner confirmed 2026-11-01. Verified against the Census 2024 Subject Definitions (the "Well", "Not well" and
+      "Not at all" answers are "less than 'very well'"), the 5-year Table Shells (the 36 cells are exactly the B16004
+      lines with those labels), and the Census subject table S1601_C05_001E ("Speak English less than 'very well'"),
+      which equals the registry numerator: 27,139,643 nationally and identical in all 262 Delaware tracts.
+    denominator_label_contains: ["Total"]
+
+  - id: SUP_LEP_STRICT
+    domain: social_support
+    role: variant
+    status: O
+    kind: proportion
+    description: Persons 5+ who speak English "not well" or "not at all"
+    numerator_cells: [B16004_007E, B16004_008E, B16004_012E, B16004_013E, B16004_017E, B16004_018E,
+                      B16004_022E, B16004_023E, B16004_029E, B16004_030E, B16004_034E, B16004_035E,
+                      B16004_039E, B16004_040E, B16004_044E, B16004_045E, B16004_051E, B16004_052E,
+                      B16004_056E, B16004_057E, B16004_061E, B16004_062E, B16004_066E, B16004_067E]
+    denominator_cells: [B16004_001E]
+    orientation: "+"
+    expected_label_contains: ["Speak English"]
+    expected_label_regex: "Speak English \"(not well|not at all)\"$"
+    denominator_label_contains: ["Total"]
+    notes: Stricter LEP variant (candidate).
+
+  - id: SUP_ELDALONE
+    domain: social_support
+    role: exploratory
+    status: O
+    kind: ratio
+    description: Householders 65+ living alone (male + female) per population 65+
+    numerator_cells: [B11010_005E, B11010_012E]
+    denominator_cells: [B01001_020E, B01001_021E, B01001_022E, B01001_023E, B01001_024E, B01001_025E,
+                        B01001_044E, B01001_045E, B01001_046E, B01001_047E, B01001_048E, B01001_049E]
+    orientation: "+"
+    expected_label_contains: ["Living alone", "65 years and over"]
+    denominator_label_regex: "(65 and 66 years|67 to 69 years|70 to 74 years|75 to 79 years|80 to 84 years|85 years and over)"
+    notes: >
+      OWNER-CONFIRMED CORRECTION (2026-11-01): earlier design used B11010_003E + B11010_008E, which
+      are "Male householder: Living alone" (all ages) and "Male householder: Not living alone,
+      65 years and over". Replaced by B11010_005E + B11010_012E. Numerator counts households and
+      denominator counts persons (known unit inconsistency, spec 5.3); household-denominator
+      variant is SUP_ELDALONE_HH.
+
+  - id: SUP_ELDALONE_HH
+    domain: social_support
+    role: variant
+    status: O
+    kind: proportion
+    description: Householders 65+ living alone per all households
+    numerator_cells: [B11010_005E, B11010_012E]
+    denominator_cells: [B11001_001E]
+    orientation: "+"
+    expected_label_contains: ["Living alone", "65 years and over"]
+    denominator_label_contains: ["Total"]
+    notes: >
+      Household-denominator candidate variant (spec 5.3). B11010 universe is nonfamily households
+      only, so B11001_001E (all households) is used as the denominator. The numerator cells are
+      nonfamily householders by construction.
+
+  # ----------------------------------------------------------------------------------------
+  # Food Access (exploratory; ACS-only, default option A)
+  # ----------------------------------------------------------------------------------------
+  - id: FOOD_SNAP
+    domain: food_access
+    role: exploratory
+    status: V
+    kind: proportion
+    description: Households receiving SNAP
+    numerator_cells: [B22003_002E]
+    denominator_cells: [B22003_001E]
+    orientation: "+"
+    expected_label_contains: ["received Food Stamps/SNAP"]
+    denominator_label_contains: ["Total"]
+    notes: >
+      RESOLVED BY LABEL: B22003 is SNAP receipt by poverty status; B22010 is SNAP by disability status.
+
+  - id: FOOD_SNAP_POVSHARE
+    domain: food_access
+    role: exploratory
+    status: V
+    kind: proportion
+    description: Households in poverty that receive SNAP
+    numerator_cells: [B22003_003E]
+    denominator_cells: [B22003_003E, B22003_006E]
+    orientation: context
+    expected_label_contains: ["received", "below poverty level"]
+    denominator_label_contains: ["below poverty level"]
+    notes: Numerator nested in denominator (flag in redundancy diagnostics).
+
+  - id: FOOD_SNAP_GAP
+    domain: food_access
+    role: exploratory
+    status: V
+    kind: proportion
+    description: Households in poverty not receiving SNAP
+    numerator_cells: [B22003_006E]
+    denominator_cells: [B22003_003E, B22003_006E]
+    orientation: context
+    expected_label_contains: ["did not receive", "below poverty level"]
+    denominator_label_contains: ["below poverty level"]
+
+  - id: FOOD_SNAP_NET_POV
+    domain: food_access
+    role: exploratory
+    status: V
+    kind: derived
+    description: SNAP receipt net of poverty (residual of FOOD_SNAP regressed on INC_POV)
+    numerator_cells: []
+    denominator_cells: null
+    orientation: "+"
+    expected_label_contains: []
+    derived_from: [FOOD_SNAP, INC_POV]
+    notes: >
+      Computed in the derive step as the national OLS residual of FOOD_SNAP on INC_POV over tracts
+      with both defined. SE policy deferred to Phase 2.
+
+# Cross-cell consistency checks evaluated on the fetched data (spec 5.3, commuter denominator).
+consistency_checks:
+  - id: CHK_COMMUTERS
+    description: B08303_001E (workers who did not work from home) equals B08301_001E - B08301_021E
+    lhs: [B08303_001E]
+    rhs_plus: [B08301_001E]
+    rhs_minus: [B08301_021E]
+    tolerance_abs: 0
+  - id: CHK_ZVWORKERS
+    description: B08141_002E (workers in zero-vehicle households) equals the sum of its means-of-transportation parts
+    lhs: [B08141_002E]
+    rhs_plus: [B08141_007E, B08141_012E, B08141_017E, B08141_022E, B08141_027E, B08141_032E]
+    rhs_minus: []
+    tolerance_abs: 0
