@@ -573,6 +573,7 @@ Observations (descriptive, no outcome data used):
   tracts versus 83,359 for `TRN_NOVEH`. Where defined, the denominator (workers in zero-vehicle
   households) has a median of 47 workers and 24% of valid tracts have fewer than 20, so the share is very noisy in many
   tracts. Option S3 would have to drop or special-case roughly a quarter of tracts (spec 2.1.1 anticipated this).
+  **Owner decision (OQ-S3, 2026-12-08): S3 is not preferred** for that coverage/noise reason; keep testing S1/S2/S4 as applicable.
   **Pooled cell (OQ-ZVALT-1, resolved):** the primary `TRN_ZV_ALT` counts transit, walking and working from home. The pooled
   "taxi/ride-hailing, motorcycle, bicycle, or other means" cell (`B08141_027E`, 9.28% of zero-vehicle workers nationally) is
   excluded because bicycle cannot be separated from it; `TRN_ZV_ALT_POOLED` keeps it as a sensitivity variant (Spearman
@@ -605,6 +606,10 @@ Observations (descriptive, no outcome data used):
   (5 not in the RUCA file at all; the rest carry code 99 "not coded", mainly zero-population tracts).
 - **Urban/rural (S1, default cutoff RUCA 1-3 = urban):** 67,602 urban, 16,479 rural tracts (19.6% rural among coded tracts).
   The cutoff is a parameter (`tractwise derive --urban-max N`).
+  **Owner note (OQ-RUCA-INTENT, 2026-12-08):** the transportation-index split is **not** meant to be urbanization for its own sake.
+  The construct of interest is tracts with adequate-enough public transit (transportation not necessarily car-focused) versus
+  tracts without. RUCA urban/rural is only a proxy (commuting-flow urbanization, not transit adequacy), so the delineation
+  may need to be re-specified in Phase 3 (favoring S2/S4-style transit-viability definitions over a pure RUCA cut).
 
 | RUCA primary | n_tracts | share |
 |---|---|---|
@@ -798,6 +803,9 @@ Full text and defaults in `docs/open_questions.md`. Items needing a decision are
 | OQ-2020-SENS | **Resolved (option A):** sensitivity check against 2021-2025 when released (fallback 2015-2019 via a 2010-to-2020 crosswalk). Owner intends to compare against and likely re-source from 2021-2025; the 5-year release date is TBD per Census (schedule updated 2026-10-29) | As decided; `tractwise check-release` detects the release |
 | OQ-LICENSE | **Resolved (option A):** code Apache-2.0; published data/reports intended CC BY 4.0; ADI never redistributed | Owner to confirm institutional ownership before release |
 | OQ-VEHWORKER | **Resolved (option B):** lower-bound `TRN_VEH_PER_WORKER` plus upper-bound variant `TRN_VEH_PER_WORKER_UB` | Phase 3 reports both |
+| OQ-S3 | **Resolved (not preferred):** do not use S3 stratification (`TRN_ZV_ALT` threshold); coverage/noise limitation in §7 | Prefer S1/S2/S4 |
+| OQ-RUCA-INTENT | Transportation split targets transit adequacy vs car-dependence, not urbanization; RUCA S1 is proxy only (§8) | Re-specify in Phase 3 (favor S2/S4) |
+| OQ-ZEROINFLATE | Phase 3: for zero-inflated housing/transport vars, report Spearman with Pearson and consider rank variant | As recorded in §7 |
 | OQ-B1 | Interpretation of baseline model B1 (race/ethnicity composition) | Report B0 and B1 both |
 | OQ-TRANSIT-THRESHOLD | Transit-viability threshold t (S2) | Choose from the national distribution without outcomes; compare 3%, 5%, 10% |
 | OQ-FOOD / OQ-S5 | **Resolved:** Food Access stays ACS-only and exploratory (option A); non-ACS transit supply (S5) is not used | Redundancy gate in Phase 3 decides the domain's final name or fold-in |

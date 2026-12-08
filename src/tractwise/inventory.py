@@ -414,6 +414,7 @@ Observations (descriptive, no outcome data used):
   tracts versus {d.set_index('ID').loc['`TRN_NOVEH`', 'n_valid']:,} for `TRN_NOVEH`. Where defined, the denominator (workers in zero-vehicle
   households) has a median of {zvd.median():.0f} workers and {100 * (zvd < 20).mean():.0f}% of valid tracts have fewer than 20, so the share is very noisy in many
   tracts. Option S3 would have to drop or special-case roughly a quarter of tracts (spec 2.1.1 anticipated this).
+  **Owner decision (OQ-S3, 2026-12-08): S3 is not preferred** for that coverage/noise reason; keep testing S1/S2/S4 as applicable.
   **Pooled cell (OQ-ZVALT-1, resolved):** the primary `TRN_ZV_ALT` counts transit, walking and working from home. The pooled
   "taxi/ride-hailing, motorcycle, bicycle, or other means" cell (`B08141_027E`, {_pct(zv_pooled_nat)} of zero-vehicle workers nationally) is
   excluded because bicycle cannot be separated from it; `TRN_ZV_ALT_POOLED` keeps it as a sensitivity variant (Spearman
@@ -490,6 +491,10 @@ def section_geo(out) -> str:
   ({n_nokey} not in the RUCA file at all; the rest carry code 99 "not coded", mainly zero-population tracts).
 - **Urban/rural (S1, default cutoff RUCA 1-3 = urban):** {urban:,} urban, {rural:,} rural tracts ({100 * rural / (urban + rural):.1f}% rural among coded tracts).
   The cutoff is a parameter (`tractwise derive --urban-max N`).
+  **Owner note (OQ-RUCA-INTENT, 2026-12-08):** the transportation-index split is **not** meant to be urbanization for its own sake.
+  The construct of interest is tracts with adequate-enough public transit (transportation not necessarily car-focused) versus
+  tracts without. RUCA urban/rural is only a proxy (commuting-flow urbanization, not transit adequacy), so the delineation
+  may need to be re-specified in Phase 3 (favoring S2/S4-style transit-viability definitions over a pure RUCA cut).
 
 {md_table(rt)}
 """

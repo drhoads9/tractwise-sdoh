@@ -26,6 +26,8 @@ before Checkpoint B or C. Status: `open` unless noted. Last updated: Phase 1 (Ch
 | OQ-FOOD | Option A: Food Access stays ACS-only and exploratory; relabel as "food assistance reliance" or fold into Income/Employment in Phase 3 after the redundancy gate (2.3). Evidence at decision time: `FOOD_SNAP` Spearman 0.70 with `INC_POV`; `FOOD_SNAP_POVSHARE` and `FOOD_SNAP_GAP` are exact complements (r = -1), so at most one of the pair is used; no non-ACS food data is downloaded | 2026-11-01 |
 | OQ-S5 | Do not use non-ACS transit supply; transportation stratification uses ACS-only options S1-S4 | 2026-11-01 |
 | OQ-VEHWORKER | Option B: `TRN_VEH_PER_WORKER` stays the lower bound (excludes B08203_029E, 3+ workers with exactly 3 vehicles); new sensitivity variant `TRN_VEH_PER_WORKER_UB` adds that cell. National rate 12.3% (lower) to 16.0% (upper); tract Spearman 0.89; 41% of tracts change quintile. The 3+ workers / 4+ vehicles cell (B08203_030E) is also indeterminate and is in neither version | 2026-11-01 |
+| OQ-S3 | **Not preferred:** do not use stratification option S3 (car-free viability from `TRN_ZV_ALT` threshold). Reason from Checkpoint A §7: `TRN_ZV_ALT` is undefined for ~19.5k tracts (no workers in zero-vehicle households) and is noisy in many remaining tracts (24% of valid tracts have denominator < 20 workers), so S3 would drop or special-case roughly a quarter of tracts | 2026-12-08 |
+| OQ-RUCA-INTENT | Transportation stratification should target **transit adequacy** (adequate-enough public transit so travel is not necessarily car-focused) vs car-dependent areas—not urbanization per se. RUCA urban/rural (S1) remains available as a proxy/sensitivity factor, but the delineation may need re-specification in Phase 3 toward S2/S4-style definitions | 2026-12-08 |
 | OQ-GIT | Local commits on a working branch, never push; tag `analysis-plan-v1` only after owner approval at Checkpoint C | 2026-11-01 |
 
 ## To revisit in a later phase (owner-directed)
@@ -40,7 +42,9 @@ before Checkpoint B or C. Status: `open` unless noted. Last updated: Phase 1 (Ch
 | OQ-FOOD | Phase 3 | Decide the domain's final name or fold-in after the redundancy gate; test `FOOD_SNAP_NET_POV` vs the SNAP pair; use only one of POVSHARE/GAP. Later non-ACS extension (USDA Food Access Research Atlas, VERIFY release and refresh) remains possible only as a labelled add-on. |
 | OQ-VEHWORKER | Phase 3 | Report `TRN_VEH_PER_WORKER` and `TRN_VEH_PER_WORKER_UB` side by side in the car-dependent stratum; drop the variable if the two disagree materially or it fails the redundancy gate (Spearman 0.63 with `TRN_NOVEH`). |
 | OQ-VRE | Phase 2 | Extend the Delaware pilot to a national validation of the six covered core variables (bias by numerator size), report it, and state the conservative-uncertainty limitation. Revisit replicates (option B) only if the national bias is large or cross-variable covariance is needed for the composite SE. |
-| OQ-ZVALT-1 | Phase 3 | Report `TRN_ZV_ALT_POOLED` beside `TRN_ZV_ALT` if S3/S4 are in the specification. |
+| OQ-ZVALT-1 | Phase 3 | Report `TRN_ZV_ALT_POOLED` beside `TRN_ZV_ALT` only if S4 (or another retained use of `TRN_ZV_ALT`) remains in the specification. **S3 is not preferred** (owner, Checkpoint A review): undefined for ~19.5k tracts with no zero-vehicle workers, and noisy where the denominator is small. |
+| OQ-ZEROINFLATE | Phase 3 | For zero-inflated housing/transport variables (`HOU_PLUMB`, `HOU_KITCH`, `HOU_MOBILE`, `HOU_CROWD`, `TRN_NOVEH`): report Spearman correlations alongside Pearson in redundancy/structure checks, and consider a rank (percentile) construction variant because Pearson/PCA/EFA are sensitive to the skew. |
+| OQ-RUCA-INTENT | Phase 3 | Re-specify the transportation split around transit adequacy (vs car-focused), not RUCA urbanization alone. Keep S1 as a proxy/sensitivity option; prioritize testing S2 (transit-share threshold) and S4 (continuous viability weighting). Decide the primary stratification definition before plan freeze (Checkpoint C). |
 
 ## Open
 
@@ -60,7 +64,9 @@ before Checkpoint B or C. Status: `open` unless noted. Last updated: Phase 1 (Ch
 - **OQ-B1:** interpretation of baseline model B1 (race/ethnicity composition as a control). *Default: report B0 and B1
   side by side, as in spec 10.2.*
 - **OQ-TRANSIT-THRESHOLD:** transit-viability threshold t for option S2. *Default: choose from the national
-  distribution (and a mixture model) without outcome data in Phase 3; compare 3%, 5%, 10%.*
+  distribution (and a mixture model) without outcome data in Phase 3; compare 3%, 5%, 10%.* More important after
+  `OQ-RUCA-INTENT`: if S2 is primary (or co-primary) instead of RUCA S1, this threshold choice is part of the
+  transportation-index definition, not a secondary sensitivity only.
 - **OQ-SOCSUP-NAME:** the "Social Support" label does not match its content. Neutral name proposals will be in the
   Checkpoint B report. *Default: keep the provisional label in code (`social_support`), do not defend it.*
 

@@ -45,6 +45,18 @@ The pre-rewrite package `sdoh_tract` (git `e8ad968`) was removed from the workin
 Python 3.12.7 (Anaconda) in `.venv`; direct dependencies pinned in `requirements.txt`. Run tests with
 `.venv/bin/pytest`. CLI: `tractwise verify-labels | fetch | derive | inventory` (`--acs-year`, default 2024).
 
+## Checkpoint A review notes (2026-12-08)
+
+- **Zero-inflated housing/transport variables** (`HOU_PLUMB`, `HOU_KITCH`, `HOU_MOBILE`, `HOU_CROWD`, `TRN_NOVEH`): Phase 3
+  redundancy/structure work should report Spearman alongside Pearson and consider a rank (percentile) construction
+  variant (`OQ-ZEROINFLATE`).
+- **Stratification option S3** (car-free viability from a `TRN_ZV_ALT` threshold) is **not preferred** (`OQ-S3`): the
+  measure is undefined for tracts with no workers in zero-vehicle households (~19.5k) and noisy where that denominator
+  is small. Prefer S1/S2/S4 over S3.
+- **RUCA urban/rural is only a proxy** (`OQ-RUCA-INTENT`): the transportation-index split should distinguish tracts with
+  adequate-enough public transit (not necessarily car-focused) from car-dependent tracts. Phase 3 may re-specify away
+  from a pure RUCA cut toward S2/S4.
+
 ## Vintage portability (OQ-2020-SENS)
 
 The owner expects to re-source the production index from ACS 2021-2025 when it is released. Every pipeline stage takes
