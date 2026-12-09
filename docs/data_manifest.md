@@ -30,6 +30,11 @@ Rewritten by `tractwise fetch` and `tractwise inventory`.
 |---|---|---|---|---|
 | census_acs5_2024_tract | 765 | 2026-11-01T23:36:09Z | 2026-11-02T00:56:19Z | `https://api.census.gov/data/2024/acs/acs5` |
 | census_acs5_2024_variance_replicates_tract_de | 5 | 2026-11-02T00:36:18Z | 2026-11-02T00:36:18Z | `https://www2.census.gov/programs-surveys/acs/replicate_estimates/2024/data/5-year/140/B08303_10.csv.zip` |
+| census_acs5_2024_vre_tract_B08303 | 51 | 2026-12-08T23:19:24Z | 2026-12-08T23:19:43Z | `https://www2.census.gov/programs-surveys/acs/replicate_estimates/2024/data/5-year/140/B08303_01.csv.zip` |
+| census_acs5_2024_vre_tract_B17001 | 51 | 2026-12-08T23:19:44Z | 2026-12-08T23:20:08Z | `https://www2.census.gov/programs-surveys/acs/replicate_estimates/2024/data/5-year/140/B17001_01.csv.zip` |
+| census_acs5_2024_vre_tract_B23025 | 51 | 2026-12-08T22:20:00Z | 2026-12-09T00:05:35Z | `https://www2.census.gov/programs-surveys/acs/replicate_estimates/2024/data/5-year/140/B23025_01.csv.zip` |
+| census_acs5_2024_vre_tract_B25014 | 51 | 2026-12-08T23:19:04Z | 2026-12-08T23:19:23Z | `https://www2.census.gov/programs-surveys/acs/replicate_estimates/2024/data/5-year/140/B25014_01.csv.zip` |
+| census_acs5_2024_vre_tract_B25024 | 51 | 2026-12-08T23:18:45Z | 2026-12-08T23:19:04Z | `https://www2.census.gov/programs-surveys/acs/replicate_estimates/2024/data/5-year/140/B25024_01.csv.zip` |
 | census_acs5_variables_2015 | 1 | 2026-11-01T23:44:39Z | 2026-11-01T23:44:39Z | `https://api.census.gov/data/2015/acs/acs5/variables.json` |
 | census_acs5_variables_2019 | 1 | 2026-11-01T23:43:29Z | 2026-11-01T23:43:29Z | `https://api.census.gov/data/2019/acs/acs5/variables.json` |
 | census_acs5_variables_2022 | 1 | 2026-11-01T23:43:30Z | 2026-11-01T23:43:30Z | `https://api.census.gov/data/2022/acs/acs5/variables.json` |

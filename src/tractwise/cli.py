@@ -70,6 +70,31 @@ def cmd_uncertainty(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_mc_trial(args: argparse.Namespace) -> int:
+    from tractwise.uncertainty.stage import trial_run
+
+    r = trial_run(load_registry(), args.acs_year, n_draws=args.draws, seed=args.seed, keep_draws=args.keep_draws,
+                  log=lambda m: print(m, file=sys.stderr))
+    print(r["summary"])
+    print(r["reliability"][r["reliability"].group.isin(["all", "urban_rural"])].round(3).to_string(index=False))
+    return 0
+
+
+def cmd_validate_vre(args: argparse.Namespace) -> int:
+    from tractwise.uncertainty import vre
+    from tractwise.uncertainty.stage import vre_validate_stage
+
+    reg = load_registry()
+    if args.download:
+        tables = sorted({t for _, t, _, _ in vre.validation_variables(reg)})
+        vre.download(tables, args.acs_year, log=lambda m: print(m, file=sys.stderr))
+    r = vre_validate_stage(reg, args.acs_year, log=lambda m: print(m, file=sys.stderr))
+    print(r["check"])
+    print(r["by_variable"].round(3).to_string())
+    print(r["by_numerator_bin"].round(3).to_string())
+    return 0
+
+
 def cmd_inventory(args: argparse.Namespace) -> int:
     from tractwise.inventory import write_report_a
 
@@ -109,6 +134,18 @@ def build_parser() -> argparse.ArgumentParser:
     add_year(sp)
     sp.add_argument("--k", type=int, default=200, help="Reference tracts for coded-income SE imputation (default 200)")
     sp.set_defaults(func=cmd_uncertainty)
+
+    sp = sub.add_parser("mc-trial", help="Phase 2: Monte Carlo engine trial with the REFERENCE scorer (not the index)")
+    add_year(sp)
+    sp.add_argument("--draws", type=int, default=500)
+    sp.add_argument("--seed", type=int, default=None, help="default 20261208; always logged in the summary")
+    sp.add_argument("--keep-draws", action="store_true", help="keep the memory-mapped per-draw arrays")
+    sp.set_defaults(func=cmd_mc_trial)
+
+    sp = sub.add_parser("validate-vre", help="Phase 2: approximation SEs vs replicate-based SEs, national (OQ-VRE)")
+    add_year(sp)
+    sp.add_argument("--download", action="store_true", help="download missing replicate zips first (throttled, ~850 MB)")
+    sp.set_defaults(func=cmd_validate_vre)
 
     sp = sub.add_parser("inventory", help="Write reports/A_data_inventory.md (Checkpoint A)")
     add_year(sp)

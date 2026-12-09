@@ -38,6 +38,9 @@ tractwise verify-labels --acs-year 2024      # label assertion; stops with exit 
 tractwise fetch   --acs-year 2024            # label gate, then national tract pull (E and MOE), cached
 tractwise derive  --acs-year 2024            # sentinel cleaning, derived variables, RUCA, exclusions
 tractwise inventory --acs-year 2024          # writes reports/A_data_inventory.md
+tractwise uncertainty --acs-year 2024        # Phase 2: SE for every variable (coded-income SEs imputed, OQ-NULLSE)
+tractwise validate-vre --acs-year 2024       # Phase 2: approximation vs replicate SEs (add --download first time)
+tractwise mc-trial --acs-year 2024           # Phase 2: Monte Carlo engine trial with the REFERENCE scorer (not the index)
 .venv/bin/pytest
 ```
 
