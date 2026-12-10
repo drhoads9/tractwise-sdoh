@@ -57,6 +57,76 @@ Python 3.12.7 (Anaconda) in `.venv`; direct dependencies pinned in `requirements
   adequate-enough public transit (not necessarily car-focused) from car-dependent tracts. Phase 3 may re-specify away
   from a pure RUCA cut toward S2/S4.
 
+## Phase 2: uncertainty layer
+
+**Standard errors (`tractwise uncertainty`, `src/tractwise/uncertainty/`).** One SE per tract and registry variable,
+written to `data/processed/acs{year}_derived_se.parquet` with a method column (`sum`, `proportion`,
+`proportion_ratio_fallback`, `ratio`, `published_moe`, `imputed_cv`, `derived_independent`) and an imputation flag.
+- Cell SE = MOE / 1.645; controlled estimates (MOE sentinel `-555555555`, total population only) have SE 0, as the Census
+  Accuracy of the Data document prescribes.
+- Sums and differences: sqrt(sum SE^2). Proportions (numerator a subset of the denominator): (1/Y) sqrt(SE_X^2 - p^2
+  SE_Y^2), with the ratio formula when the radicand is negative. Ratios (numerator not a subset): (1/Y) sqrt(SE_X^2 + R^2
+  SE_Y^2). Medians and the Gini index use the published MOE. `FOOD_SNAP_NET_POV` combines the SNAP and poverty SEs through
+  the fixed national slope, assuming independence.
+- All formulas ignore covariance between cells (stated by the Census document). The Delaware pilot (OQ-VRE) found the
+  approximation close to replicate-based SEs for 5 of 6 covered variables and conservative for `HOU_CROWD`; the national
+  replicate validation is still to do.
+- Tests reproduce the published numbers in the Census 2024 "Worked Examples for Approximating Standard Errors" (Examples
+  1-5, the statistical-test example, and the approximation-error ratios 1.24, 4.07 and 3.6 in Examples B and C).
+  Documents are stored in `data/raw/docs/` and listed in the data manifest. The Census 2024 Accuracy of the Data document
+  available now is the 1-year version; its text says the 2020-2024 5-year version follows the Dec 2025 release.
+- The Census documents place the approximation formulas and worked examples outside the Accuracy document ("Instructions for
+  Applying Statistical Testing" and "Worked Examples"); both were used.
+
+**Null-MOE policy (OQ-NULLSE, owner decision 2026-12-08).** Coded median-income tracts get SE = CV x code, with CV the median
+CV of the k = 200 uncoded tracts nearest in estimate. Values: top-coded 0.095 (SE 23,720; k sensitivity 0.091-0.098),
+bottom-coded 0.253 (SE 631; 0.223-0.258). Imputed tracts are flagged and reported with and without. Caveats: top-coded
+true values are at least the code, so a symmetric draw is a convention; the bottom-coded case extrapolates; the effect on the
+log-income variant (OQ-TOPCODE) needs checking in Phase 3.
+
+**Monte Carlo engine (`tractwise.uncertainty.montecarlo`, spec 6.2).** Truncated-normal draws (inverse CDF) per
+variable around its estimate with its SE, bounds by kind (proportions and Gini [0, 1], SNAP-net-of-poverty [-1, 1], medians
+and ratios [0, inf)); NaN stays NaN, SE 0 returns the estimate. Seeded (`SeedSequence(seed).spawn`, default seed
+20261208, logged in the run summary); draw d depends only on (seed, d), so results do not depend on the number of draws
+requested or on chunking. Independence across tracts and across variables within a tract is assumed. The scorer is a
+closure with fixed weights (the spec default); a refit-per-draw comparison belongs with the Phase 3 scorer.
+Deviation from the spec text: the engine is organized by draw, not by tract chunk, because percentile ranks and quintiles are
+defined across all tracts within a draw. Memory is one n x p draw plus compact reducers (streaming mean/SD, quintile and
+top-decile counts) and an optional memory-mapped store of per-draw scores (float32) and percentile ranks (uint16).
+Trial at production scale (84,401 tracts, 10 core variables, 500 draws): about 70 s and 1.9 GB peak memory.
+
+`tractwise mc-trial` runs the engine with a **reference scorer** (fixed national z-scores, equal weights within domains,
+composite = mean of three domains). It exists to test the engine and to template the reliability and stability tables; it is
+**not the Tractwise index** and its numbers must not be quoted as properties of the index. Phase 3 replaces it.
+Reference-scorer observations, for orientation only: composite reliability 0.912 (0.911 without the 558 imputed-SE
+tracts, so the OQ-NULLSE imputation does not drive it); only 30% of tracts keep their quintile in at least 80% of draws
+(77% for the imputed-income tracts, which sit at the affluent extreme); median composite SE 0.12 z-units.
+
+**Classification mobility under the reference scorer (2026-12-10; orientation only, not the index).** Composite-eligible
+tracts (82,911), 500 draws. 30.1% keep one quintile in at least 80% of draws; a further 66.9% stay within an adjacent pair of
+quintiles in at least 80% of draws; 3.0% need three consecutive quintiles; none are wider. Only 0.2% of tracts have more than a
+20% chance of moving two or more quintiles, and drift is symmetric (49% lean up, 51% down among the unstable). The extreme
+quintiles are the most stable (64% and 68% single-quintile; the middle three 3-10%). Top decile (most deprived 10%, 8,292
+tracts): 60% have P(top decile) >= 0.8, 32% between 0.5 and 0.8, 8% below 0.5; mean retention 0.815; 2,918 tracts outside the
+point top decile have P >= 0.2. Percentile-rank 95% intervals are narrower in the tail (median width 15.8 points at the 90th-95th
+percentile, 8.4 at 95th-99th, against 35-40 in the middle), partly because ranks are bounded; top-decile tracts have a
+median composite SE 1.8 times that of other tracts (0.212 vs 0.117 z-units). Recompute with the Phase 3 scorer.
+
+**National replicate validation (`tractwise validate-vre`, OQ-VRE).** Approximation SEs from the pipeline against exact
+replicate SEs for the six core variables with tract-level replicates (`INC_UNEMP`, `INC_POV`, `HOU_MOBILE`, `HOU_CROWD`,
+`TRN_LONG45`, `TRN_LONG60`), 50 states + DC, 84,401 tracts each. Downloads: 255 state-table zips (about 0.85 GB) in
+`data/raw/vre/national/2024/`, listed in the data manifest. The replicate estimates equal our estimates in all 432,082
+tract-variable comparisons (max difference 0.0), which independently confirms the registry cell sets and sentinel cleaning.
+Median ratio approximation/exact SE: `INC_POV` 0.99, `INC_UNEMP` 1.00, `HOU_MOBILE` 1.00, `TRN_LONG45` 0.98, `TRN_LONG60`
+1.00 (within +-20% for 90-98% of tracts); `HOU_CROWD` 1.23 (within 20% for only 52%). The approximation overstates SE for
+small numerators: `HOU_CROWD` x2.85 when the numerator is 1-10, x1.39 for 11-50; `TRN_LONG60` x1.45 for 1-10. Tracts with
+an exact SE of 0 (all replicates equal the estimate, mostly zero numerators; for example 38,803 tracts for `HOU_MOBILE`) are
+counted but not in the ratios. One tract (`TRN_LONG45`, 36081042600) has an approximation SE of exactly 0 because the
+proportion formula's radicand is 0. Conclusion for the owner: the approximation is accurate for common outcomes and
+conservative for rare ones, so uncertainty in housing (`HOU_CROWD`) is somewhat overstated. Covariance across cells is
+still ignored. The B08141, B08201, B08203, B15003, B19013, B19083, B22003, B25047, B25051 and C18108 tables have no tract-level
+replicates, so those variables cannot be validated this way.
+
 ## Vintage portability (OQ-2020-SENS)
 
 The owner expects to re-source the production index from ACS 2021-2025 when it is released. Every pipeline stage takes

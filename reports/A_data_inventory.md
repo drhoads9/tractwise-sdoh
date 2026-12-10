@@ -1,7 +1,7 @@
 # Checkpoint A: Data inventory and variable QA
 
-Generated 2026-12-08 21:42 UTC by `tractwise inventory --acs-year 2024`
-(tractwise 0.2.0, git `00bc6d0`). Production vintage: **ACS 2020-2024 5-year estimates**
+Generated 2026-12-09 00:03 UTC by `tractwise inventory --acs-year 2024`
+(tractwise 0.2.0, git `380c569`). Production vintage: **ACS 2020-2024 5-year estimates**
 (`acs/acs5`, year 2024), 2020 census tract boundaries. Raw table SHA-256: `d705241c0a8db3c8...`
 (data/interim/acs2024_5yr_tract_raw.parquet). No outcome data have been downloaded or opened.
 
@@ -806,7 +806,7 @@ Full text and defaults in `docs/open_questions.md`. Items needing a decision are
 | OQ-S3 | **Resolved (not preferred):** do not use S3 stratification (`TRN_ZV_ALT` threshold); coverage/noise limitation in §7 | Prefer S1/S2/S4 |
 | OQ-RUCA-INTENT | Transportation split targets transit adequacy vs car-dependence, not urbanization; RUCA S1 is proxy only (§8) | Re-specify in Phase 3 (favor S2/S4) |
 | OQ-ZEROINFLATE | Phase 3: for zero-inflated housing/transport vars, report Spearman with Pearson and consider rank variant | As recorded in §7 |
-| OQ-NULLSE | Policy for tracts with a null input MOE (Phase 2) | Propagate a null SE; exclude those tracts from uncertainty summaries and count them |
+| OQ-NULLSE | **Resolved (2026-12-08):** coded median-income tracts get an imputed SE (CV of the 200 nearest uncoded tracts x code), flagged, with sensitivity checks | Implemented in `tractwise uncertainty` (Phase 2) |
 | OQ-2015-LABELS | ACS 2011-2015 uses a different label format (Phase 3/5) | Format-normalized resolution later |
 | OQ-SOCSUP-NAME | Neutral name for the "Social Support" domain (Checkpoint B) | Keep the provisional label in code |
 | OQ-B1 | Interpretation of baseline model B1 (race/ethnicity composition) | Report B0 and B1 both |
