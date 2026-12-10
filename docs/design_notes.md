@@ -102,6 +102,16 @@ Reference-scorer observations, for orientation only: composite reliability 0.912
 tracts, so the OQ-NULLSE imputation does not drive it); only 30% of tracts keep their quintile in at least 80% of draws
 (77% for the imputed-income tracts, which sit at the affluent extreme); median composite SE 0.12 z-units.
 
+**Classification mobility under the reference scorer (2026-12-10; orientation only, not the index).** Composite-eligible
+tracts (82,911), 500 draws. 30.1% keep one quintile in at least 80% of draws; a further 66.9% stay within an adjacent pair of
+quintiles in at least 80% of draws; 3.0% need three consecutive quintiles; none are wider. Only 0.2% of tracts have more than a
+20% chance of moving two or more quintiles, and drift is symmetric (49% lean up, 51% down among the unstable). The extreme
+quintiles are the most stable (64% and 68% single-quintile; the middle three 3-10%). Top decile (most deprived 10%, 8,292
+tracts): 60% have P(top decile) >= 0.8, 32% between 0.5 and 0.8, 8% below 0.5; mean retention 0.815; 2,918 tracts outside the
+point top decile have P >= 0.2. Percentile-rank 95% intervals are narrower in the tail (median width 15.8 points at the 90th-95th
+percentile, 8.4 at 95th-99th, against 35-40 in the middle), partly because ranks are bounded; top-decile tracts have a
+median composite SE 1.8 times that of other tracts (0.212 vs 0.117 z-units). Recompute with the Phase 3 scorer.
+
 **National replicate validation (`tractwise validate-vre`, OQ-VRE).** Approximation SEs from the pipeline against exact
 replicate SEs for the six core variables with tract-level replicates (`INC_UNEMP`, `INC_POV`, `HOU_MOBILE`, `HOU_CROWD`,
 `TRN_LONG45`, `TRN_LONG60`), 50 states + DC, 84,401 tracts each. Downloads: 255 state-table zips (about 0.85 GB) in
