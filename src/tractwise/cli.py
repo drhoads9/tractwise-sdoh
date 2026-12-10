@@ -55,6 +55,81 @@ def cmd_derive(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_construct_domains(args: argparse.Namespace) -> int:
+    from tractwise.construct.run_domains import run_domains
+
+    out = run_domains(load_registry(), args.acs_year, domains=args.domains.split(",") if args.domains else None)
+    print(f"{len(out)} domain cells written")
+    return 0
+
+
+def cmd_construct_transport(args: argparse.Namespace) -> int:
+    from tractwise.construct.run_transport import run_transport
+
+    out = run_transport(load_registry(), args.acs_year)
+    print({k: v.shape for k, v in out.items()})
+    return 0
+
+
+def cmd_construct_composite(args: argparse.Namespace) -> int:
+    from tractwise.construct.run_composite import run_composite
+
+    out = run_composite(load_registry(), args.acs_year)
+    print({k: v.shape for k, v in out.items()})
+    return 0
+
+
+def cmd_fetch_replication(args: argparse.Namespace) -> int:
+    from tractwise.construct.replication import fetch_replication
+
+    _, dropped = fetch_replication(load_registry(), args.acs_year, workers=args.workers)
+    print(f"ACS {args.acs_year} fetched and derived; context/variant variables dropped (labels differ): {dropped}")
+    return 0
+
+
+def cmd_construct_convergent(args: argparse.Namespace) -> int:
+    from tractwise import benchmarks
+    from tractwise.construct.convergent import convergent
+    from tractwise.construct.data import load_dataset
+    from tractwise.construct.replication import replication_registry
+    from tractwise.construct.run_domains import TABLES_DIR
+
+    benchmarks.register()
+    reg = load_registry()
+    sub, _ = replication_registry(reg, args.acs_year) if args.acs_year != 2024 else (reg, [])
+    ds = load_dataset(sub, args.acs_year, with_se=args.acs_year == 2024)
+    adi = None
+    if args.adi:
+        from tractwise.construct.adi import load_adi_tracts
+
+        adi = load_adi_tracts(args.adi)
+    out = convergent(ds, adi=adi)
+    TABLES_DIR.mkdir(parents=True, exist_ok=True)
+    for k, v in out.items():
+        v.to_csv(TABLES_DIR / f"{k}_{args.acs_year}.csv", index=k.endswith("corr"))
+    print({k: v.shape for k, v in out.items()})
+    return 0
+
+
+def cmd_construct_stability(args: argparse.Namespace) -> int:
+    from tractwise.construct.data import load_dataset
+    from tractwise.construct.replication import replication_registry
+    from tractwise.construct.run_domains import TABLES_DIR
+    from tractwise.construct.stability import run_subgroup_stability, vintage_stability
+
+    reg = load_registry()
+    ds = load_dataset(reg, args.acs_year)
+    TABLES_DIR.mkdir(parents=True, exist_ok=True)
+    run_subgroup_stability(ds).to_csv(TABLES_DIR / "stability_subgroups.csv", index=False)
+    for other, name in ((args.replication_year, "structural_replication"), (args.refresh_year, "refresh_overlapping")):
+        sub, _ = replication_registry(reg, other)
+        ds_o = load_dataset(sub, other, with_se=False)
+        t = vintage_stability(ds_o, ds, str(other), str(args.acs_year))
+        t.to_csv(TABLES_DIR / f"stability_vintage_{name}_{other}_vs_{args.acs_year}.csv", index=False)
+        print(name, other, t.shape)
+    return 0
+
+
 def cmd_uncertainty(args: argparse.Namespace) -> int:
     from tractwise.uncertainty.stage import se_paths, uncertainty_stage
 
@@ -134,6 +209,35 @@ def build_parser() -> argparse.ArgumentParser:
     add_year(sp)
     sp.add_argument("--k", type=int, default=200, help="Reference tracts for coded-income SE imputation (default 200)")
     sp.set_defaults(func=cmd_uncertainty)
+
+    sp = sub.add_parser("construct-domains", help="Phase 3: domain-level construction grid and diagnostics")
+    add_year(sp)
+    sp.add_argument("--domains", default="", help="Comma-separated domain names (default: all)")
+    sp.set_defaults(func=cmd_construct_domains)
+
+    sp = sub.add_parser("construct-transport", help="Phase 3: transportation stratification grid")
+    add_year(sp)
+    sp.set_defaults(func=cmd_construct_transport)
+
+    sp = sub.add_parser("construct-composite", help="Phase 3: composite grid (domain method x composite method)")
+    add_year(sp)
+    sp.set_defaults(func=cmd_construct_composite)
+
+    sp = sub.add_parser("fetch-replication", help="Phase 3: fetch and derive an earlier vintage for structural replication")
+    add_year(sp)
+    sp.add_argument("--workers", type=int, default=4)
+    sp.set_defaults(func=cmd_fetch_replication)
+
+    sp = sub.add_parser("construct-convergent", help="Phase 3: convergent validity vs SVI/SDI/(ADI)/poverty")
+    add_year(sp)
+    sp.add_argument("--adi", default="", help="Path to the owner-downloaded ADI block-group file (optional)")
+    sp.set_defaults(func=cmd_construct_convergent)
+
+    sp = sub.add_parser("construct-stability", help="Phase 3: subgroup and vintage stability of loadings")
+    add_year(sp)
+    sp.add_argument("--replication-year", type=int, default=2019, help="Non-overlapping vintage (default 2019 = 2015-2019)")
+    sp.add_argument("--refresh-year", type=int, default=2022, help="Overlapping vintage, descriptive only (default 2022)")
+    sp.set_defaults(func=cmd_construct_stability)
 
     sp = sub.add_parser("mc-trial", help="Phase 2: Monte Carlo engine trial with the REFERENCE scorer (not the index)")
     add_year(sp)
