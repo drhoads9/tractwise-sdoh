@@ -130,6 +130,47 @@ def cmd_construct_stability(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_construct_mc(args: argparse.Namespace) -> int:
+    import json
+
+    from tractwise.construct.data import load_dataset
+    from tractwise.construct.run_domains import TABLES_DIR
+    from tractwise.construct.run_mc import SPECS, run_mc_spec
+
+    reg = load_registry()
+    ds = load_dataset(reg, args.acs_year)
+    out = [run_mc_spec(reg, ds, spec, args.acs_year, n_draws=args.draws, seed=args.seed) for spec in SPECS]
+    (TABLES_DIR / "mc_summary.json").write_text(json.dumps(out, indent=2))
+    print(json.dumps(out, indent=2))
+    return 0
+
+
+def cmd_construct_gate(args: argparse.Namespace) -> int:
+    from tractwise.construct.gate import run_gate
+
+    out = run_gate()
+    print(out[["item", "type", "gate"]].to_string(index=False))
+    return 0
+
+
+def cmd_construct_report_tables(args: argparse.Namespace) -> int:
+    from tractwise.construct.changers import run_changers
+    from tractwise.construct.data import load_dataset
+    from tractwise.construct.figures import make_figures
+
+    ds = load_dataset(load_registry(), args.acs_year)
+    run_changers(ds)
+    print(make_figures(ds))
+    return 0
+
+
+def cmd_construct_report(args: argparse.Namespace) -> int:
+    from tractwise.construct.report_b import write
+
+    print(write())
+    return 0
+
+
 def cmd_uncertainty(args: argparse.Namespace) -> int:
     from tractwise.uncertainty.stage import se_paths, uncertainty_stage
 
@@ -238,6 +279,22 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--replication-year", type=int, default=2019, help="Non-overlapping vintage (default 2019 = 2015-2019)")
     sp.add_argument("--refresh-year", type=int, default=2022, help="Overlapping vintage, descriptive only (default 2022)")
     sp.set_defaults(func=cmd_construct_stability)
+
+    sp = sub.add_parser("construct-mc", help="Phase 3: Monte Carlo reliability and stability for candidate specifications")
+    add_year(sp)
+    sp.add_argument("--draws", type=int, default=500)
+    sp.add_argument("--seed", type=int, default=None)
+    sp.set_defaults(func=cmd_construct_mc)
+
+    sp = sub.add_parser("construct-gate", help="Phase 3: justification gate for optional domains and candidates")
+    sp.set_defaults(func=cmd_construct_gate)
+
+    sp = sub.add_parser("construct-report-tables", help="Phase 3: changer tables and figures for Checkpoint B")
+    add_year(sp)
+    sp.set_defaults(func=cmd_construct_report_tables)
+
+    sp = sub.add_parser("construct-report", help="Phase 3: write reports/B_construction.md")
+    sp.set_defaults(func=cmd_construct_report)
 
     sp = sub.add_parser("mc-trial", help="Phase 2: Monte Carlo engine trial with the REFERENCE scorer (not the index)")
     add_year(sp)

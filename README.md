@@ -41,6 +41,16 @@ tractwise inventory --acs-year 2024          # writes reports/A_data_inventory.m
 tractwise uncertainty --acs-year 2024        # Phase 2: SE for every variable (coded-income SEs imputed, OQ-NULLSE)
 tractwise validate-vre --acs-year 2024       # Phase 2: approximation vs replicate SEs (add --download first time)
 tractwise mc-trial --acs-year 2024           # Phase 2: Monte Carlo engine trial with the REFERENCE scorer (not the index)
+tractwise construct-domains --acs-year 2024  # Phase 3: domain grid (about 8 min)
+tractwise construct-transport --acs-year 2024  # Phase 3: transportation stratification grid
+tractwise construct-composite --acs-year 2024  # Phase 3: composite grid
+tractwise fetch-replication                  # Phase 3: ACS 2015-2019 and 2018-2022 for replication/stability
+tractwise construct-stability                # Phase 3: subgroup and vintage stability of loadings
+tractwise construct-convergent               # Phase 3: SVI / SDI (ADI when supplied) / poverty
+tractwise construct-gate                     # Phase 3: optional-domain and candidate gate
+tractwise construct-mc                       # Phase 3: Monte Carlo reliability for candidate specs
+tractwise construct-report-tables            # Phase 3: changer tables and figures
+tractwise construct-report                   # Phase 3: writes reports/B_construction.md (Checkpoint B)
 .venv/bin/pytest
 ```
 
