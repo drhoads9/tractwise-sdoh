@@ -161,3 +161,18 @@ under `data/raw/docs/` (ACS 2024 5-year Table Shells, text file; 2024 ACS Subjec
   populations.
 - Comparability: in 2024 the taxicab category became "Taxi or ride-hailing services", which may move some ride-hailing
   respondents out of other categories; relevant to `TRN_ZV_ALT_POOLED` across vintages, not to `TRN_TRANSIT`.
+
+## Phase 3b: housing variants, importance weights (addendum `docs/addenda/sdoh_phase3b_addendum.md`)
+
+- **Pass rule.** A housing set is the whole component and must pass all six criteria (one factor, loadings >= 0.40 and positive, no boundary, Tucker >= 0.95, no
+  redundancy) on the raw or the rank run (owner decision). Sets and criteria were fixed before testing in `config/housing_3b.yaml`; the decision logic
+  outcome is recorded afterwards in `config/housing_3b_decisions.yaml`.
+- **Importance share.** Importance of a domain = squared Pearson correlation of the standardized domain score with the composite; the share is its fraction of
+  the sum over domains. For a linear composite this equals the first-order correlation ratio when conditional expectations are near linear. A nonparametric
+  check (variance of 100 quantile-bin means of the composite over its variance) is reported next to it; material differences flag nonlinearity or heavy tails.
+  `W_importance` weights minimize the squared distance of the shares from 1/k over the simplex (SLSQP, several starts, grid check), are rounded to three
+  decimals and then fixed. Importance is a correlational measure, not variance explained, when domains are correlated.
+- **Rank-based candidates.** A candidate that passes on the rank run enters the composite as national percentile ranks of its indicators. For Monte Carlo the
+  draws are mapped through the fixed empirical distribution of the point estimates (average-rank ties), so the transform is a constant of the specification.
+- **Medians in the new variables** (`B25071`, `B25092`) follow the OQ-NULLSE rule for coded values (CV x code, k = 200 nearest uncoded tracts).
+- **ADI** enters only the 2020-2024 convergent run (published rank, population-weighted to tracts).

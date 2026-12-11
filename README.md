@@ -51,6 +51,14 @@ tractwise construct-gate                     # Phase 3: optional-domain and cand
 tractwise construct-mc                       # Phase 3: Monte Carlo reliability for candidate specs
 tractwise construct-report-tables            # Phase 3: changer tables and figures
 tractwise construct-report                   # Phase 3: writes reports/B_construction.md (Checkpoint B)
+tractwise housing3b-a                        # Phase 3b Part A: housing variant tests (docs/addenda/sdoh_phase3b_addendum.md)
+tractwise housing3b-svi                      # Phase 3b: SVI housing-item reproduction on ACS 2022
+tractwise housing3b-b --mc --convergent      # Phase 3b Part B: composites, importance weights, Monte Carlo, convergent validity
+tractwise housing3b-report                   # Phase 3b: writes reports/B2_housing_composite.md (Checkpoint B2)
+tractwise housing3b-a                        # Phase 3b Part A: housing variant tests (docs/addenda/sdoh_phase3b_addendum.md)
+tractwise housing3b-svi                      # Phase 3b: SVI housing-item reproduction on ACS 2022
+tractwise housing3b-b --mc --convergent      # Phase 3b Part B: composites, importance weights, Monte Carlo, convergent validity
+tractwise housing3b-report                   # Phase 3b: writes reports/B2_housing_composite.md (Checkpoint B2)
 .venv/bin/pytest
 ```
 

@@ -22,7 +22,9 @@ from tractwise.uncertainty.nullse import (
     DEFAULT_K,
     INCOME_E,
     ImputationInfo,
+    detect_coded_median,
     impute_coded_income_se,
+    impute_coded_se,
 )
 
 METHODS = [
@@ -44,11 +46,15 @@ class SEResult:
     imputation: list[ImputationInfo]
 
 
-def cell_se(clean: pd.DataFrame, cell: str, income_se: pd.Series | None = None) -> pd.Series:
-    """SE of one estimate cell. For B19013_001E, coded tracts take the imputed SE."""
+def cell_se(clean: pd.DataFrame, cell: str, coded_se=None) -> pd.Series:
+    """SE of one estimate cell. Coded median cells take the imputed SE (OQ-NULLSE). `coded_se` is either a dict
+    {cell: imputed-SE Series} or (legacy) a Series for B19013_001E."""
     se = moe_to_se(clean[moe_cell(cell)])
-    if cell == INCOME_E and income_se is not None:
-        se = se.where(income_se.isna(), income_se)
+    if isinstance(coded_se, pd.Series):
+        coded_se = {INCOME_E: coded_se}
+    imp = (coded_se or {}).get(cell)
+    if imp is not None:
+        se = se.where(imp.isna(), imp)
     return se
 
 
@@ -63,9 +69,19 @@ def _sum_est(clean: pd.DataFrame, cells) -> pd.Series:
     return clean[list(cells)].sum(axis=1, skipna=False)
 
 
-def _one(clean, v: Variable, values: pd.Series, income_se, net_pov_fit, se_cache):
+def _one(clean, v: Variable, values: pd.Series, income_se, net_pov_fit, se_cache, values_all=None):
     n = len(clean)
     nan = pd.Series(np.nan, index=clean.index)
+    if v.kind == "derived" and v.derived_op is not None:  # Phase 3b: simple functions of two derived proportions
+        a_id, b_id = v.derived_from
+        sa, sb = se_cache[a_id], se_cache[b_id]
+        if v.derived_op == "sum_cap1":  # sum formula; truncation to [0, 1] happens where draws are generated
+            se = (sa**2 + sb**2) ** 0.5
+        else:  # max: SE of the larger of the two (ties: the larger SE)
+            va, vb = values_all[a_id], values_all[b_id]
+            se = pd.Series(np.where(va > vb, sa, np.where(vb > va, sb, np.maximum(sa, sb))), index=clean.index)
+        se = se.where(values.notna())
+        return se, pd.Series("derived_independent", index=clean.index, dtype=object).where(se.notna())
     if v.kind == "derived":  # FOOD_SNAP_NET_POV = y - (a + b x), national fit held fixed
         if net_pov_fit is None:
             return nan, pd.Series(np.nan, index=clean.index, dtype=object)
@@ -81,8 +97,9 @@ def _one(clean, v: Variable, values: pd.Series, income_se, net_pov_fit, se_cache
         assert len(v.numerator_cells) == 1 and v.denominator_cells is None
         se = se_x.where(values.notna())
         method = pd.Series("published_moe", index=clean.index, dtype=object)
-        if income_se is not None and v.numerator_cells[0] == INCOME_E:
-            method[income_se.notna()] = "imputed_cv"
+        imp = (income_se or {}).get(v.numerator_cells[0]) if isinstance(income_se, dict) else (income_se if v.numerator_cells[0] == INCOME_E else None)
+        if imp is not None:
+            method[imp.notna()] = "imputed_cv"
         return se, method.where(se.notna())
 
     if v.denominator_cells is None:  # e.g. AUX_POP, a (sum of) count(s)
@@ -123,23 +140,32 @@ def derive_se(
     `coded_income` is a boolean Series marking tracts whose median income is top- or bottom-coded
     (flags.INC_MEDHHI_CENSORED); pass None to leave their SE null (policy A).
     """
-    income_se, info = (None, [])
+    income_se, info = ({}, [])
     if coded_income is not None:
-        income_se, info = impute_coded_income_se(clean, coded_income, k=k)
+        inc, info = impute_coded_income_se(clean, coded_income, k=k)
+        income_se[INCOME_E] = inc
+        # Phase 3b medians (rent / owner-cost burden): same rule, coded = lowest/highest published code without a MOE
+        for v in registry.variables:
+            if v.kind == "median" and v.role == "phase3b":
+                c = v.numerator_cells[0]
+                coded, _ = detect_coded_median(clean, c, moe_cell(c))
+                se_c, inf_c = impute_coded_se(clean, c, moe_cell(c), coded, k=k)
+                income_se[c] = se_c
+                info += inf_c
 
     se_cols: dict[str, pd.Series] = {}
     method_cols: dict[str, pd.Series] = {}
     # Non-derived first, so derived variables can use their inputs' SEs.
     for v in sorted(registry.variables, key=lambda v: v.kind == "derived"):
-        s, m = _one(clean, v, values[v.id], income_se, net_pov_fit, se_cols)
+        s, m = _one(clean, v, values[v.id], income_se, net_pov_fit, se_cols, values)
         se_cols[v.id], method_cols[v.id] = s, m
 
     order = [v.id for v in registry.variables]
     se = pd.DataFrame(se_cols)[order]
     method = pd.DataFrame(method_cols)[order]
     imputed = pd.DataFrame(False, index=clean.index, columns=order)
-    if income_se is not None:
+    for cell, imp in income_se.items():
         for v in registry.variables:
-            if INCOME_E in v.all_cells:
-                imputed[v.id] = income_se.notna() & se[v.id].notna()
+            if cell in v.all_cells:
+                imputed[v.id] = imputed[v.id] | (imp.notna() & se[v.id].notna())
     return SEResult(se=se, method=method, se_imputed=imputed, imputation=info)

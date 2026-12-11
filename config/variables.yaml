@@ -5,7 +5,7 @@
 # Field reference
 #   id                       registry ID (never describe a variable except by this ID)
 #   domain                   income_employment | housing | transportation | social_support | food_access | aux
-#   role                     core | candidate | exploratory | context | aux | variant
+#   role                     core | candidate | exploratory | context | aux | variant | phase3b
 #   status                   spec Appendix B status: C confident, V verify, O owner-defined
 #   kind                     SE method class for Phase 2:
 #                              proportion  numerator is a subset of the denominator
@@ -631,6 +631,428 @@ variables:
       with both defined. SE policy deferred to Phase 2.
 
 # Cross-cell consistency checks evaluated on the fetched data (spec 5.3, commuter denominator).
+  # ----------------------------------------------------------------------------------------
+  # Phase 3b housing variants (docs/addenda/sdoh_phase3b_addendum.md). role phase3b = tested only in Phase 3b.
+  # ----------------------------------------------------------------------------------------
+  - id: HOU_RENT30P
+    domain: housing
+    role: phase3b
+    status: V
+    kind: proportion
+    description: "Renter households paying 30% or more of income on rent (Phase 3b)"
+    numerator_cells: [B25070_007E, B25070_008E, B25070_009E, B25070_010E]
+    denominator_cells: [B25070_001E]
+    denominator_subtract_cells: [B25070_011E]
+    orientation: "+"
+    expected_label_contains: []
+    expected_label_regex: "(30\\.0 to 34\\.9 percent|35\\.0 to 39\\.9 percent|40\\.0 to 49\\.9 percent|50\\.0 percent or more)$"
+    expected_label_by_cell:
+      B25070_007E: ["30.0 to 34.9 percent"]
+      B25070_008E: ["35.0 to 39.9 percent"]
+      B25070_009E: ["40.0 to 49.9 percent"]
+      B25070_010E: ["50.0 percent or more"]
+    denominator_label_regex: "^Estimate!!Total:$"
+    denominator_subtract_label_contains: ["Not computed"]
+
+  - id: HOU_OWN50_MORT
+    domain: housing
+    role: phase3b
+    status: V
+    kind: proportion
+    description: "Owner households with a mortgage paying 50% or more of income on owner costs (Phase 3b)"
+    numerator_cells: [B25091_011E]
+    denominator_cells: [B25091_002E]
+    denominator_subtract_cells: [B25091_012E]
+    orientation: "+"
+    expected_label_contains: ["Housing units with a mortgage", "50.0 percent or more"]
+    denominator_label_contains: ["Housing units with a mortgage"]
+    denominator_subtract_label_contains: ["Housing units with a mortgage", "Not computed"]
+
+  - id: HOU_OWN30P_MORT
+    domain: housing
+    role: phase3b
+    status: V
+    kind: proportion
+    description: "Owner households with a mortgage paying 30% or more of income on owner costs (Phase 3b)"
+    numerator_cells: [B25091_008E, B25091_009E, B25091_010E, B25091_011E]
+    denominator_cells: [B25091_002E]
+    denominator_subtract_cells: [B25091_012E]
+    orientation: "+"
+    expected_label_contains: ["Housing units with a mortgage"]
+    expected_label_regex: "(30\\.0 to 34\\.9 percent|35\\.0 to 39\\.9 percent|40\\.0 to 49\\.9 percent|50\\.0 percent or more)$"
+    expected_label_by_cell:
+      B25091_008E: ["30.0 to 34.9 percent"]
+      B25091_009E: ["35.0 to 39.9 percent"]
+      B25091_010E: ["40.0 to 49.9 percent"]
+      B25091_011E: ["50.0 percent or more"]
+    denominator_label_contains: ["Housing units with a mortgage"]
+    denominator_subtract_label_contains: ["Housing units with a mortgage", "Not computed"]
+
+  - id: HOU_OWN50_NOMORT
+    domain: housing
+    role: phase3b
+    status: V
+    kind: proportion
+    description: "Owner households without a mortgage paying 50% or more of income on owner costs (Phase 3b)"
+    numerator_cells: [B25091_022E]
+    denominator_cells: [B25091_013E]
+    denominator_subtract_cells: [B25091_023E]
+    orientation: "+"
+    expected_label_contains: ["Housing units without a mortgage", "50.0 percent or more"]
+    denominator_label_contains: ["Housing units without a mortgage"]
+    denominator_subtract_label_contains: ["Housing units without a mortgage", "Not computed"]
+
+  - id: HOU_OWN30P_NOMORT
+    domain: housing
+    role: phase3b
+    status: V
+    kind: proportion
+    description: "Owner households without a mortgage paying 30% or more of income on owner costs (Phase 3b)"
+    numerator_cells: [B25091_019E, B25091_020E, B25091_021E, B25091_022E]
+    denominator_cells: [B25091_013E]
+    denominator_subtract_cells: [B25091_023E]
+    orientation: "+"
+    expected_label_contains: ["Housing units without a mortgage"]
+    expected_label_regex: "(30\\.0 to 34\\.9 percent|35\\.0 to 39\\.9 percent|40\\.0 to 49\\.9 percent|50\\.0 percent or more)$"
+    expected_label_by_cell:
+      B25091_019E: ["30.0 to 34.9 percent"]
+      B25091_020E: ["35.0 to 39.9 percent"]
+      B25091_021E: ["40.0 to 49.9 percent"]
+      B25091_022E: ["50.0 percent or more"]
+    denominator_label_contains: ["Housing units without a mortgage"]
+    denominator_subtract_label_contains: ["Housing units without a mortgage", "Not computed"]
+
+  - id: HOU_RENT_MEDBURDEN
+    domain: housing
+    role: phase3b
+    status: V
+    kind: median
+    description: "Median gross rent as a percentage of household income (Phase 3b; published MOE)"
+    numerator_cells: [B25071_001E]
+    denominator_cells: null
+    orientation: "+"
+    expected_label_contains: ["Median gross rent as a percentage of household income"]
+
+  - id: HOU_OWN_MEDBURDEN_MORT
+    domain: housing
+    role: phase3b
+    status: V
+    kind: median
+    description: "Median selected monthly owner costs as a percentage of household income, with a mortgage (Phase 3b; published MOE)"
+    numerator_cells: [B25092_002E]
+    denominator_cells: null
+    orientation: "+"
+    expected_label_contains: ["Median selected monthly owner costs as a percentage of household income", "with a mortgage"]
+
+  - id: HOU_OWN_MEDBURDEN_NOMORT
+    domain: housing
+    role: phase3b
+    status: V
+    kind: median
+    description: "Median selected monthly owner costs as a percentage of household income, without a mortgage (Phase 3b; published MOE)"
+    numerator_cells: [B25092_003E]
+    denominator_cells: null
+    orientation: "+"
+    expected_label_contains: ["Median selected monthly owner costs as a percentage of household income", "without a mortgage"]
+
+  - id: HOU_RENT30P_INC_LT35
+    domain: housing
+    role: phase3b
+    status: V
+    kind: proportion
+    description: "Renter households with income under $35,000 paying 30% or more of income on housing costs (Phase 3b; disjoint group)"
+    numerator_cells: [B25074_006E, B25074_007E, B25074_008E, B25074_009E, B25074_015E, B25074_016E, B25074_017E, B25074_018E, B25074_024E, B25074_025E, B25074_026E, B25074_027E]
+    denominator_cells: [B25074_002E, B25074_011E, B25074_020E]
+    denominator_subtract_cells: [B25074_010E, B25074_019E, B25074_028E]
+    orientation: "+"
+    expected_label_contains: []
+    expected_label_regex: "(30\\.0 to 34\\.9 percent|35\\.0 to 39\\.9 percent|40\\.0 to 49\\.9 percent|50\\.0 percent or more)$"
+    expected_label_by_cell:
+      B25074_006E: ["Less than $10,000:", "30.0 to 34.9 percent"]
+      B25074_007E: ["Less than $10,000:", "35.0 to 39.9 percent"]
+      B25074_008E: ["Less than $10,000:", "40.0 to 49.9 percent"]
+      B25074_009E: ["Less than $10,000:", "50.0 percent or more"]
+      B25074_015E: ["$10,000 to $19,999:", "30.0 to 34.9 percent"]
+      B25074_016E: ["$10,000 to $19,999:", "35.0 to 39.9 percent"]
+      B25074_017E: ["$10,000 to $19,999:", "40.0 to 49.9 percent"]
+      B25074_018E: ["$10,000 to $19,999:", "50.0 percent or more"]
+      B25074_024E: ["$20,000 to $34,999:", "30.0 to 34.9 percent"]
+      B25074_025E: ["$20,000 to $34,999:", "35.0 to 39.9 percent"]
+      B25074_026E: ["$20,000 to $34,999:", "40.0 to 49.9 percent"]
+      B25074_027E: ["$20,000 to $34,999:", "50.0 percent or more"]
+    denominator_label_regex: "!!(Less\\ than\\ \\$10,000|\\$10,000\\ to\\ \\$19,999|\\$20,000\\ to\\ \\$34,999):$"
+    denominator_subtract_label_contains: ["Not computed"]
+
+  - id: HOU_RENT30P_INC_35_74
+    domain: housing
+    role: phase3b
+    status: V
+    kind: proportion
+    description: "Renter households with income $35,000 to $74,999 paying 30% or more of income on housing costs (Phase 3b; disjoint group)"
+    numerator_cells: [B25074_033E, B25074_034E, B25074_035E, B25074_036E, B25074_042E, B25074_043E, B25074_044E, B25074_045E]
+    denominator_cells: [B25074_029E, B25074_038E]
+    denominator_subtract_cells: [B25074_037E, B25074_046E]
+    orientation: "+"
+    expected_label_contains: []
+    expected_label_regex: "(30\\.0 to 34\\.9 percent|35\\.0 to 39\\.9 percent|40\\.0 to 49\\.9 percent|50\\.0 percent or more)$"
+    expected_label_by_cell:
+      B25074_033E: ["$35,000 to $49,999:", "30.0 to 34.9 percent"]
+      B25074_034E: ["$35,000 to $49,999:", "35.0 to 39.9 percent"]
+      B25074_035E: ["$35,000 to $49,999:", "40.0 to 49.9 percent"]
+      B25074_036E: ["$35,000 to $49,999:", "50.0 percent or more"]
+      B25074_042E: ["$50,000 to $74,999:", "30.0 to 34.9 percent"]
+      B25074_043E: ["$50,000 to $74,999:", "35.0 to 39.9 percent"]
+      B25074_044E: ["$50,000 to $74,999:", "40.0 to 49.9 percent"]
+      B25074_045E: ["$50,000 to $74,999:", "50.0 percent or more"]
+    denominator_label_regex: "!!(\\$35,000\\ to\\ \\$49,999|\\$50,000\\ to\\ \\$74,999):$"
+    denominator_subtract_label_contains: ["Not computed"]
+
+  - id: HOU_OWN30P_INC_LT35
+    domain: housing
+    role: phase3b
+    status: V
+    kind: proportion
+    description: "Owner households with income under $35,000 paying 30% or more of income on housing costs (Phase 3b; disjoint group)"
+    numerator_cells: [B25095_006E, B25095_007E, B25095_008E, B25095_009E, B25095_015E, B25095_016E, B25095_017E, B25095_018E, B25095_024E, B25095_025E, B25095_026E, B25095_027E]
+    denominator_cells: [B25095_002E, B25095_011E, B25095_020E]
+    denominator_subtract_cells: [B25095_010E, B25095_019E, B25095_028E]
+    orientation: "+"
+    expected_label_contains: []
+    expected_label_regex: "(30\\.0 to 34\\.9 percent|35\\.0 to 39\\.9 percent|40\\.0 to 49\\.9 percent|50\\.0 percent or more)$"
+    expected_label_by_cell:
+      B25095_006E: ["Less than $10,000:", "30.0 to 34.9 percent"]
+      B25095_007E: ["Less than $10,000:", "35.0 to 39.9 percent"]
+      B25095_008E: ["Less than $10,000:", "40.0 to 49.9 percent"]
+      B25095_009E: ["Less than $10,000:", "50.0 percent or more"]
+      B25095_015E: ["$10,000 to $19,999:", "30.0 to 34.9 percent"]
+      B25095_016E: ["$10,000 to $19,999:", "35.0 to 39.9 percent"]
+      B25095_017E: ["$10,000 to $19,999:", "40.0 to 49.9 percent"]
+      B25095_018E: ["$10,000 to $19,999:", "50.0 percent or more"]
+      B25095_024E: ["$20,000 to $34,999:", "30.0 to 34.9 percent"]
+      B25095_025E: ["$20,000 to $34,999:", "35.0 to 39.9 percent"]
+      B25095_026E: ["$20,000 to $34,999:", "40.0 to 49.9 percent"]
+      B25095_027E: ["$20,000 to $34,999:", "50.0 percent or more"]
+    denominator_label_regex: "!!(Less\\ than\\ \\$10,000|\\$10,000\\ to\\ \\$19,999|\\$20,000\\ to\\ \\$34,999):$"
+    denominator_subtract_label_contains: ["Not computed"]
+
+  - id: HOU_OWN30P_INC_35_74
+    domain: housing
+    role: phase3b
+    status: V
+    kind: proportion
+    description: "Owner households with income $35,000 to $74,999 paying 30% or more of income on housing costs (Phase 3b; disjoint group)"
+    numerator_cells: [B25095_033E, B25095_034E, B25095_035E, B25095_036E, B25095_042E, B25095_043E, B25095_044E, B25095_045E]
+    denominator_cells: [B25095_029E, B25095_038E]
+    denominator_subtract_cells: [B25095_037E, B25095_046E]
+    orientation: "+"
+    expected_label_contains: []
+    expected_label_regex: "(30\\.0 to 34\\.9 percent|35\\.0 to 39\\.9 percent|40\\.0 to 49\\.9 percent|50\\.0 percent or more)$"
+    expected_label_by_cell:
+      B25095_033E: ["$35,000 to $49,999:", "30.0 to 34.9 percent"]
+      B25095_034E: ["$35,000 to $49,999:", "35.0 to 39.9 percent"]
+      B25095_035E: ["$35,000 to $49,999:", "40.0 to 49.9 percent"]
+      B25095_036E: ["$35,000 to $49,999:", "50.0 percent or more"]
+      B25095_042E: ["$50,000 to $74,999:", "30.0 to 34.9 percent"]
+      B25095_043E: ["$50,000 to $74,999:", "35.0 to 39.9 percent"]
+      B25095_044E: ["$50,000 to $74,999:", "40.0 to 49.9 percent"]
+      B25095_045E: ["$50,000 to $74,999:", "50.0 percent or more"]
+    denominator_label_regex: "!!(\\$35,000\\ to\\ \\$49,999|\\$50,000\\ to\\ \\$74,999):$"
+    denominator_subtract_label_contains: ["Not computed"]
+
+  - id: HOU_SVI_HBURD
+    domain: housing
+    role: phase3b
+    status: V
+    kind: proportion
+    description: "SVI 2022 housing cost burden: occupied units with income under $75,000 and housing costs 30%+ of income, owner plus renter, over all occupied units (Phase 3b; SVI E_HBURD/S2503_C01_001E, built from the equivalent B25106 detail cells)"
+    numerator_cells: [B25106_006E, B25106_010E, B25106_014E, B25106_018E, B25106_028E, B25106_032E, B25106_036E, B25106_040E]
+    denominator_cells: [B25106_001E]
+    orientation: "+"
+    expected_label_contains: ["30 percent or more"]
+    expected_label_by_cell:
+      B25106_006E: ["Owner-occupied", "Less than $20,000", "30 percent or more"]
+      B25106_010E: ["Owner-occupied", "$20,000 to $34,999", "30 percent or more"]
+      B25106_014E: ["Owner-occupied", "$35,000 to $49,999", "30 percent or more"]
+      B25106_018E: ["Owner-occupied", "$50,000 to $74,999", "30 percent or more"]
+      B25106_028E: ["Renter-occupied", "Less than $20,000", "30 percent or more"]
+      B25106_032E: ["Renter-occupied", "$20,000 to $34,999", "30 percent or more"]
+      B25106_036E: ["Renter-occupied", "$35,000 to $49,999", "30 percent or more"]
+      B25106_040E: ["Renter-occupied", "$50,000 to $74,999", "30 percent or more"]
+    denominator_label_regex: "^Estimate!!Total:$"
+    notes: "SVI 2022 documentation: E_HBURD = S2503_C01_028E+032E+036E+040E (30 percent or more for <$20k, $20-34,999, $35-49,999, $50-74,999), denominator S2503_C01_001E. B25106 holds the same counts in the detail table; equality is checked against the SVI 2022 file for ACS 2018-2022 (see docs/open_questions.md OQ-SVI-DEFS)."
+
+  - id: HOU_HBURD75_DETAIL
+    domain: housing
+    role: phase3b
+    status: V
+    kind: proportion
+    description: "Detail-table replicate of HOU_SVI_HBURD: sum of the four income-limited group numerators (B25074 renters + B25095 owners, income under $75,000, 30%+) over all occupied units (Phase 3b)"
+    numerator_cells: [B25074_006E, B25074_007E, B25074_008E, B25074_009E, B25074_015E, B25074_016E, B25074_017E, B25074_018E, B25074_024E, B25074_025E, B25074_026E, B25074_027E, B25074_033E, B25074_034E, B25074_035E, B25074_036E, B25074_042E, B25074_043E, B25074_044E, B25074_045E, B25095_006E, B25095_007E, B25095_008E, B25095_009E, B25095_015E, B25095_016E, B25095_017E, B25095_018E, B25095_024E, B25095_025E, B25095_026E, B25095_027E, B25095_033E, B25095_034E, B25095_035E, B25095_036E, B25095_042E, B25095_043E, B25095_044E, B25095_045E]
+    denominator_cells: [B25003_001E]
+    orientation: "+"
+    expected_label_contains: []
+    expected_label_regex: "(30\\.0 to 34\\.9 percent|35\\.0 to 39\\.9 percent|40\\.0 to 49\\.9 percent|50\\.0 percent or more)$"
+    expected_label_by_cell:
+      B25074_006E: ["Less than $10,000:", "30.0 to 34.9 percent"]
+      B25074_007E: ["Less than $10,000:", "35.0 to 39.9 percent"]
+      B25074_008E: ["Less than $10,000:", "40.0 to 49.9 percent"]
+      B25074_009E: ["Less than $10,000:", "50.0 percent or more"]
+      B25074_015E: ["$10,000 to $19,999:", "30.0 to 34.9 percent"]
+      B25074_016E: ["$10,000 to $19,999:", "35.0 to 39.9 percent"]
+      B25074_017E: ["$10,000 to $19,999:", "40.0 to 49.9 percent"]
+      B25074_018E: ["$10,000 to $19,999:", "50.0 percent or more"]
+      B25074_024E: ["$20,000 to $34,999:", "30.0 to 34.9 percent"]
+      B25074_025E: ["$20,000 to $34,999:", "35.0 to 39.9 percent"]
+      B25074_026E: ["$20,000 to $34,999:", "40.0 to 49.9 percent"]
+      B25074_027E: ["$20,000 to $34,999:", "50.0 percent or more"]
+      B25074_033E: ["$35,000 to $49,999:", "30.0 to 34.9 percent"]
+      B25074_034E: ["$35,000 to $49,999:", "35.0 to 39.9 percent"]
+      B25074_035E: ["$35,000 to $49,999:", "40.0 to 49.9 percent"]
+      B25074_036E: ["$35,000 to $49,999:", "50.0 percent or more"]
+      B25074_042E: ["$50,000 to $74,999:", "30.0 to 34.9 percent"]
+      B25074_043E: ["$50,000 to $74,999:", "35.0 to 39.9 percent"]
+      B25074_044E: ["$50,000 to $74,999:", "40.0 to 49.9 percent"]
+      B25074_045E: ["$50,000 to $74,999:", "50.0 percent or more"]
+      B25095_006E: ["Less than $10,000:", "30.0 to 34.9 percent"]
+      B25095_007E: ["Less than $10,000:", "35.0 to 39.9 percent"]
+      B25095_008E: ["Less than $10,000:", "40.0 to 49.9 percent"]
+      B25095_009E: ["Less than $10,000:", "50.0 percent or more"]
+      B25095_015E: ["$10,000 to $19,999:", "30.0 to 34.9 percent"]
+      B25095_016E: ["$10,000 to $19,999:", "35.0 to 39.9 percent"]
+      B25095_017E: ["$10,000 to $19,999:", "40.0 to 49.9 percent"]
+      B25095_018E: ["$10,000 to $19,999:", "50.0 percent or more"]
+      B25095_024E: ["$20,000 to $34,999:", "30.0 to 34.9 percent"]
+      B25095_025E: ["$20,000 to $34,999:", "35.0 to 39.9 percent"]
+      B25095_026E: ["$20,000 to $34,999:", "40.0 to 49.9 percent"]
+      B25095_027E: ["$20,000 to $34,999:", "50.0 percent or more"]
+      B25095_033E: ["$35,000 to $49,999:", "30.0 to 34.9 percent"]
+      B25095_034E: ["$35,000 to $49,999:", "35.0 to 39.9 percent"]
+      B25095_035E: ["$35,000 to $49,999:", "40.0 to 49.9 percent"]
+      B25095_036E: ["$35,000 to $49,999:", "50.0 percent or more"]
+      B25095_042E: ["$50,000 to $74,999:", "30.0 to 34.9 percent"]
+      B25095_043E: ["$50,000 to $74,999:", "35.0 to 39.9 percent"]
+      B25095_044E: ["$50,000 to $74,999:", "40.0 to 49.9 percent"]
+      B25095_045E: ["$50,000 to $74,999:", "50.0 percent or more"]
+    denominator_label_regex: "^Estimate!!Total:$"
+
+  - id: HOU_SVI_HBURD_COND
+    domain: housing
+    role: phase3b
+    status: V
+    kind: proportion
+    description: "Burden prevalence among households with income under $75,000 (conditional version of HOU_SVI_HBURD; excludes Not computed) (Phase 3b)"
+    numerator_cells: [B25074_006E, B25074_007E, B25074_008E, B25074_009E, B25074_015E, B25074_016E, B25074_017E, B25074_018E, B25074_024E, B25074_025E, B25074_026E, B25074_027E, B25074_033E, B25074_034E, B25074_035E, B25074_036E, B25074_042E, B25074_043E, B25074_044E, B25074_045E, B25095_006E, B25095_007E, B25095_008E, B25095_009E, B25095_015E, B25095_016E, B25095_017E, B25095_018E, B25095_024E, B25095_025E, B25095_026E, B25095_027E, B25095_033E, B25095_034E, B25095_035E, B25095_036E, B25095_042E, B25095_043E, B25095_044E, B25095_045E]
+    denominator_cells: [B25074_002E, B25074_011E, B25074_020E, B25074_029E, B25074_038E, B25095_002E, B25095_011E, B25095_020E, B25095_029E, B25095_038E]
+    denominator_subtract_cells: [B25074_010E, B25074_019E, B25074_028E, B25074_037E, B25074_046E, B25095_010E, B25095_019E, B25095_028E, B25095_037E, B25095_046E]
+    orientation: "+"
+    expected_label_contains: []
+    expected_label_regex: "(30\\.0 to 34\\.9 percent|35\\.0 to 39\\.9 percent|40\\.0 to 49\\.9 percent|50\\.0 percent or more)$"
+    expected_label_by_cell:
+      B25074_006E: ["Less than $10,000:", "30.0 to 34.9 percent"]
+      B25074_007E: ["Less than $10,000:", "35.0 to 39.9 percent"]
+      B25074_008E: ["Less than $10,000:", "40.0 to 49.9 percent"]
+      B25074_009E: ["Less than $10,000:", "50.0 percent or more"]
+      B25074_015E: ["$10,000 to $19,999:", "30.0 to 34.9 percent"]
+      B25074_016E: ["$10,000 to $19,999:", "35.0 to 39.9 percent"]
+      B25074_017E: ["$10,000 to $19,999:", "40.0 to 49.9 percent"]
+      B25074_018E: ["$10,000 to $19,999:", "50.0 percent or more"]
+      B25074_024E: ["$20,000 to $34,999:", "30.0 to 34.9 percent"]
+      B25074_025E: ["$20,000 to $34,999:", "35.0 to 39.9 percent"]
+      B25074_026E: ["$20,000 to $34,999:", "40.0 to 49.9 percent"]
+      B25074_027E: ["$20,000 to $34,999:", "50.0 percent or more"]
+      B25074_033E: ["$35,000 to $49,999:", "30.0 to 34.9 percent"]
+      B25074_034E: ["$35,000 to $49,999:", "35.0 to 39.9 percent"]
+      B25074_035E: ["$35,000 to $49,999:", "40.0 to 49.9 percent"]
+      B25074_036E: ["$35,000 to $49,999:", "50.0 percent or more"]
+      B25074_042E: ["$50,000 to $74,999:", "30.0 to 34.9 percent"]
+      B25074_043E: ["$50,000 to $74,999:", "35.0 to 39.9 percent"]
+      B25074_044E: ["$50,000 to $74,999:", "40.0 to 49.9 percent"]
+      B25074_045E: ["$50,000 to $74,999:", "50.0 percent or more"]
+      B25095_006E: ["Less than $10,000:", "30.0 to 34.9 percent"]
+      B25095_007E: ["Less than $10,000:", "35.0 to 39.9 percent"]
+      B25095_008E: ["Less than $10,000:", "40.0 to 49.9 percent"]
+      B25095_009E: ["Less than $10,000:", "50.0 percent or more"]
+      B25095_015E: ["$10,000 to $19,999:", "30.0 to 34.9 percent"]
+      B25095_016E: ["$10,000 to $19,999:", "35.0 to 39.9 percent"]
+      B25095_017E: ["$10,000 to $19,999:", "40.0 to 49.9 percent"]
+      B25095_018E: ["$10,000 to $19,999:", "50.0 percent or more"]
+      B25095_024E: ["$20,000 to $34,999:", "30.0 to 34.9 percent"]
+      B25095_025E: ["$20,000 to $34,999:", "35.0 to 39.9 percent"]
+      B25095_026E: ["$20,000 to $34,999:", "40.0 to 49.9 percent"]
+      B25095_027E: ["$20,000 to $34,999:", "50.0 percent or more"]
+      B25095_033E: ["$35,000 to $49,999:", "30.0 to 34.9 percent"]
+      B25095_034E: ["$35,000 to $49,999:", "35.0 to 39.9 percent"]
+      B25095_035E: ["$35,000 to $49,999:", "40.0 to 49.9 percent"]
+      B25095_036E: ["$35,000 to $49,999:", "50.0 percent or more"]
+      B25095_042E: ["$50,000 to $74,999:", "30.0 to 34.9 percent"]
+      B25095_043E: ["$50,000 to $74,999:", "35.0 to 39.9 percent"]
+      B25095_044E: ["$50,000 to $74,999:", "40.0 to 49.9 percent"]
+      B25095_045E: ["$50,000 to $74,999:", "50.0 percent or more"]
+    denominator_label_regex: "!!(Less than \\$10,000|\\$10,000 to \\$19,999|\\$20,000 to \\$34,999|\\$35,000 to \\$49,999|\\$50,000 to \\$74,999):$"
+    denominator_subtract_label_contains: ["Not computed"]
+
+  - id: HOU_MUNIT10
+    domain: housing
+    role: phase3b
+    status: V
+    kind: proportion
+    description: "Housing units in structures with 10 or more units (SVI E_MUNIT = DP04_0012E+DP04_0013E) (Phase 3b)"
+    numerator_cells: [B25024_007E, B25024_008E, B25024_009E]
+    denominator_cells: [B25024_001E]
+    orientation: "+"
+    expected_label_contains: []
+    expected_label_by_cell:
+      B25024_007E: ["10 to 19"]
+      B25024_008E: ["20 to 49"]
+      B25024_009E: ["50 or more"]
+    denominator_label_regex: "^Estimate!!Total:$"
+    notes: "Orientation + as in SVI; reflects urban form more than hardship (ambiguous marker)."
+
+  - id: HOU_NOPHONE
+    domain: housing
+    role: phase3b
+    status: V
+    kind: proportion
+    description: "Occupied units with no telephone service available (leaf cells, all tenure and age of householder) (Phase 3b)"
+    numerator_cells: [B25043_008E, B25043_009E, B25043_010E, B25043_017E, B25043_018E, B25043_019E]
+    denominator_cells: [B25043_001E]
+    orientation: "+"
+    expected_label_contains: ["No telephone service available", "Householder"]
+    denominator_label_regex: "^Estimate!!Total:$"
+
+  - id: HOU_NOHEAT
+    domain: housing
+    role: phase3b
+    status: V
+    kind: proportion
+    description: "Occupied units using no heating fuel (Phase 3b)"
+    numerator_cells: [B25040_010E]
+    denominator_cells: [B25040_001E]
+    orientation: "+"
+    expected_label_contains: ["No fuel used"]
+    denominator_label_regex: "^Estimate!!Total:$"
+
+  - id: HOU_FACIL_SUM
+    domain: housing
+    role: phase3b
+    status: V
+    kind: derived
+    description: "Share of units lacking complete plumbing or kitchen facilities, upper bound = min(1, HOU_PLUMB + HOU_KITCH) (double-counts units lacking both) (Phase 3b)"
+    derived_from: ["HOU_PLUMB", "HOU_KITCH"]
+    derived_op: sum_cap1
+    orientation: "+"
+
+  - id: HOU_FACIL_MAX
+    domain: housing
+    role: phase3b
+    status: V
+    kind: derived
+    description: "Same concept, lower bound = max(HOU_PLUMB, HOU_KITCH); sensitivity only (Phase 3b)"
+    derived_from: ["HOU_PLUMB", "HOU_KITCH"]
+    derived_op: max
+    orientation: "+"
+
+
 consistency_checks:
   - id: CHK_COMMUTERS
     description: B08303_001E (workers who did not work from home) equals B08301_001E - B08301_021E

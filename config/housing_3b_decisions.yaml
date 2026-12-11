@@ -1,0 +1,15 @@
+# Phase 3b decision-logic outcome (addendum A.6), recorded AFTER the Part A tests; recommendations only, nothing adopted.
+# Part A result (reports/B2_housing_composite.md): the only set that passes under the owner's rule (pass on the raw run OR the rank run)
+# is C3_lowincome, on the national-rank run only. No Test B or Test C set passes, so no H_GROUPED / H_SVI candidate exists.
+# Because a set passed, the A.7 fallback (which applies only when no set passes) is not triggered.
+# A.6.3: only one pillar passes -> the Housing domain is that pillar's score, renamed for its content (housing_cost).
+income_method: equal_weight_z          # Phase 3 recommendation (PCA and equal weight are interchangeable for income)
+candidates:
+  H_COST:
+    name: housing_cost
+    source: {test: A_cost, set: C3_lowincome, passed_on: rank}
+    pillars:
+      # Passed on the rank run, so the indicators enter as national percentile ranks; equal weights on their z-scores.
+      # (Method choice among PCA / EFA / equal weight on ranks: Spearman 0.98 to 1.00 with each other; equal weight is the simplest,
+      # needs no estimated weights and is the 7.5 tie-break; EFA is at the 0.40 loading boundary for one indicator.)
+      - {vars: [HOU_RENT30P_INC_LT35, HOU_RENT30P_INC_35_74, HOU_OWN30P_INC_LT35, HOU_OWN30P_INC_35_74], transform: rank, method: equal_weight_z}

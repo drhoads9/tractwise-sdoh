@@ -50,3 +50,23 @@ def load_sdi_2022() -> pd.DataFrame:
 
 def adi_path():
     return BENCH_DIR / "adi"
+
+
+SVI_HOUSING_ITEMS = {  # SVI 2022 housing items: our registry variable -> SVI estimate/percent columns (SVI documentation)
+    "HOU_SVI_HBURD": ("E_HBURD", "EP_HBURD"),
+    "HOU_MUNIT10": ("E_MUNIT", "EP_MUNIT"),
+    "HOU_MOBILE": ("E_MOBILE", "EP_MOBILE"),
+    "HOU_CROWD": ("E_CROWD", "EP_CROWD"),
+}
+
+
+def load_svi_housing_items() -> pd.DataFrame:
+    """SVI 2022 housing items per tract: estimates (E_), percentages (EP_) and housing-unit denominators."""
+    want = ["FIPS", "E_HU", "E_HH", "E_HBURD", "EP_HBURD", "E_MUNIT", "EP_MUNIT", "E_MOBILE", "EP_MOBILE", "E_CROWD", "EP_CROWD"]
+    head = pd.read_csv(BENCH_DIR / FILES["svi_2022"][0], nrows=0).columns
+    cols = [c for c in want if c in head]
+    d = pd.read_csv(BENCH_DIR / FILES["svi_2022"][0], usecols=cols, dtype={"FIPS": str})
+    d["GEOID"] = d["FIPS"].str.zfill(11)
+    num = [c for c in cols if c != "FIPS"]
+    d[num] = d[num].where(d[num] > -900)
+    return d.drop(columns=["FIPS"]).set_index("GEOID")

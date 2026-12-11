@@ -40,13 +40,14 @@ class ImputationInfo:
     se: float
     reference_min: float
     reference_max: float
+    cell: str = INCOME_E
 
 
-def impute_coded_income_se(
-    clean: pd.DataFrame, coded: pd.Series, *, k: int = DEFAULT_K
+def impute_coded_se(
+    clean: pd.DataFrame, e_cell: str, m_cell: str, coded: pd.Series, *, k: int = DEFAULT_K
 ) -> tuple[pd.Series, list[ImputationInfo]]:
-    """Return (se, info). `se` is NaN except for coded tracts; `coded` is a boolean Series."""
-    e, m = clean[INCOME_E], clean[INCOME_M]
+    """OQ-NULLSE rule for one median cell. Return (se, info). `se` is NaN except for coded tracts; `coded` is boolean."""
+    e, m = clean[e_cell], clean[m_cell]
     coded = coded.astype(bool)
     ref = e.notna() & m.notna() & (m > 0) & ~coded
     ref_e = e[ref].to_numpy()
@@ -65,9 +66,32 @@ def impute_coded_income_se(
             ImputationInfo(
                 code=float(code), n_tracts=int(sel.sum()), k=min(k, len(ref_e)), n_reference=int(len(ref_e)),
                 cv=cv, se=cv * float(code), reference_min=float(ref_e[idx].min()), reference_max=float(ref_e[idx].max()),
+                cell=e_cell,
             )
         )
     return se, info
+
+
+def impute_coded_income_se(
+    clean: pd.DataFrame, coded: pd.Series, *, k: int = DEFAULT_K
+) -> tuple[pd.Series, list[ImputationInfo]]:
+    """Median household income (B19013_001): coded tracts are those flagged top/bottom-coded in Phase 1."""
+    return impute_coded_se(clean, INCOME_E, INCOME_M, coded, k=k)
+
+
+def detect_coded_median(clean: pd.DataFrame, e_cell: str, m_cell: str) -> tuple[pd.Series, dict]:
+    """Phase 3b medians (rent / owner-cost burden): the published value sits at the lowest or highest code of the
+    distribution and has no published MOE (annotation -333333333). Same rule as income (OQ-NULLSE): coded tracts are those
+    with an estimate, no MOE, and an estimate at the observed minimum or maximum. Any other estimate-without-MOE tracts are
+    counted in the returned report (and left without an SE)."""
+    e, m = clean[e_cell], clean[m_cell]
+    no_moe = e.notna() & m.isna()
+    lo, hi = e.min(), e.max()
+    coded = no_moe & e.isin([lo, hi])
+    return coded, {"cell": e_cell, "lowest_code": float(lo), "highest_code": float(hi),
+                   "n_coded_low": int((coded & (e == lo)).sum()), "n_coded_high": int((coded & (e == hi)).sum()),
+                   "n_estimate_without_moe_not_coded": int((no_moe & ~coded).sum()),
+                   "n_valid": int(e.notna().sum())}
 
 
 def sensitivity_to_k(clean: pd.DataFrame, coded: pd.Series, ks=(100, 200, 400)) -> pd.DataFrame:

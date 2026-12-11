@@ -172,6 +172,62 @@ def cmd_construct_report(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_housing3b_a(args: argparse.Namespace) -> int:
+    from tractwise.construct.data import load_dataset
+    from tractwise.construct.housing3b import decision_table, run_part_a
+
+    ds = load_dataset(load_registry(), args.acs_year)
+    only = [x for x in args.sets.split(",") if x] or None
+    out = run_part_a(load_registry(), args.acs_year, ds, only=only)
+    print(decision_table(out["summary"]).to_string(index=False))
+    return 0
+
+
+def cmd_housing3b_b(args: argparse.Namespace) -> int:
+    """Part B point analysis; optional Monte Carlo (--mc) and convergent validity (--convergent) in the same run."""
+    from tractwise.construct.data import load_dataset
+    from tractwise.construct.run_housing3b import run_convergent_3b, run_mc_all, run_part_b
+    from tractwise.construct.replication import replication_registry
+
+    reg = load_registry()
+    ds = load_dataset(reg, args.acs_year)
+    r = run_part_b(reg, args.acs_year, ds)
+    from tractwise.construct.run_housing3b import direction_diagnostics
+
+    direction_diagnostics(ds, r["built"])
+    if args.mc:
+        run_mc_all(reg, args.acs_year, ds, r["built"], n_draws=args.draws)
+    if args.convergent:
+        from tractwise.construct.adi import load_adi_tracts
+        from tractwise.construct.housing3b import load_cfg
+        from tractwise.construct.housing3b_composite import build_composites, load_decisions
+        from tractwise.construct.run_housing3b import candidate_names
+
+        run_convergent_3b(ds, r["built"], 2024, adi=load_adi_tracts())
+        sub, _ = replication_registry(reg, 2022)
+        ds22 = load_dataset(sub, 2022, with_se=False)
+        dec = load_decisions()
+        b22 = build_composites(ds22, load_cfg(), dec, candidate_names(dec), log=lambda *_: None)
+        run_convergent_3b(ds22, b22, 2022)
+    return 0
+
+
+def cmd_housing3b_report(args: argparse.Namespace) -> int:
+    from tractwise.construct.report_b2 import write
+
+    print(write())
+    return 0
+
+
+def cmd_housing3b_svi(args: argparse.Namespace) -> int:
+    from tractwise.construct.replication import replication_registry
+    from tractwise.construct.svi_check import svi_reproduction
+
+    sub, _ = replication_registry(load_registry(), 2022)
+    print(svi_reproduction(sub, 2022).T.to_string())
+    return 0
+
+
 def cmd_uncertainty(args: argparse.Namespace) -> int:
     from tractwise.uncertainty.stage import se_paths, uncertainty_stage
 
@@ -180,7 +236,7 @@ def cmd_uncertainty(args: argparse.Namespace) -> int:
     print(f"standard errors for {res.se.shape[1]} variables x {n:,} tracts "
           f"-> {se_paths(args.acs_year)['se']}")
     for i in res.imputation:
-        print(f"  imputed median-income SE for {i.n_tracts:,} tracts coded at {i.code:,.0f}: "
+        print(f"  imputed median SE ({i.cell}) for {i.n_tracts:,} tracts coded at {i.code:,.0f}: "
               f"CV {i.cv:.3f} (k={i.k}, reference {i.reference_min:,.0f}-{i.reference_max:,.0f}) -> SE {i.se:,.0f}")
     print("  sensitivity to k (CV): " + "; ".join(
         f"code {r.code:,.0f}, k={r.k}: {r.cv:.3f}" for r in sens.itertuples()))
@@ -296,6 +352,24 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("construct-report", help="Phase 3: write reports/B_construction.md")
     sp.set_defaults(func=cmd_construct_report)
+
+    sp = sub.add_parser("housing3b-a", help="Phase 3b Part A: housing component variants (tests A, B, C)")
+    add_year(sp)
+    sp.add_argument("--sets", default="", help="Comma-separated set names (default: all)")
+    sp.set_defaults(func=cmd_housing3b_a)
+
+    sp = sub.add_parser("housing3b-b", help="Phase 3b Part B: composites, importance weights, comparisons (+ --mc, --convergent)")
+    add_year(sp)
+    sp.add_argument("--mc", action="store_true")
+    sp.add_argument("--draws", type=int, default=500)
+    sp.add_argument("--convergent", action="store_true")
+    sp.set_defaults(func=cmd_housing3b_b)
+
+    sp = sub.add_parser("housing3b-report", help="Phase 3b: write reports/B2_housing_composite.md")
+    sp.set_defaults(func=cmd_housing3b_report)
+
+    sp = sub.add_parser("housing3b-svi", help="Phase 3b: SVI 2022 housing-item reproduction check on ACS 2022")
+    sp.set_defaults(func=cmd_housing3b_svi)
 
     sp = sub.add_parser("mc-trial", help="Phase 2: Monte Carlo engine trial with the REFERENCE scorer (not the index)")
     add_year(sp)

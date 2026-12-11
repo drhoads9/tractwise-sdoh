@@ -41,6 +41,8 @@ def variable_bounds(registry: Registry, names: Sequence[str]) -> tuple[np.ndarra
         v = registry.by_id[n]
         if v.kind == "proportion" or n == "INC_GINI":
             lo.append(0.0), hi.append(1.0)
+        elif v.kind == "derived" and v.derived_op is not None:  # Phase 3b sum/max of proportions
+            lo.append(0.0), hi.append(1.0)
         elif v.kind == "derived":
             lo.append(-1.0), hi.append(1.0)
         else:

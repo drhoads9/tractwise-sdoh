@@ -72,6 +72,17 @@ def derive_all(clean: pd.DataFrame, registry: Registry) -> DerivedResult:
         else:  # too few complete cases to fit (for example a tiny test fixture): leave null
             vals["FOOD_SNAP_NET_POV"] = pd.Series(np.nan, index=clean.index)
 
+    # Phase 3b derived variables: simple functions of two derived proportions (no cell inputs).
+    for v in registry.variables:
+        if v.kind != "derived" or v.derived_op is None:
+            continue
+        a, b = (vals[i] for i in v.derived_from)
+        ok = a.notna() & b.notna()
+        r = pd.Series("ok", index=clean.index, dtype="object")
+        r[~ok] = "derived_input_missing"
+        reas[v.id] = r.astype("category")
+        vals[v.id] = (np.minimum(1.0, a + b) if v.derived_op == "sum_cap1" else np.maximum(a, b)).where(ok)
+
     order = [v.id for v in registry.variables]
     return DerivedResult(
         values=pd.DataFrame(vals)[order],

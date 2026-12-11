@@ -31,6 +31,12 @@ before Checkpoint B or C. Status: `open` unless noted. Last updated: Phase 1 (Ch
 | OQ-NULLSE | Coded median-income tracts (553 top-coded at 250,001, 5 bottom-coded at 2,499; the only cell with an estimate but no MOE) keep their composite eligibility and get an **imputed SE**: SE = CV x code, where CV is the median coefficient of variation of the k = 200 uncoded tracts nearest in estimate (one rule for both ends, one parameter). Imputed tracts are flagged (`SE_IMPUTED`); k = 100/400 sensitivity and with/without comparisons are reported. Owner reasoning: dropping bottom-coded tracts would remove the most deprived areas from summaries; the top-coded (least-studied) end need not drive design provided the method is defensible. Values at decision time: top CV 0.095 (SE 23,720), bottom CV 0.253 (SE 631); k sensitivity 0.091-0.098 and 0.223-0.258 | 2026-12-08 **Phase 3:** with/without comparison in B §11. |
 | OQ-VRE (national validation) | Option A reaffirmed 2026-12-10 after the national replicate validation: keep approximation formulas for all variables and state the limitation (see the revisit table) | 2026-12-10 |
 | OQ-GIT | Local commits on a working branch, never push; tag `analysis-plan-v1` only after owner approval at Checkpoint C | 2026-11-01 |
+| OQ-PASSBASIS | Phase 3b pass basis: a housing set passes if it passes every criterion on the **raw run or the national-rank run** (both reported) | 2026-12-11 |
+| OQ-SAMPLES-3B | Phase 3b: each candidate's weights are fitted on its own complete-case sample; all cross-candidate comparisons (and against `C1_base`) use the common intersection | 2026-12-11 |
+| OQ-ADI-STD (interim) | ADI = published, non-standardized national rank only, labelled as such; revisit before the Phase 4 freeze (open item below) | 2026-12-11 |
+| OQ-OPTIONAL-DOMAINS (decided) | Social support and food access stay out of the primary specification; `INC_LTHS`/`INC_UNINS` stay secondary-specification candidates and are not in the Phase 3b composites | 2026-12-11 |
+| OQ-STANDARDIZATION (locked) | National z-scores primary, ranks secondary, locked by the Phase 3b addendum | 2026-12-11 |
+| OQ-HOUSING-STRUCTURE (superseded) | Superseded by `docs/addenda/sdoh_phase3b_addendum.md`; the housing component is re-tested there (see OQ-HOUSING-VARIANTS) | 2026-12-11 |
 
 ## To revisit in a later phase (owner-directed)
 
@@ -94,6 +100,27 @@ Recommendations are the assistant's, based on the spec 7.5 criteria in priority 
   paper) cannot be rebuilt from the published file; it needs the 17 block-group inputs plus the Singh loadings, and the authors describe their own
   replication as approximate. Options: (A) published rank only (current); (B) build a documented replication labelled "ADI-std replicate".
   Needed before the Phase 4 freeze if the standardized ADI is to be a comparator (spec 9.x).
+
+### Phase 3b housing variants and composite weighting (Checkpoint B2; evidence in `reports/B2_housing_composite.md`)
+
+Recommendations are the assistant's; none has been adopted.
+
+- **OQ-HOUSING-VARIANTS (owner decision):** Part A tested 14 sets (8 parents, 6 sensitivity sets) on raw and rank runs (28 tests). Only `C3_lowincome`
+  (cost burden within four disjoint tenure-by-income groups) passes all six criteria, on the rank run only, with a smallest ML loading of 0.4008. No
+  conditions set (Test B) and no SVI-style set (Test C) passes. By the fixed decision logic the candidate is `H_COST` (`housing_cost`, one pillar); the A.7
+  fallback is not triggered. Concerns: marginal loading; raw run fails (0.31); 14.4% of tracts (13.8% of population) unscored; the score is **negatively**
+  correlated with income-domain deprivation (Spearman -0.37), with the four-core housing score (-0.38), with ADI (-0.71) and with SVI overall (-0.20), i.e.
+  it measures where income-limited households are squeezed by local prices rather than tract deprivation; Monte Carlo reliability 0.83 for the domain,
+  8% of tracts keep their quintile in all draws. *Options:* (A) adopt `H_COST` as the Housing domain; (B) keep the Phase 3 four-core formative housing as
+  primary and `H_COST` as a secondary spec; (C) invoke the A.7 fallback; (D) iterate on further definitions. *Recommendation:* B or C.
+- **OQ-IMPORTANCE (owner decision):** importance-equalized domain weights (importance = squared Pearson correlation of domain and composite, nonparametric
+  100-bin check; SLSQP with multistart and simplex grid check; fixed at 3 decimals on the 2020-2024 reference). `C1_base`: nominal shares 0.38/0.37/0.25,
+  weights 0.294/0.306/0.400. `H_COST`: nominal shares 0.21/0.21/0.58, weights 0.415/0.414/0.171 (driven by the negative income-housing correlation). Decide
+  whether `W_importance` is a production option or only a diagnostic, and the refit policy across vintages (spec Section 11).
+- **OQ-SVI-DEFS (owner confirmation):** (1) The SVI 2022 housing-cost burden (S2503; owner/renter cost burden >= 30% and household income < $75,000) is
+  built here from `B25106` cells, not the subject table; reproduced exactly on ACS 2018-2022 (national counts and every tract identical for burden, 10+
+  units, mobile homes, crowding). (2) `B25074` and `B25095` share percent breakpoints, so no cell straddles 30%. (3) `HOU_SVI_HBURD` mixes household
+  income into the measure; `C3_lowincome` makes the income split explicit. (4) 'No telephone service' and 'no heating fuel' are not SVI 2022 items.
 
 ### Vintages
 

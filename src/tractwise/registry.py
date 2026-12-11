@@ -19,7 +19,7 @@ DOMAINS = {
     "food_access",
     "aux",
 }
-ROLES = {"core", "candidate", "exploratory", "context", "aux", "variant"}
+ROLES = {"core", "candidate", "exploratory", "context", "aux", "variant", "phase3b"}
 KINDS = {"proportion", "ratio", "median", "derived"}
 ORIENTATIONS = {"+", "inv", "context"}
 CELL_RE = re.compile(r"^[A-Z]\d{5}[A-Z]{0,2}_\d{3}E$")
@@ -57,6 +57,7 @@ class Variable:
     spec_expected_label_contains: tuple[str, ...] = ()
     label_deviation: str | None = None
     derived_from: tuple[str, ...] = ()
+    derived_op: str | None = None  # sum_cap1 | max (Phase 3b); None = legacy FOOD_SNAP_NET_POV residual
     notes: str = ""
 
     @property
@@ -141,6 +142,7 @@ def _build_variable(d: dict[str, Any]) -> Variable:
         spec_expected_label_contains=_tup(d.get("spec_expected_label_contains")),
         label_deviation=(str(d["label_deviation"]).strip() if d.get("label_deviation") else None),
         derived_from=_tup(d.get("derived_from")),
+        derived_op=d.get("derived_op"),
         notes=str(d.get("notes", "")).strip(),
     )
 
@@ -169,6 +171,8 @@ def validate(reg: Registry) -> None:
             for dep in v.derived_from:
                 if dep not in by_id:
                     raise RegistryError(f"{v.id}: derived_from unknown ID {dep!r}")
+            if v.derived_op not in {None, "sum_cap1", "max"}:
+                raise RegistryError(f"{v.id}: unknown derived_op {v.derived_op!r}")
         else:
             if not v.numerator_cells:
                 raise RegistryError(f"{v.id}: no numerator cells")
