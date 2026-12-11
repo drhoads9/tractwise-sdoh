@@ -99,10 +99,11 @@ def cmd_construct_convergent(args: argparse.Namespace) -> int:
     sub, _ = replication_registry(reg, args.acs_year) if args.acs_year != 2024 else (reg, [])
     ds = load_dataset(sub, args.acs_year, with_se=args.acs_year == 2024)
     adi = None
-    if args.adi:
+    if args.adi and args.acs_year == 2024:  # ADI 2024 v4.0.1 is built on ACS 2020-2024; not vintage-matched to other runs
         from tractwise.construct.adi import load_adi_tracts
 
-        adi = load_adi_tracts(args.adi)
+        adi = load_adi_tracts(args.adi if args.adi != "auto" else None)
+        print("ADI coverage:", adi.attrs["coverage"])
     out = convergent(ds, adi=adi)
     TABLES_DIR.mkdir(parents=True, exist_ok=True)
     for k, v in out.items():
@@ -271,7 +272,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("construct-convergent", help="Phase 3: convergent validity vs SVI/SDI/(ADI)/poverty")
     add_year(sp)
-    sp.add_argument("--adi", default="", help="Path to the owner-downloaded ADI block-group file (optional)")
+    sp.add_argument("--adi", default="", help="Path to the owner-downloaded ADI block-group file/folder, or 'auto' for data/raw/benchmarks/adi (2024 run only)")
     sp.set_defaults(func=cmd_construct_convergent)
 
     sp = sub.add_parser("construct-stability", help="Phase 3: subgroup and vintage stability of loadings")

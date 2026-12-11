@@ -1,6 +1,6 @@
 # Checkpoint B: construction experiments (Phase 3)
 
-*Generated 2026-12-10 by `tractwise construct-*` stages and `src/tractwise/construct/report_b.py`. No outcome data were downloaded, opened or used. Tables are in `reports/B_tables/`, figures in `reports/B_figures/`; per-cell detail (loadings, matrices, scores) is under `data/processed/phase3/` (local, gitignored). ACS 5-year 2020-2024, 84,401 tracts; composite-eligible tracts 82,911.*
+*Generated 2026-12-11 by `tractwise construct-*` stages and `src/tractwise/construct/report_b.py`. No outcome data were downloaded, opened or used. Tables are in `reports/B_tables/`, figures in `reports/B_figures/`; per-cell detail (loadings, matrices, scores) is under `data/processed/phase3/` (local, gitignored). ACS 5-year 2020-2024, 84,401 tracts; composite-eligible tracts 82,911.*
 
 ## 0. Summary and what the owner needs to decide
 
@@ -18,7 +18,7 @@
 2. `OQ-TRANSPORT-STRUCTURE`: unstratified formative transportation (recommended) vs S2 stratification vs split; the primary stratification definition must be chosen before Checkpoint C (it also resolves `OQ-RUCA-INTENT`, `OQ-TRANSIT-THRESHOLD`).
 3. `OQ-STANDARDIZATION`: national z-scores (recommended) vs percentile ranks as the primary standardization.
 4. `OQ-OPTIONAL-DOMAINS`: keep social support and food access out of the primary specification (recommended); candidate variables `INC_LTHS`/`INC_UNINS` pass the gate and enter as secondary specs.
-5. `OQ-ADI-FILE`: please download the ADI block-group file (Section 10); ADI comparisons are pending.
+5. `OQ-ADI-FILE` (done, file received) and `OQ-ADI-STD`: do you want a replicated *standardized* ADI as an additional benchmark, or only the published rank (Section 9)?
 
 ## 1. What was run
 
@@ -329,9 +329,43 @@ Benchmark-benchmark reference: SVI_overall vs SDI 0.90; SVI_overall vs Poverty_o
 
 **Reading.** The base composite correlates 0.72 with SVI and 0.73 with SDI, which is about the same as poverty alone with SVI (0.74) and clearly *less* than poverty alone with SDI (0.89): the housing and transportation cores add content that SVI/SDI do not contain, and dilute the shared socioeconomic signal. Adding support and food raises the correlations to 0.82 (SVI) and 0.84 (SDI), because those domains are largely poverty-related. Convergence with SVI/SDI is not a target by itself (non-inferiority is judged on outcomes in Phase 6), but a composite that is farther from established indices than poverty alone should be explained, not ignored. `commute_burden` correlates ~0 with every benchmark (these indices do not measure it) and `vehicle_access` correlates 0.58-0.66.
 
-**ADI is pending** (needs the owner's download).
+**ADI (2024 v4.0.1, ACS 2020-2024; owner-downloaded, never committed).** The file matches the ACS 2020-2024 run, so the comparison uses the 2020-2024 results. The Atlas publishes block-group national percentile ranks only and states that linking ADI to tracts is not a validated approach; the tract value here is the population-weighted mean of scored block-group ranks (ACS 2020-2024 B01003 populations), requiring scored block groups to cover >= 50% of the tract population; an unweighted mean is shown as a sensitivity. Suppressed block groups (GQ, PH, GQ-PH, QDI) are dropped, not imputed. **Only the published, non-standardized rank is available**: the "standardized ADI" of the Medical Care comparison needs the 17 block-group inputs and a replication that the paper itself calls approximate (`OQ-ADI-STD`).
 
-## 10. Owner action: ADI download (`OQ-ADI-FILE`)
+Spearman correlation with ADI (2020-2024 run, equal weight). Composites:
+
+| score | ADI_natrank_popw | ADI_natrank_mean |
+|---|---|---|
+| C10_split_all | 0.27 | 0.27 |
+| C1_base | 0.40 | 0.40 |
+| C2_housing_split | 0.33 | 0.32 |
+| C3_transport_S1 | 0.40 | 0.40 |
+| C4_transport_S2 | 0.48 | 0.47 |
+| C5_transport_S4 | 0.44 | 0.43 |
+| C6_transport_split | 0.32 | 0.32 |
+| C7_plus_support | 0.47 | 0.47 |
+| C8_plus_food | 0.44 | 0.44 |
+| C9_plus_both | 0.49 | 0.48 |
+
+Domain scores:
+
+| score | ADI_natrank_popw | ADI_natrank_mean |
+|---|---|---|
+| commute_burden | -0.25 | -0.25 |
+| food | 0.36 | 0.36 |
+| housing | 0.40 | 0.40 |
+| housing_cost | -0.12 | -0.12 |
+| housing_quality | 0.51 | 0.51 |
+| income | 0.58 | 0.58 |
+| support | 0.44 | 0.44 |
+| transport | -0.14 | -0.14 |
+| transport_S1 | -0.15 | -0.15 |
+| transport_S2_5 | 0.06 | 0.06 |
+| transport_S4_10 | -0.02 | -0.02 |
+| vehicle_access | 0.09 | 0.09 |
+
+ADI against the other benchmarks (2020-2024 run; tracts with an ADI value): SVI_overall 0.38; SDI 0.42; Poverty_only 0.50. The weak link to poverty and SVI is expected for the unstandardized ADI, which the literature shows is driven mainly by income and home value; consistent with that, ADI correlates 0.74 with median household income and 0.50 with poverty here. It should be read as one benchmark among four, not as a gold standard, and the housing-cost and transportation domains are not expected to track it.
+
+## 10. ADI download instructions (completed 2026-12-11; kept for reproducibility)
 
 1. Go to https://www.neighborhoodatlas.medicine.wisc.edu/ and register or log in (free; accept the terms of use; ADI is not to be redistributed).
 2. Open "Download Data"; choose the most recent ADI release available, **all US block groups**, as CSV (if only fixed-width/text is offered, that is fine). It should include the national and state rankings (`ADI_NATRANK`, `ADI_STATERNK`) and the block group FIPS.
@@ -396,7 +430,7 @@ Reliability = 1 - mean(SE^2)/var(score). Classification: a tract is 'stable' if 
 
 ## 14. Limitations and items not done
 
-- **ADI** comparisons (pending the owner's file) and the `OQ-2015-LABELS` pairing with ACS 2011-2015 (Phase 5) are not done.
+- **ADI** is the published non-standardized rank, aggregated from block groups to tracts (not a validated linkage); the standardized ADI is not built (`OQ-ADI-STD`). The `OQ-2015-LABELS` pairing with ACS 2011-2015 (Phase 5) is not done.
 - The structural-replication vintage is ACS 2015-2019 (2010 tracts). Tract-level score comparisons across the boundary break were not made (they need a crosswalk).
 - SVI/SDI comparisons use their 2022 editions; both predate the 2020-2024 window, so the like-for-like run is ACS 2018-2022. SVI-ex-minority is approximated from theme sums.
 - Disattenuation assumes independent errors and uses approximation SEs (`OQ-VRE`, option A). It was applied only as a diagnostic.

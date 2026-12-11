@@ -11,7 +11,7 @@ before Checkpoint B or C. Status: `open` unless noted. Last updated: Phase 1 (Ch
 | OQ-OVARS | `O`-status variables: existing implementation's intent is authoritative, resolved by label to explicit cells | 2026-11-01 |
 | OQ-ELDALONE | `SUP_ELDALONE` numerator = `B11010_005E` + `B11010_012E` (replacing the earlier `_003E` + `_008E`) | 2026-11-01 |
 | OQ-LEGACY | Legacy-only variables dropped; the registry is the single source of truth | 2026-11-01 |
-| OQ-ADI | Owner will download ADI (block group) and place it in `data/raw/`; instructions given when needed (Phase 3) | 2026-11-01 |
+| OQ-ADI | Owner downloaded ADI (block group) into `data/raw/benchmarks/adi/` (done 2026-12-11; see OQ-ADI-FILE) | 2026-11-01 |
 | OQ-EXCL-1 | Complete-case is applied within each domain on that domain's core variables. A domain is scored whenever its own core variables are complete (a missing median income does not block housing or transportation). A tract enters the composite dataset only if all three domains are scored. No imputation; no variable dropped. Provisional until the plan freeze (Checkpoint C) | 2026-11-01 |
 | OQ-ZVALT-1 | **(figures corrected 2026-11-01; owner reconfirmed the exclusion)** `TRN_ZV_ALT` excludes the pooled taxi/ride-hailing/motorcycle/bicycle/other cell (`B08141_027E`); `TRN_ZV_ALT_POOLED` is registered as a sensitivity variant. Departs from the spec wording (bicycle is not counted). Reasons: the pooled category (all-worker B08301 mix, national; the zero-vehicle mix is not published) is about 58% "other means", 23% bicycle, 13% taxi/ride-hailing and 6% motorcycle; its share is higher in rural tracts and Alaska, and its MOE exceeds the estimate in 97% of tracts | 2026-11-01 |
 | OQ-TOPCODE | Option B: median household income is left as published; the 553 top-coded (250,001) and 5 bottom-coded (2,499) tracts are flagged (`INC_MEDHHI_TOPCODED`, `INC_MEDHHI_BOTTOMCODED`, `INC_MEDHHI_CENSORED`). **Revisit in Phase 3** (see below) | 2026-11-01 **Phase 3:** log and rank income variants tested (B §2); awaiting owner decision. |
@@ -86,8 +86,14 @@ Recommendations are the assistant's, based on the spec 7.5 criteria in priority 
   `INC_UNINS` (and the optional domains) enter only as pre-registered secondary specifications. Convergent validity with
   SVI/SDI rises when support/food are added (0.84 vs 0.73 with SDI in the ACS 2018-2022 run), which is a reason to keep them as secondary specs,
   not a reason to adopt them.
-- **OQ-ADI-FILE (owner action):** convergent-validity comparisons with ADI are not yet run. Download instructions are in
-  `reports/B_construction.md` section 10; the file must stay out of the repository.
+- **OQ-ADI-FILE (resolved 2026-12-11):** owner supplied `US_2024_block_group_adi_v_4_0_1.csv` (ADI 2024 v4.0.1, built on ACS 2020-2024; 242,297
+  block groups, matching the file's checksum). Aggregated to tracts by `construct/adi.py` (population-weighted mean of scored block-group national
+  ranks, ACS 2020-2024 B01003 populations, scored population share >= 50%; unweighted mean as sensitivity) and added to the 2020-2024 convergent
+  analysis. The Atlas says tract linkage is not a validated approach; this is stated in the report. The file stays out of the repository.
+- **OQ-ADI-STD (owner decision):** the "standardized ADI" of the Medical Care 2025 comparison (standardized input elements, equal weights, per the
+  paper) cannot be rebuilt from the published file; it needs the 17 block-group inputs plus the Singh loadings, and the authors describe their own
+  replication as approximate. Options: (A) published rank only (current); (B) build a documented replication labelled "ADI-std replicate".
+  Needed before the Phase 4 freeze if the standardized ADI is to be a comparator (spec 9.x).
 
 ### Vintages
 

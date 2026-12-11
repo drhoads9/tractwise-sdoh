@@ -107,7 +107,7 @@ def build() -> str:
       "stratification definition must be chosen before Checkpoint C (it also resolves `OQ-RUCA-INTENT`, `OQ-TRANSIT-THRESHOLD`).")
     a("3. `OQ-STANDARDIZATION`: national z-scores (recommended) vs percentile ranks as the primary standardization.")
     a("4. `OQ-OPTIONAL-DOMAINS`: keep social support and food access out of the primary specification (recommended); candidate variables `INC_LTHS`/`INC_UNINS` pass the gate and enter as secondary specs.")
-    a("5. `OQ-ADI-FILE`: please download the ADI block-group file (Section 10); ADI comparisons are pending.\n")
+    a("5. `OQ-ADI-FILE` (done, file received) and `OQ-ADI-STD`: do you want a replicated *standardized* ADI as an additional benchmark, or only the published rank (Section 9)?\n")
 
     # ---------------------------------------------------------------- 1
     a("## 1. What was run\n")
@@ -287,10 +287,26 @@ def build() -> str:
       f"cores add content that SVI/SDI do not contain, and dilute the shared socioeconomic signal. Adding support and food raises the correlations to {c9['SVI_overall']:.2f} (SVI) and {c9['SDI']:.2f} (SDI), because those domains are largely poverty-related. "
       "Convergence with SVI/SDI is not a target by itself (non-inferiority is judged on outcomes in Phase 6), but a composite that is farther from established indices than poverty alone should be explained, not ignored. "
       "`commute_burden` correlates ~0 with every benchmark (these indices do not measure it) and `vehicle_access` correlates 0.58-0.66.\n")
-    a("**ADI is pending** (needs the owner's download).\n")
+    a("**ADI (2024 v4.0.1, ACS 2020-2024; owner-downloaded, never committed).** The file matches the ACS 2020-2024 run, so the comparison uses the 2020-2024 results. "
+      "The Atlas publishes block-group national percentile ranks only and states that linking ADI to tracts is not a validated approach; "
+      "the tract value here is the population-weighted mean of scored block-group ranks (ACS 2020-2024 B01003 populations), requiring scored block groups to cover >= 50% of the tract population; an unweighted mean is shown as a sensitivity. "
+      "Suppressed block groups (GQ, PH, GQ-PH, QDI) are dropped, not imputed. "
+      "**Only the published, non-standardized rank is available**: the \"standardized ADI\" of the Medical Care comparison needs the 17 block-group inputs and a replication that the paper itself calls approximate (`OQ-ADI-STD`).\n")
+    c24 = T("convergent_2024")
+    adi_cols = ["ADI_natrank_popw", "ADI_natrank_mean"]
+    cc = c24[(c24.kind == "composite") & (c24.method == "equal_weight_z") & c24.benchmark.isin(adi_cols)].pivot(index="score", columns="benchmark", values="spearman")
+    dd = c24[(c24.kind == "domain") & (c24.method == "equal_weight_z") & c24.benchmark.isin(adi_cols)].pivot(index="score", columns="benchmark", values="spearman")
+    a("Spearman correlation with ADI (2020-2024 run, equal weight). Composites:\n")
+    a(md(cc[adi_cols], 2, index=True) + "\n")
+    a("Domain scores:\n")
+    a(md(dd[adi_cols], 2, index=True) + "\n")
+    bc24 = pd.read_csv(TABLES_DIR / "benchmark_corr_2024.csv", index_col=0)
+    a("ADI against the other benchmarks (2020-2024 run; tracts with an ADI value): " + "; ".join(f"{b} {bc24.loc['ADI_natrank_popw', b]:.2f}" for b in ("SVI_overall", "SDI", "Poverty_only")) + ". "
+      "The weak link to poverty and SVI is expected for the unstandardized ADI, which the literature shows is driven mainly by income and home value; consistent with that, ADI correlates 0.74 with median household income and 0.50 with poverty here. "
+      "It should be read as one benchmark among four, not as a gold standard, and the housing-cost and transportation domains are not expected to track it.\n")
 
     # ---------------------------------------------------------------- 10
-    a("## 10. Owner action: ADI download (`OQ-ADI-FILE`)\n")
+    a("## 10. ADI download instructions (completed 2026-12-11; kept for reproducibility)\n")
     a("1. Go to https://www.neighborhoodatlas.medicine.wisc.edu/ and register or log in (free; accept the terms of use; ADI is not to be redistributed).")
     a("2. Open \"Download Data\"; choose the most recent ADI release available, **all US block groups**, as CSV (if only fixed-width/text is offered, that is fine). It should include the national and state rankings (`ADI_NATRANK`, `ADI_STATERNK`) and the block group FIPS.")
     a("3. Save the file in the folder `data/raw/benchmarks/adi/` (any file name; `data/` is gitignored) and tell me the file name and the release year shown on the download page.")
@@ -337,7 +353,7 @@ def build() -> str:
 
     # ---------------------------------------------------------------- 14
     a("## 14. Limitations and items not done\n")
-    a("- **ADI** comparisons (pending the owner's file) and the `OQ-2015-LABELS` pairing with ACS 2011-2015 (Phase 5) are not done.")
+    a("- **ADI** is the published non-standardized rank, aggregated from block groups to tracts (not a validated linkage); the standardized ADI is not built (`OQ-ADI-STD`). The `OQ-2015-LABELS` pairing with ACS 2011-2015 (Phase 5) is not done.")
     a("- The structural-replication vintage is ACS 2015-2019 (2010 tracts). Tract-level score comparisons across the boundary break were not made (they need a crosswalk).")
     a("- SVI/SDI comparisons use their 2022 editions; both predate the 2020-2024 window, so the like-for-like run is ACS 2018-2022. SVI-ex-minority is approximated from theme sums.")
     a("- Disattenuation assumes independent errors and uses approximation SEs (`OQ-VRE`, option A). It was applied only as a diagnostic.")
