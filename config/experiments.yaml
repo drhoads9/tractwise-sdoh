@@ -1,0 +1,71 @@
+# Phase 3 experiment grid (spec 7.1). Variable ids are registry ids (config/variables.yaml); `X:log` and `X:rank`
+# are derived transforms of INC_MEDHHI_INV (OQ-TOPCODE). No outcome data are used anywhere in Phase 3.
+version: 1
+seed: 20261208
+methods: [equal_weight_z, equal_weight_rank, pca, efa]
+efa:
+  extraction: ml            # primary; principal axis reported as a sensitivity (efa_pa)
+  scores: regression        # primary; Bartlett reported as a sensitivity (efa_bartlett)
+parallel_analysis: {n_sim: 50, quantile: 0.95}
+adequacy: {loading_flag_below: 0.4, redundancy_corr: 0.85, redundancy_vif: 5.0}
+
+# Domain-level cells: `core`, core + each candidate individually, core + all candidates are generated from
+# core/candidates; `sets` adds named cells (variants, sub-domains).
+domains:
+  income_employment:
+    core: [INC_UNEMP, INC_MEDHHI_INV, INC_POV]
+    candidates: [INC_LTHS, INC_UNINS, INC_PUBASST, INC_GINI]
+    sets:
+      core_log_income: [INC_UNEMP, "INC_MEDHHI_INV:log", INC_POV]
+      core_rank_income: [INC_UNEMP, "INC_MEDHHI_INV:rank", INC_POV]
+  housing:
+    core: [HOU_PLUMB, HOU_KITCH, HOU_MOBILE, HOU_CROWD]
+    candidates: [HOU_RENT50, HOU_OWN50, HOU_PRE1980, HOU_VACANT]
+    sets:
+      quality_structure: [HOU_PLUMB, HOU_KITCH, HOU_MOBILE, HOU_PRE1980]
+      cost_crowding: [HOU_CROWD, HOU_RENT50, HOU_OWN50]
+  transportation:           # unstratified reference cells; stratified cells are defined in transport.py
+    core: [TRN_LONG45, TRN_LONG60, TRN_NOVEH]
+    candidates: [TRN_MEANTT, TRN_VEH_PER_WORKER]
+    sets:
+      core_vehub: [TRN_LONG45, TRN_LONG60, TRN_NOVEH, TRN_VEH_PER_WORKER_UB]
+      vehicle_access: [TRN_NOVEH, TRN_VEH_PER_WORKER]
+      commute_burden: [TRN_LONG45, TRN_LONG60, TRN_MEANTT]
+  social_support:           # exploratory; every variable is a candidate
+    core: [SUP_LIVALONE, SUP_SINGLEPAR, SUP_DISAB, SUP_LEP, SUP_ELDALONE]
+    candidates: []
+    sets:
+      variants: [SUP_LIVALONE, SUP_SINGLEPAR_KIDS, SUP_DISAB, SUP_LEP_STRICT, SUP_ELDALONE_HH]
+      no_disability: [SUP_LIVALONE, SUP_SINGLEPAR, SUP_LEP, SUP_ELDALONE]
+      no_lep: [SUP_LIVALONE, SUP_SINGLEPAR, SUP_DISAB, SUP_ELDALONE]
+  food_access:              # exploratory; ACS-only SNAP receipt (OQ-FOOD option A)
+    core: [FOOD_SNAP, FOOD_SNAP_NET_POV]
+    candidates: []
+
+# Composite grid (spec 7.1 factor 5). A domain definition is either flat (`vars`) or stratified (`strat`).
+# Domain scores are built with each of the four methods, then combined with each of the four composite methods.
+domain_defs:
+  income:      {vars: [INC_UNEMP, INC_MEDHHI_INV, INC_POV]}
+  income_cand: {vars: [INC_UNEMP, INC_MEDHHI_INV, INC_POV, INC_LTHS]}
+  housing:     {vars: [HOU_PLUMB, HOU_KITCH, HOU_MOBILE, HOU_CROWD]}
+  housing_quality: {vars: [HOU_PLUMB, HOU_KITCH, HOU_MOBILE, HOU_PRE1980]}
+  housing_cost:    {vars: [HOU_CROWD, HOU_RENT50, HOU_OWN50]}
+  transport:   {vars: [TRN_LONG45, TRN_LONG60, TRN_NOVEH]}
+  transport_S1: {strat: {kind: S1, param: 3, handling: b, varset: core+candidates}}
+  transport_S2_5: {strat: {kind: S2, param: 0.05, handling: b, varset: core+candidates}}
+  transport_S4_10: {continuous: {cap: 0.10}}
+  vehicle_access: {vars: [TRN_NOVEH, TRN_VEH_PER_WORKER]}
+  commute_burden: {vars: [TRN_LONG45, TRN_LONG60, TRN_MEANTT]}
+  support:     {vars: [SUP_LIVALONE, SUP_SINGLEPAR, SUP_DISAB, SUP_LEP, SUP_ELDALONE]}
+  food:        {vars: [FOOD_SNAP, FOOD_SNAP_NET_POV]}
+composites:
+  C1_base:            [income, housing, transport]
+  C2_housing_split:   [income, housing_quality, housing_cost, transport]
+  C3_transport_S1:    [income, housing, transport_S1]
+  C4_transport_S2:    [income, housing, transport_S2_5]
+  C5_transport_S4:    [income, housing, transport_S4_10]
+  C6_transport_split: [income, housing, vehicle_access, commute_burden]
+  C7_plus_support:    [income, housing, transport, support]
+  C8_plus_food:       [income, housing, transport, food]
+  C9_plus_both:       [income, housing, transport, support, food]
+  C10_split_all:      [income, housing_quality, housing_cost, vehicle_access, commute_burden]

@@ -1,0 +1,42 @@
+[
+  {
+    "spec": "equal_weight",
+    "n_draws": 500,
+    "seed": 20261208,
+    "n_composite": 82911,
+    "composite_quintile_stable_share": 0.29672781657439906,
+    "composite_median_se": 0.1763003582982224,
+    "top_decile_n": 8292,
+    "top_decile_stable_ge80": 0.6035938253738543,
+    "top_decile_borderline_20_80": 0.3964061746261457,
+    "top_decile_unlikely_lt20": 0.0,
+    "reliability_income": 0.8717692562156134,
+    "reliability_housing": 0.8456321367774741,
+    "reliability_transportation": 0.8470164192198083,
+    "reliability_composite": 0.911633099750096,
+    "n_imputed_income_in_composite": 558,
+    "reliability_composite_without_imputed": 0.9108954248596077,
+    "quintile_stable_share_imputed": 0.6917562724014337,
+    "quintile_stable_share_other": 0.2940512185348439
+  },
+  {
+    "spec": "pca",
+    "n_draws": 500,
+    "seed": 20261208,
+    "n_composite": 82911,
+    "composite_quintile_stable_share": 0.32426336674265177,
+    "composite_median_se": 0.2665177696765677,
+    "top_decile_n": 8292,
+    "top_decile_stable_ge80": 0.6069705740472745,
+    "top_decile_borderline_20_80": 0.3930294259527255,
+    "top_decile_unlikely_lt20": 0.0,
+    "reliability_income": 0.8852438109683177,
+    "reliability_housing": 0.8531358859831306,
+    "reliability_transportation": 0.8306325242736773,
+    "reliability_composite": 0.9179321376220717,
+    "n_imputed_income_in_composite": 558,
+    "reliability_composite_without_imputed": 0.9168274635159582,
+    "quintile_stable_share_imputed": 0.9516129032258065,
+    "quintile_stable_share_other": 0.3200126285624082
+  }
+]

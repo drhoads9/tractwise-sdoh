@@ -1,0 +1,35 @@
+# Phase 3b: housing component variants (docs/addenda/sdoh_phase3b_addendum.md, sections A.3 and B.1).
+# Every set below was fixed before any test was run (addendum rule 4). `sensitivity_of` marks sensitivity rows: they count as
+# passing evidence only for their own definition and never replace a failure of the parent set (A.6.1).
+version: 1
+seed: 20261208
+
+# Held fixed (addendum section 1). Transportation is a configuration parameter: the owner may revise it later.
+held_fixed:
+  income:         {vars: [INC_UNEMP, INC_MEDHHI_INV, INC_POV], method: equal_weight_z}
+  transportation: {vars: [TRN_LONG45, TRN_LONG60, TRN_NOVEH], method: equal_weight_z}
+reference_housing: {vars: [HOU_PLUMB, HOU_KITCH, HOU_MOBILE, HOU_CROWD], method: equal_weight_z}   # Phase 3 C1_base housing
+
+tests:
+  A_cost:
+    C1_severe:        {vars: [HOU_RENT50, HOU_OWN50_MORT, HOU_OWN50_NOMORT]}
+    C2_burdened30:    {vars: [HOU_RENT30P, HOU_OWN30P_MORT, HOU_OWN30P_NOMORT]}
+    C3_lowincome:     {vars: [HOU_RENT30P_INC_LT35, HOU_RENT30P_INC_35_74, HOU_OWN30P_INC_LT35, HOU_OWN30P_INC_35_74]}
+    C4_median:        {vars: [HOU_RENT_MEDBURDEN, HOU_OWN_MEDBURDEN_MORT, HOU_OWN_MEDBURDEN_NOMORT]}
+    C1x_severe_crowd:     {vars: [HOU_RENT50, HOU_OWN50_MORT, HOU_OWN50_NOMORT, HOU_CROWD], sensitivity_of: C1_severe}
+    C2x_burdened30_crowd: {vars: [HOU_RENT30P, HOU_OWN30P_MORT, HOU_OWN30P_NOMORT, HOU_CROWD], sensitivity_of: C2_burdened30}
+  B_conditions:
+    D1_conditions_core:     {vars: [HOU_PLUMB, HOU_KITCH, HOU_MOBILE, HOU_PRE1980, HOU_CROWD]}
+    D2_conditions_facil:    {vars: [HOU_FACIL_SUM, HOU_MOBILE, HOU_PRE1980, HOU_CROWD]}
+    D3_conditions_extended: {vars: [HOU_FACIL_SUM, HOU_MOBILE, HOU_PRE1980, HOU_CROWD, HOU_NOPHONE, HOU_NOHEAT]}
+    D4_conditions_nocrowd:  {vars: [HOU_FACIL_SUM, HOU_MOBILE, HOU_PRE1980], sensitivity_of: D2_conditions_facil}
+    D2m_facil_max:          {vars: [HOU_FACIL_MAX, HOU_MOBILE, HOU_PRE1980, HOU_CROWD], sensitivity_of: D2_conditions_facil}
+  C_svi:
+    S1_svi:        {vars: [HOU_SVI_HBURD, HOU_MUNIT10, HOU_MOBILE, HOU_CROWD]}
+    S2_svi_cond:   {vars: [HOU_SVI_HBURD_COND, HOU_MUNIT10, HOU_MOBILE, HOU_CROWD], sensitivity_of: S1_svi}
+    S3_svi_detail: {vars: [HOU_HBURD75_DETAIL, HOU_MUNIT10, HOU_MOBILE, HOU_CROWD], sensitivity_of: S1_svi}
+
+# Pass criteria (A.5), existing Phase 3 values.
+criteria: {loading_min: 0.40, tucker_min: 0.95, r_max: 0.85, vif_max: 5.0, lost_tracts_flag: 0.10}
+# Owner decision (2026-12-11): a set passes if it passes on the raw-value run OR on the national-rank run; both are reported.
+pass_basis: either

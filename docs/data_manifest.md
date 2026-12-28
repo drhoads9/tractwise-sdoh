@@ -28,7 +28,12 @@ Rewritten by `tractwise fetch` and `tractwise inventory`.
 <!-- BEGIN AUTO: raw-download-summary -->
 | Dataset | Files | Earliest retrieval (UTC) | Latest retrieval (UTC) | Base URL (query string and key omitted) |
 |---|---|---|---|---|
-| census_acs5_2024_tract | 765 | 2026-11-01T23:36:09Z | 2026-11-02T00:56:19Z | `https://api.census.gov/data/2024/acs/acs5` |
+| benchmark_sdi_2022 | 1 | 2026-12-10T21:43:30Z | 2026-12-10T21:43:30Z | `https://www.aafp.org/assets/raw/upload/v1790365903/xl_sdi_census_2022.csv` |
+| benchmark_sdi_2022_loadings | 1 | 2026-12-10T21:43:30Z | 2026-12-10T21:43:30Z | `https://www.aafp.org/assets/raw/upload/v1790368003/xl_sdi_factor_loading_2018_2022.csv` |
+| benchmark_svi_2022 | 1 | 2026-12-10T21:43:30Z | 2026-12-10T21:43:30Z | `https://svi.cdc.gov/Documents/Data/2022/csv/states/SVI_2022_US.csv` |
+| census_acs5_2019_tract | 408 | 2026-12-10T21:38:05Z | 2026-12-10T21:41:17Z | `https://api.census.gov/data/2019/acs/acs5` |
+| census_acs5_2022_tract | 421 | 2026-12-10T21:42:09Z | 2026-12-11T21:45:45Z | `https://api.census.gov/data/2022/acs/acs5` |
+| census_acs5_2024_tract | 1122 | 2026-11-01T23:36:09Z | 2026-12-11T21:44:49Z | `https://api.census.gov/data/2024/acs/acs5` |
 | census_acs5_2024_variance_replicates_tract_de | 5 | 2026-11-02T00:36:18Z | 2026-11-02T00:36:18Z | `https://www2.census.gov/programs-surveys/acs/replicate_estimates/2024/data/5-year/140/B08303_10.csv.zip` |
 | census_acs5_2024_vre_tract_B08303 | 51 | 2026-12-08T23:19:24Z | 2026-12-08T23:19:43Z | `https://www2.census.gov/programs-surveys/acs/replicate_estimates/2024/data/5-year/140/B08303_01.csv.zip` |
 | census_acs5_2024_vre_tract_B17001 | 51 | 2026-12-08T23:19:44Z | 2026-12-08T23:20:08Z | `https://www2.census.gov/programs-surveys/acs/replicate_estimates/2024/data/5-year/140/B17001_01.csv.zip` |
