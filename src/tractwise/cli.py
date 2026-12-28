@@ -268,9 +268,101 @@ def cmd_validate_vre(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_adi_verify(args: argparse.Namespace) -> int:
+    from tractwise.adi.inputs import assert_labels
+
+    df = assert_labels(args.acs_year)
+    print(f"OK: {len(df)} ADI cell assertions passed for ACS 5-year {args.acs_year}")
+    return 0
+
+
+def cmd_adi_fetch(args: argparse.Namespace) -> int:
+    from tractwise import paths
+    from tractwise.adi import bg_fetch
+    from tractwise.adi.inputs import all_cells, assert_labels
+
+    assert_labels(args.acs_year)
+    states = _states(args.states)
+    out = paths.INTERIM_DIR / "adi"
+    out.mkdir(parents=True, exist_ok=True)
+    cells = all_cells()
+    bg = bg_fetch.fetch(args.acs_year, cells, geo="bg", states=states, workers=args.workers)
+    bg.to_parquet(out / f"bg_acs{args.acs_year}_raw.parquet")
+    print(f"block groups: {len(bg):,} x {bg.shape[1]} columns")
+    med = ["B19113_001", "B19013_001", "B25077_001", "B25064_001", "B25088_002"]
+    for geo in ("tract", "county"):
+        d = bg_fetch.fetch(args.acs_year, med, geo=geo, states=states, workers=args.workers, verbose=False)
+        d.to_parquet(out / f"{geo}_medians_acs{args.acs_year}_raw.parquet")
+        print(f"{geo}: {len(d):,} rows")
+    return 0
+
+
+def cmd_adi_a0(args: argparse.Namespace) -> int:
+    from tractwise import paths
+    from tractwise.adi import a0
+
+    text = a0.build_report(args.acs_year)
+    out = paths.ROOT / "reports" / "A0_feasibility.md"
+    out.write_text(text, encoding="utf-8")
+    print(f"wrote {out}")
+    return 0
+
+
+def cmd_cdi_verify(args: argparse.Namespace) -> int:
+    from tractwise.cdi import build as construct
+
+    df = construct.assert_labels(args.acs_year)
+    print(f"OK: {len(df)} CDI cell assertions passed for ACS 5-year {args.acs_year}")
+    return 0
+
+
+def cmd_cdi_fetch(args: argparse.Namespace) -> int:
+    from tractwise import paths
+    from tractwise.adi import bg_fetch
+    from tractwise.cdi import build as construct
+
+    construct.assert_labels(args.acs_year)
+    out = paths.INTERIM_DIR / "cdi"
+    out.mkdir(parents=True, exist_ok=True)
+    states = _states(args.states)
+    cells = construct.all_cells()
+    for geo in ("bg", "tract", "county", "state"):
+        use = cells if geo == "bg" else construct.all_cells(include_suppression=False)
+        d = bg_fetch.fetch(args.acs_year, use, geo=geo, states=states, workers=args.workers, verbose=False)
+        d.to_parquet(out / f"{geo}_acs{args.acs_year}_raw.parquet")
+        print(f"{geo}: {len(d):,} rows x {d.shape[1]} columns")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="tractwise", description="Tractwise: ACS data, uncertainty propagation and area-deprivation index research.")
     sub = p.add_subparsers(dest="command", required=True)
+
+    adi = sub.add_parser("adi", help="Paper A: ADI inputs, reconstruction and uncertainty")
+    asub = adi.add_subparsers(dest="adi_command", required=True)
+    sp = asub.add_parser("verify-labels", help="Label assertion for the 17 ADI inputs")
+    sp.add_argument("--acs-year", type=int, default=2024)
+    sp.set_defaults(func=cmd_adi_verify)
+    sp = asub.add_parser("fetch", help="Fetch block-group (and tract/county median) ACS data for the ADI inputs, incl. PR")
+    sp.add_argument("--acs-year", type=int, default=2024)
+    sp.add_argument("--states", default="", help="Comma-separated state FIPS (default all incl. 72)")
+    sp.add_argument("--workers", type=int, default=4)
+    sp.set_defaults(func=cmd_adi_fetch)
+
+    sp = asub.add_parser("a0-report", help="Generate reports/A0_feasibility.md")
+    sp.add_argument("--acs-year", type=int, default=2024)
+    sp.set_defaults(func=cmd_adi_a0)
+
+    cdi = sub.add_parser("cdi", help="Paper A: CMS Community Deprivation Index")
+    csub = cdi.add_subparsers(dest="cdi_command", required=True)
+    sp = csub.add_parser("verify-labels", help="Label assertion for the CDI components")
+    sp.add_argument("--acs-year", type=int, default=2019)
+    sp.set_defaults(func=cmd_cdi_verify)
+    sp = csub.add_parser("fetch", help="Fetch BG, tract, county and state ACS data for the CDI components")
+    sp.add_argument("--acs-year", type=int, default=2019)
+    sp.add_argument("--states", default="", help="Comma-separated state FIPS (default all incl. 72)")
+    sp.add_argument("--workers", type=int, default=4)
+    sp.set_defaults(func=cmd_cdi_fetch)
 
     legacy = sub.add_parser("legacy", help="Frozen index-construction pipeline (retired by the 2026-12-16 pivot; see docs/pivot_triage.md)")
     lsub = legacy.add_subparsers(dest="legacy_command", required=True)

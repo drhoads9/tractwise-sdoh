@@ -165,3 +165,19 @@ cell passed.
 
 None.
 <!-- END AUTO: label-assertion-2024 -->
+
+## Paper A phase A0 findings (2026-12-28; see `reports/A0_feasibility.md`)
+
+| ID | Question | Status / proposed default |
+|---|---|---|
+| OQ-A-FIDELITY-PATH | Naive reconstruction gives national Spearman 0.9775; household income + EB shrinkage gives 0.9890; bar is 0.99 | Open. Proposed: A1 as a pre-registered, state-holdout calibration over documented-structure options (no free coefficient scaling); in parallel ask the Atlas team for v4.0.1 notes. Stop and report if missed. |
+| OQ-A-INCOME | Family (B19113, Singh) vs household (B19013) median income | Open; household fits better (V1 vs V0). |
+| OQ-A-GQ | Atlas GQ flag source: B01003 - B25008 / pop recovers most but not all official GQ flags (B26001 absent at BG level) | Open; possibly 2020 decennial counts. |
+| OQ-A-IMPUTE | Imputation of missing BG medians (tract, then county, assumed) | Open; 10-30% of BGs per median. |
+| OQ-A-WEIGHT | Headline for replicate coverage: variance share of the unstandardized score (replicate-covered inputs ~0.01%) | Proposed default: use variance share. |
+| OQ-A-OFFICIAL-OLD | 2015 / 2020 official ADI files | Owner to download from the Atlas (registration). |
+| OQ-A-READI-PERM | ReADI author permission | Proposed: not needed if only cited as comparator. |
+| OQ-A-LIT | LLM-agent literature scan (`docs/lit_scan_A.md`) | Deferred to start of A1. |
+| OQ-A-CDI-SPEC | TEAM PDF (Sept 2026) and the CMS SAS code differ (plumbing table, internet cells, education, GQ source, income-disparity handling) | Proposed: follow the SAS code (exact match to the official file on ACS 2015-2019); PDF differences as sensitivities. |
+| OQ-A-CDI-CUTOFFS | CDI cutoffs | Proposed: 80 primary (TEAM), 70/90 secondary (REACH bands, VERIFY), 85 for ADI comparison. |
+| OQ-A-CDI-LABEL | CDI label | Proposed: "computed with the CMS-published code" (validated for ACS 2015-2019); TEAM vintages unvalidated. No CMS contact needed. |

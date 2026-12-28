@@ -1,0 +1,42 @@
+# ADI inputs: the 17 Singh (2003) census variables and factor score coefficients used by the Neighborhood Atlas ADI.
+# Coefficients: Singh GK, Am J Public Health 2003;93:1137, Table 1 (tract index 1990), as reproduced in Kind et al. 2014 (PMC4251560) and
+# Petterson 2023 (Health Aff Scholar 1(5):qxad063). Higher score = more deprived with the signs below. The Atlas ADI is NOT standardized
+# (Petterson 2023); a standardized variant is a sensitivity only.
+#
+# Cell assignments are MY mapping to ACS detailed tables (OQ-A-ADI-TABLES): the Atlas does not publish table IDs. Every cell is label-asserted
+# (`expect` = substring that must appear in the Census label of that cell). Inputs marked `confirmed: false` are unverified against Atlas documentation.
+# kind: median | prop | log_ratio | log_prop
+# prop:  100 * sum(num) / sum(den)  (the factor is a percentage in Singh's table; scale is immaterial for the ranking only through the coefficient)
+inputs:
+  - {id: MEDFI,   name: Median family income ($),                  coef: -0.0977, kind: median,    num: {B19113_001: "Median family income"}, confirmed: false, note: "Petterson used median household income (B19013) because of ACS family-income missingness; Atlas choice unverified"}
+  - {id: INCDIS,  name: Income disparity (log ratio),             coef:  0.0936, kind: log_ratio, num: {B19001_002: "Less than $10,000"}, den: {B19001_011: "$50,000 to $59,999", B19001_012: "$60,000 to $74,999", B19001_013: "$75,000 to $99,999", B19001_014: "$100,000 to $124,999", B19001_015: "$125,000 to $149,999", B19001_016: "$150,000 to $199,999", B19001_017: "$200,000 or more"}, confirmed: true, note: "ln(100*(HH<10k)/(HH>=50k)); +1 added to both counts for zero cells (ReADI convention; constant shift is rank-neutral)"}
+  - {id: BELPL,   name: Families below poverty (%),                coef:  0.0977, kind: prop,      num: {B17010_002: "below poverty level"}, den: {B17010_001: "Total"}, confirmed: false}
+  - {id: PL150,   name: Population below 150% poverty (%),        coef:  0.1037, kind: prop,      num: {C17002_002: "Under .50", C17002_003: ".50 to .99", C17002_004: "1.00 to 1.24", C17002_005: "1.25 to 1.49"}, den: {C17002_001: "Total"}, confirmed: true}
+  - {id: EDU9,    name: Age 25+ with <9 years education (%),      coef:  0.0849, kind: prop,      num: {B15002_003: "No schooling", B15002_004: "Nursery to 4th", B15002_005: "5th and 6th", B15002_006: "7th and 8th", B15002_020: "No schooling", B15002_021: "Nursery to 4th", B15002_022: "5th and 6th", B15002_023: "7th and 8th"}, den: {B15002_001: "Total"}, confirmed: false}
+  - {id: HSPLUS,  name: Age 25+ with at least a high school diploma (%), coef: -0.0970, kind: prop_complement, num: {B15002_003: "No schooling", B15002_004: "Nursery to 4th", B15002_005: "5th and 6th", B15002_006: "7th and 8th", B15002_007: "9th grade", B15002_008: "10th grade", B15002_009: "11th grade", B15002_010: "12th grade, no diploma", B15002_020: "No schooling", B15002_021: "Nursery to 4th", B15002_022: "5th and 6th", B15002_023: "7th and 8th", B15002_024: "9th grade", B15002_025: "10th grade", B15002_026: "11th grade", B15002_027: "12th grade, no diploma"}, den: {B15002_001: "Total"}, confirmed: false, note: "Doc 2's list says 'without HS diploma'; Singh's coefficient (-0.0970) belongs to 'at least a high school diploma'. Computed as 100 minus the share without a diploma"}
+  - {id: WHITECOL,name: Employed 16+ in white-collar occupations (%), coef: -0.0874, kind: prop,     num: {C24010_003: "Male:!!Management", C24010_027: "Male:!!Sales and office", C24010_039: "Female:!!Management", C24010_063: "Female:!!Sales and office"}, den: {C24010_001: "Total"}, confirmed: false, note: "same cells as ReADI; Singh's 1990 white-collar definition also included technicians"}
+  - {id: UNEMP,   name: Civilian labor force unemployed (%),      coef:  0.0806, kind: prop,      num: {B23025_005: "Unemployed"}, den: {B23025_003: "Civilian labor force"}, confirmed: true}
+  - {id: SNGPNT,  name: Single-parent households with children <18 (%), coef: 0.0719, kind: prop,   num: {B11012_010: "Female householder, no spouse or partner present:!!With children", B11012_015: "Male householder, no spouse or partner present:!!With children"}, den: {B11012_001: "Total"}, confirmed: false, note: "ReADI cells; denominator (all households vs households with children) unverified"}
+  - {id: OWN,     name: Owner-occupied housing units (%),          coef: -0.0615, kind: prop,      num: {B25003_002: "Owner occupied"}, den: {B25003_001: "Total"}, confirmed: true}
+  - {id: MEDHV,   name: Median home value ($),                     coef: -0.0688, kind: median,    num: {B25077_001: "Median value"}, confirmed: true}
+  - {id: MEDRNT,  name: Median gross rent ($),                     coef: -0.0781, kind: median,    num: {B25064_001: "Median gross rent"}, confirmed: true}
+  - {id: MEDMORT, name: Median monthly mortgage ($),               coef: -0.0770, kind: median,    num: {B25088_002: "with a mortgage"}, confirmed: false, note: "B25088 selected monthly owner costs, units with a mortgage"}
+  - {id: NOVEH,   name: Households without a vehicle (%),          coef:  0.0694, kind: prop,      num: {B25044_003: "Owner occupied:!!No vehicle", B25044_010: "Renter occupied:!!No vehicle"}, den: {B25044_001: "Total"}, confirmed: true}
+  - {id: NOPHONE, name: Households without a telephone (%),        coef:  0.0877, kind: prop,      num: {B25043_008: "Owner occupied:!!No telephone", B25043_009: "Owner occupied:!!No telephone", B25043_010: "Owner occupied:!!No telephone", B25043_017: "Renter occupied:!!No telephone", B25043_018: "Renter occupied:!!No telephone", B25043_019: "Renter occupied:!!No telephone"}, den: {B25043_001: "Total"}, confirmed: false, note: "Atlas changelog (2022-09-16): from the 2020 ADI the No Phone variable was replaced by No Household Internet; Singh's coefficient is reused (OQ-A-INTERNET)"}
+  - {id: NOINT,   name: Households without Internet access (%),    coef:  0.0877, kind: prop,      num: {B28002_013: "No Internet access"}, den: {B28002_001: "Total"}, confirmed: false, note: "candidate replacement for NOPHONE in v3.2+/v4; coefficient assumed equal to the phone coefficient"}
+  - {id: NOPLUM,  name: Housing units lacking plumbing (log %),    coef:  0.0510, kind: log_prop,  num: {B25047_003: "Lacking complete plumbing"}, den: {B25047_001: "Total"}, confirmed: false, note: "ln(100*(n+1)/(N+1)) following ReADI; Singh log-transforms the percentage"}
+  - {id: CROWD,   name: Occupied units with >1 person per room (%), coef: 0.0556, kind: prop,      num: {B25014_005: "Owner occupied:!!1.01 to 1.50", B25014_006: "Owner occupied:!!1.51 to 2.00", B25014_007: "Owner occupied:!!2.01 or more", B25014_011: "Renter occupied:!!1.01 to 1.50", B25014_012: "Renter occupied:!!1.51 to 2.00", B25014_013: "Renter occupied:!!2.01 or more"}, den: {B25014_001: "Total"}, confirmed: true}
+
+# Other cells needed for suppression rules and weights (not ADI inputs)
+aux:
+  B01003_001: "Total"            # total population
+  B25001_001: "Total"            # housing units
+  B19013_001: "Median household income"   # alternative income source (A0 sensitivity; Petterson 2023 used household income)
+  B25008_001: "Total"            # population in occupied housing units; GQ population = B01003_001 - B25008_001 (B26001 is not published for block groups)
+
+# Bin definitions for the bin-interpolated median variant M2 (A0.1): median variable -> bin table and the cells to use
+median_bins:
+  MEDFI:   {table: B19101, total: B19101_001, bins: [B19101_002, B19101_017]}
+  MEDHV:   {table: B25075, total: B25075_001, bins: [B25075_002, B25075_027]}
+  MEDRNT:  {table: B25063, total: B25063_002, bins: [B25063_003, B25063_026]}   # cash-rent units only (B25064 excludes no cash rent)
+  MEDMORT: {table: B25087, total: B25087_002, bins: [B25087_003, B25087_019]}

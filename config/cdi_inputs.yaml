@@ -1,0 +1,31 @@
+# CDI input registry: the 18 components that enter the CMS Community Deprivation Index PCA (ACO REACH version).
+# Source of truth: CMS SAS program cdi_construction_s1.sas (CMSgov/community-deprivation-index, CC0, initial commit 2025-07-30), which differs
+# from the TEAM specification PDF in places (see reports/A0_feasibility.md section 8): plumbing from B25016 (not B25047), internet = B28002_013 only,
+# GQ from B09019, education = <=12th grade no diploma and bachelor's+ from B15003.
+# kind: prop (num/den as a proportion, 0 when den = 0), median (single cell), ratio100 (100 * num / den; missing if either is 0; logged after shrinkage and imputation)
+# Each cell carries an expected label substring (label assertion on every build).
+components:
+  - {id: Educ_12less,  kind: prop, num: {B15003_002: "No schooling completed", B15003_003: "Nursery", B15003_004: "Kindergarten", B15003_005: "1st grade", B15003_006: "2nd grade", B15003_007: "3rd grade", B15003_008: "4th grade", B15003_009: "5th grade", B15003_010: "6th grade", B15003_011: "7th grade", B15003_012: "8th grade", B15003_013: "9th grade", B15003_014: "10th grade", B15003_015: "11th grade", B15003_016: "12th grade, no diploma"}, den: {B15003_001: "Total"}}
+  - {id: Educ_ba_pl,   kind: prop, num: {B15003_022: "Bachelor's degree", B15003_023: "Master's degree", B15003_024: "Professional school degree", B15003_025: "Doctorate degree"}, den: {B15003_001: "Total"}}
+  - {id: Emp_white_col, kind: prop, num: {C24010_003: "Male:!!Management", C24010_039: "Female:!!Management", C24010_027: "Male:!!Sales and office", C24010_063: "Female:!!Sales and office"}, den: {C24010_001: "Total"}}
+  - {id: Fam_bel_pov,  kind: prop, num: {B17010_002: "below poverty level"}, den: {B17010_001: "Total"}}
+  - {id: Hhld_1pl_room, kind: prop, num: {B25014_005: "Owner occupied:!!1.01 to 1.50", B25014_006: "Owner occupied:!!1.51 to 2.00", B25014_007: "Owner occupied:!!2.01 or more", B25014_011: "Renter occupied:!!1.01 to 1.50", B25014_012: "Renter occupied:!!1.51 to 2.00", B25014_013: "Renter occupied:!!2.01 or more"}, den: {B25014_001: "Total"}}
+  - {id: Hhld_no_int,  kind: prop, num: {B28002_013: "No Internet access"}, den: {B28002_001: "Total"}}
+  - {id: Hhld_no_veh,  kind: prop, num: {B25044_003: "Owner occupied:!!No vehicle", B25044_010: "Renter occupied:!!No vehicle"}, den: {B25044_001: "Total"}}
+  - {id: Hous_no_plumb, kind: prop, num: {B25016_007: "Owner occupied:!!Lacking complete plumbing", B25016_016: "Renter occupied:!!Lacking complete plumbing"}, den: {B25016_001: "Total"}}
+  - {id: Inc_dis_upd,  kind: ratio100, num: {B19001_002: "Less than $10,000", B19001_003: "$10,000 to $14,999", B19001_004: "$15,000 to $19,999"}, den: {B19001_014: "$100,000 to $124,999", B19001_015: "$125,000 to $149,999", B19001_016: "$150,000 to $199,999", B19001_017: "$200,000 or more"}}
+  - {id: Med_gross_rent, kind: median, num: {B25064_001: "Median gross rent"}}
+  - {id: Med_hhld_inc, kind: median, num: {B19013_001: "Median household income"}}
+  - {id: Med_home_val, kind: median, num: {B25077_001: "Median value"}}
+  - {id: Med_month_mort, kind: median, num: {B25088_002: "Housing units with a mortgage"}}
+  - {id: No_ins,       kind: prop, num: {B27010_017: "Under 19 years:!!No health insurance", B27010_033: "19 to 34 years:!!No health insurance", B27010_050: "35 to 64 years:!!No health insurance", B27010_066: "65 years and over:!!No health insurance"}, den: {B27010_001: "Total"}}
+  - {id: One_par_hhld, kind: prop, num: {B11003_010: "Male householder, no spouse present:!!With own children", B11003_016: "Female householder, no spouse present:!!With own children"}, den: {B11003_001: "Total"}}
+  - {id: Own_occ_hous, kind: prop, num: {B25003_002: "Owner occupied"}, den: {B25003_001: "Total"}}
+  - {id: Pop_bel_150,  kind: prop, num: {C17002_002: "Under .50", C17002_003: ".50 to .99", C17002_004: "1.00 to 1.24", C17002_005: "1.25 to 1.49"}, den: {C17002_001: "Total"}}
+  - {id: Unemp,        kind: prop, num: {B23025_005: "Unemployed"}, den: {B23025_002: "In labor force"}}
+# Block-group suppression inputs (BG level only)
+suppression:
+  B01001_001: "Total"     # population
+  B25032_001: "Total"     # housing units
+  B09019_001: "Total"     # population
+  B09019_026: "In group quarters"
