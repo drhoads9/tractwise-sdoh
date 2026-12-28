@@ -38,6 +38,22 @@ before Checkpoint B or C. Status: `open` unless noted. Last updated: Phase 1 (Ch
 | OQ-STANDARDIZATION (locked) | National z-scores primary, ranks secondary, locked by the Phase 3b addendum | 2026-12-11 |
 | OQ-HOUSING-STRUCTURE (superseded) | Superseded by `docs/addenda/sdoh_phase3b_addendum.md`; the housing component is re-tested there (see OQ-HOUSING-VARIANTS) | 2026-12-11 |
 
+## Paper A (pivot 2026-12-16; owner decisions 2026-12-28; briefs in `docs/paper_dev_instructions/`)
+
+The index-construction line (Phases 3c-7, Phase 3b addendum, Addendum 2) is retired. OQ-HOUSING-VARIANTS, OQ-IMPORTANCE and OQ-SVI-DEFS below stay as
+findings for B/C/E, not as pending decisions. Triage of the repo: `docs/pivot_triage.md` (awaiting approval).
+
+| ID | Decision | Date |
+|---|---|---|
+| OQ-A-FIDELITY | Fidelity bar kept as written (national Spearman >= 0.99 and >= 95% agreement on membership of the >=85 and >=90 sets). A1 also **reports** the Jaccard of each set, raw agreement and the median absolute rank difference; these are not gates. Integer-rank/tie handling to be specified in A0 | 2026-12-28 |
+| OQ-A-ESTIMAND | Name the quantity "classification ambiguity / stability" (perturbation around observed estimates), not "probability of misclassification"; the synthetic-truth study relates it to true misclassification. Title and hypothesis wording to be changed | 2026-12-28 |
+| OQ-A-SHRINK (RQ5) | Primary comparison = shrinkage on vs off within ACS 2020-2024; 2015-2019 (unshrunk, CMS vintage) stays descriptive. Which shrinkage option, (a) re-applied in the draw or (b) as published, is the headline: to be recommended by A2 | 2026-12-28 |
+| OQ-A-PR | Puerto Rico is **included** in the Paper A ranking universe (overrides OQ-PR for Paper A only); report with and without PR. 2,469 of 2,555 PR block groups are scored in the official file | 2026-12-28 |
+| OQ-A-A4 | SVI/SDI comparison is included in the first pass as one table (needs new SVI/SDI input registries and uncertainty code; the existing registry holds the retired SDOH variables) | 2026-12-28 |
+| OQ-A-PRESPEC | Commit `docs/paper_A_plan.md` and tag `paper-a-plan-v1` after A1 passes and before any real-data Monte Carlo | 2026-12-28 |
+| OQ-GIT (update) | `phase3-construction` merged to `main` by the owner (PR #3). Paper A work is on `paper-a-adi`. Pivot tag `pre-pivot-index-construction` after the triage is approved. Push only when asked | 2026-12-28 |
+| Open | ADI input list and table mapping (phone `B25043` vs internet `B28002` in v4.0.1), Singh coefficients (public? re-estimated in v4?), which program used which ADI version (REACH health equity benchmark adjustment vs MSSP 425.512), 2015-2019 block-group replicates and which Atlas vintage corresponds to ACS 2015-2019, sharing of reconstructed ranks (Atlas terms of use): all to be resolved in A0 | |
+
 ## To revisit in a later phase (owner-directed)
 
 | ID | Revisit in | What |
