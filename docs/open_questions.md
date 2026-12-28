@@ -181,3 +181,16 @@ None.
 | OQ-A-CDI-SPEC | TEAM PDF (Sept 2026) and the CMS SAS code differ (plumbing table, internet cells, education, GQ source, income-disparity handling) | Proposed: follow the SAS code (exact match to the official file on ACS 2015-2019); PDF differences as sensitivities. |
 | OQ-A-CDI-CUTOFFS | CDI cutoffs | Proposed: 80 primary (TEAM), 70/90 secondary (REACH bands, VERIFY), 85 for ADI comparison. |
 | OQ-A-CDI-LABEL | CDI label | Proposed: "computed with the CMS-published code" (validated for ACS 2015-2019); TEAM vintages unvalidated. No CMS contact needed. |
+
+### Owner answers after A0 (2026-12-28)
+
+| ID | Decision |
+|---|---|
+| OQ-A-FIDELITY-PATH | Resolved: A1 may calibrate documented-structure choices with a pre-registered state-holdout design; no coefficient scaling; stop and report if the bar is still missed. |
+| OQ-A-ATLAS-CONTACT | Agent may draft (not send) a query to the Atlas team; see `docs/atlas_query_draft.md`. |
+| OQ-A-CDI-SPEC | Resolved: CMS SAS code primary; PDF differences as sensitivities. |
+| OQ-A-CDI-VINTAGES | Resolved: 2015-2019 (validated), 2019-2023, 2020-2024. |
+| OQ-A-CDI-CUTOFFS | Resolved: 80 primary; 70 and 90 secondary; 85 for ADI comparison only. |
+| OQ-A-OFFICIAL-OLD | Owner will download the 2015 and 2020 Atlas ADI files. |
+| New (A2 design) | Tract/county/state reference values in CDI shrinkage are ACS estimates and BG counts sum to tracts: proposed headline holds them fixed, sensitivity draws them; decide at A2. |
+| New (A1 candidate) | Test the CDI code's B09019 group-quarters rule on the ADI suppression flag (BG GQ population / population). |
