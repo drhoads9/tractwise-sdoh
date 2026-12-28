@@ -13,6 +13,10 @@ from tractwise.acs.metadata import load_variables
 from tractwise.paths import CONFIG_DIR
 
 
+def _norm(x: str) -> str:
+    return x.replace(":", "")  # label punctuation differs across ACS vintages
+
+
 @dataclass(frozen=True)
 class AdiInput:
     id: str
@@ -47,6 +51,15 @@ def median_bin_spec() -> dict[str, dict]:
     return dict(_raw()["median_bins"])
 
 
+def drop_for(year: int) -> list[str]:
+    """Inputs not used in an ACS vintage: the phone variable was replaced by internet access from the 2020 ADI (Atlas changelog)."""
+    return ["NOINT"] if year <= 2019 else ["NOPHONE"]
+
+
+def aux_for(year: int) -> dict[str, str]:
+    return {c: n for c, n in aux_cells().items() if not (c.startswith("B09019") and year < 2016)}
+
+
 def all_cells(include_aux: bool = True, only: list[str] | None = None) -> list[str]:
     out: list[str] = []
     for inp in load_inputs():
@@ -61,14 +74,14 @@ def assert_labels(year: int, inputs: list[AdiInput] | None = None, strict: bool 
     """Every cell's Census label must contain its expected substring (case-sensitive); returns the full table, raises on failure."""
     variables = load_variables(year)
     rows = []
-    for inp in inputs or load_inputs():
+    for inp in inputs or [i for i in load_inputs() if i.id not in drop_for(year)]:
         for role, cells in (("numerator", inp.num), ("denominator", inp.den)):
             for cell, needle in cells.items():
                 label = variables.get(cell + "E", {}).get("label", "<missing>").replace("Estimate!!", "")
-                rows.append({"input": inp.id, "role": role, "cell": cell, "expected": needle, "label": label, "ok": needle in label})
-    for cell, needle in aux_cells().items():
+                rows.append({"input": inp.id, "role": role, "cell": cell, "expected": needle, "label": label, "ok": _norm(needle) in _norm(label)})
+    for cell, needle in aux_for(year).items():
         label = variables.get(cell + "E", {}).get("label", "<missing>").replace("Estimate!!", "")
-        rows.append({"input": "aux", "role": "aux", "cell": cell, "expected": needle, "label": label, "ok": needle in label})
+        rows.append({"input": "aux", "role": "aux", "cell": cell, "expected": needle, "label": label, "ok": _norm(needle) in _norm(label)})
     df = pd.DataFrame(rows)
     bad = df[~df["ok"]]
     if len(bad) and strict:
@@ -93,6 +106,9 @@ def compute_inputs(df: pd.DataFrame, *, medfi_col: str | None = None) -> pd.Data
             col = medfi_col if (inp.id == "MEDFI" and medfi_col) else next(iter(inp.num)) + "E"
             x = df[col].astype(float)
             out[inp.id] = x.where(x > 0)  # sentinel/zero medians are not valid
+            continue
+        if any(k + "E" not in df.columns for k in inp.cells):
+            out[inp.id] = np.nan  # input not available in this ACS vintage (e.g. internet access before 2020)
             continue
         n, d = _sum(df, inp.num), (_sum(df, inp.den) if inp.den else None)
         if inp.kind == "prop":
@@ -120,3 +136,29 @@ def raw_score(x: pd.DataFrame, *, standardize: bool = False, drop: list[str] | N
     if standardize:
         z = (z - z.mean()) / z.std(ddof=1)
     return (z * coef).sum(axis=1, min_count=len(ids))
+
+
+def input_moe(df: pd.DataFrame) -> pd.DataFrame:
+    """Approximate block-group margins of error of the computed inputs (Census approximation with the ratio fallback, as in the CMS CDI program's
+    %moe macros; delta method on the log inputs). Columns follow compute_inputs; NaN where not computable. Units match compute_inputs (percent for proportions)."""
+    out = pd.DataFrame(index=df.index)
+    for inp in load_inputs():
+        if inp.kind == "median":
+            cell = next(iter(inp.num))
+            m = df[cell + "M"].astype(float)
+            out[inp.id] = m.where(m > 0)
+            continue
+        if any(k + "E" not in df.columns for k in inp.cells):
+            out[inp.id] = np.nan
+            continue
+        n, d = _sum(df, inp.num), _sum(df, inp.den)
+        n_moe = np.sqrt(sum(df[k + "M"].astype(float) ** 2 for k in inp.num))
+        d_moe = np.sqrt(sum(df[k + "M"].astype(float) ** 2 for k in inp.den))
+        if inp.kind in ("prop", "prop_complement"):
+            p = n / d.where(d > 0)
+            x_sub = n_moe**2 - p**2 * d_moe**2
+            x_add = n_moe**2 + p**2 * d_moe**2
+            out[inp.id] = 100.0 * np.sqrt(x_sub.where(x_sub > 0, x_add)) / d.where(d > 0)
+        else:  # log_ratio, log_prop: delta method on ln((n+1)/(d+1))
+            out[inp.id] = np.sqrt((n_moe / (n + 1.0)) ** 2 + (d_moe / (d + 1.0)) ** 2)
+    return out

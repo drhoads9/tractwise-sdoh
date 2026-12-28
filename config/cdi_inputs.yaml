@@ -29,3 +29,5 @@ suppression:
   B25032_001: "Total"     # housing units
   B09019_001: "Total"     # population
   B09019_026: "In group quarters"
+  B01003_001: "Total"     # fallback GQ rule when B09019 has no block-group data (ACS 2023 onward): (B01003 - B25008)/B01003
+  B25008_001: "Total"     # population in occupied housing units

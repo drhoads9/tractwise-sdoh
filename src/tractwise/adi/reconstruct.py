@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 
 from tractwise import paths
-from tractwise.adi.inputs import compute_inputs, coefficients
+from tractwise.adi.inputs import compute_inputs, drop_for, input_moe, coefficients, load_inputs
 from tractwise.adi.official import find_adi_file
 from tractwise.shrinkage import tract_shrink
 
@@ -27,7 +27,9 @@ class Variant:
     shrink: str = "none"  # none | tract (CMS CDI-style per-tract shrinkage) | abs | log (global empirical-Bayes toward the tract value)
     shrink_vars: tuple[str, ...] = ("MEDINC", "MEDHV", "MEDRNT", "MEDMORT")
     income_scale: float = 1.0  # multiplier on the income coefficient (1 = Singh); a diagnostic knob, NOT a documented Atlas choice
-    drop: tuple[str, ...] = ("NOPHONE",)  # v4.0.1 uses internet (assumed), so the phone input is dropped
+    drop: tuple[str, ...] | None = None  # None: by ACS vintage (phone through ACS 2019, internet from 2020; Atlas changelog)
+    shrink_inputs: bool = False  # also shrink the 13 non-median inputs toward the tract (only with shrink == "tract")
+    gq_rule: str = "pop"  # pop: (B01003 - B25008)/B01003 | hu: same over housing units | b09019: B09019_026/B09019_001 (CDI program rule)
     impute: bool = True  # missing BG medians -> tract median -> county median
     note: str = ""
 
@@ -37,16 +39,17 @@ class Frames:
     bg: pd.DataFrame
     tract: pd.DataFrame
     county: pd.DataFrame
+    year: int = 2024
 
 
 def load_frames(year: int) -> Frames:
     d = paths.INTERIM_DIR / "adi"
     out = []
-    for f in (f"bg_acs{year}_raw", f"tract_medians_acs{year}_raw", f"county_medians_acs{year}_raw"):
+    for f in (f"bg_acs{year}_raw", f"tract_allcells_acs{year}_raw", f"county_medians_acs{year}_raw"):
         df = pd.read_parquet(d / f"{f}.parquet")
         df = df.where(df >= SENTINEL)  # sentinels -> NaN (raw is kept on disk; cleaning is a pure function of raw)
         out.append(df)
-    return Frames(*out)
+    return Frames(*out, year=year)
 
 
 def _median_series(fr: Frames, cell: str, variant: Variant, key: str) -> tuple[pd.Series, pd.Series]:
@@ -92,10 +95,16 @@ def build_inputs(fr: Frames, variant: Variant) -> tuple[pd.DataFrame, pd.DataFra
         target = {"MEDINC": MEDIANS["MEDFI"], "MEDHV": cell, "MEDRNT": cell, "MEDMORT": cell}[key]
         work[target + "E"] = v
     x = compute_inputs(work)
+    if variant.shrink == "tract" and variant.shrink_inputs:
+        others = [i.id for i in load_inputs() if i.kind != "median" and i.id not in _drop(variant, fr.year)]
+        tv = compute_inputs(fr.tract)
+        moe = input_moe(fr.bg)
+        sh, _ = tract_shrink(x[others], moe[others], tv[others], pd.Series(fr.bg.index.str[:11], index=fr.bg.index))
+        x[others] = sh
     return x, pd.DataFrame(srcs)
 
 
-def suppression(bg: pd.DataFrame, gq_rule: str = "pop") -> pd.Series:
+def suppression(bg: pd.DataFrame, gq_rule: str = "pop") -> pd.Series:  # noqa: C901
     """Atlas suppression codes from the public rules.
 
     PH: population < 100 and/or < 30 housing units (matches the official file exactly in A0).
@@ -104,14 +113,22 @@ def suppression(bg: pd.DataFrame, gq_rule: str = "pop") -> pd.Series:
     Neither reproduces the official GQ flags exactly (see the A0 report): the Atlas GQ source is unverified.
     """
     pop, hu = bg["B01003_001E"], bg["B25001_001E"]
-    gqp = pop - bg["B25008_001E"]
-    gq_f = (gqp / (pop if gq_rule == "pop" else hu)) > (1 / 3)
+    if gq_rule == "b09019":
+        pop2, gq = bg["B09019_001E"], bg["B09019_026E"]
+        gq_f = ((gq != 0) | (pop2 != 0)) & ((gq / pop2.where(pop2 > 0)) >= 0.3333)
+    else:
+        gqp = pop - bg["B25008_001E"]
+        gq_f = (gqp / (pop if gq_rule == "pop" else hu)) > (1 / 3)
     ph = (pop < 100) | (hu < 30) | pop.isna() | hu.isna()
     return pd.Series(np.select([gq_f & ph, gq_f, ph], ["GQ-PH", "GQ", "PH"], ""), index=bg.index)
 
 
-def adi_score(x: pd.DataFrame, variant: Variant) -> pd.Series:
-    ids = [c for c in x.columns if c not in variant.drop]
+def _drop(variant: Variant, year: int) -> tuple[str, ...]:
+    return tuple(variant.drop) if variant.drop is not None else tuple(drop_for(year))
+
+
+def adi_score(x: pd.DataFrame, variant: Variant, year: int = 2024) -> pd.Series:
+    ids = [c for c in x.columns if c not in _drop(variant, year)]
     coef = coefficients(ids)
     coef.loc["MEDFI"] *= variant.income_scale
     return (x[ids] * coef).sum(axis=1, min_count=len(ids))
@@ -130,8 +147,8 @@ def state_decile(score: pd.Series, state: pd.Series) -> pd.Series:
 
 def reconstruct(fr: Frames, variant: Variant) -> pd.DataFrame:
     x, src = build_inputs(fr, variant)
-    supp = suppression(fr.bg)
-    s = adi_score(x, variant)
+    supp = suppression(fr.bg, variant.gq_rule)
+    s = adi_score(x, variant, fr.year)
     qdi = s.isna() & (supp == "")
     code = supp.where(supp != "", np.where(qdi, "QDI", ""))
     s = s.where(code == "")
@@ -140,10 +157,13 @@ def reconstruct(fr: Frames, variant: Variant) -> pd.DataFrame:
     return out
 
 
-def load_official(path=None) -> pd.DataFrame:
-    path = find_adi_file(path)
+def load_official(path=None, vintage: int = 2024) -> pd.DataFrame:
+    path = find_adi_file(path, vintage)
     df = pd.read_csv(path, dtype=str)
-    df = df.set_index(df["FIPS"].str.zfill(12))
+    # The 2015 file's FIPS column was mangled by a spreadsheet (scientific notation, lost digits); GISJOIN (G + SS 0 CCC 0 TTTTTT B) is intact.
+    gj = df["GISJOIN"]
+    geoid = gj.str[1:3] + gj.str[4:7] + gj.str[8:14] + gj.str[14]
+    df = df.set_index(geoid.rename("GEOID"))
     out = pd.DataFrame({"code": df["ADI_NATRANK"].where(~df["ADI_NATRANK"].str.fullmatch(r"\d+"), "")})
     out["rank"] = pd.to_numeric(df["ADI_NATRANK"], errors="coerce")
     out["sdec"] = pd.to_numeric(df["ADI_STATERNK"], errors="coerce")

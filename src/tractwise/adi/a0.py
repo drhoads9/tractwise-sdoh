@@ -67,14 +67,14 @@ def coverage_and_weight(fr: R.Frames) -> tuple[pd.DataFrame, dict]:
     code = R.suppression(fr.bg)
     s = R.adi_score(x, v)
     ok = s.notna() & (code == "")
-    xs = x.loc[ok, [c for c in x.columns if c not in v.drop]]
+    xs = x.loc[ok, [c for c in x.columns if c not in R._drop(v, 2024)]]
     coef = pd.Series({i.id: i.coef for i in inputs}).loc[xs.columns]
     contrib = xs * coef
     tot = contrib.sum(axis=1)
     share = contrib.apply(lambda c: np.cov(c, tot)[0, 1]) / tot.var()
     rows = []
     for i in inputs:
-        if i.id in v.drop:
+        if i.id in R._drop(v, 2024):
             continue
         tabs = sorted({c.split("_")[0] for c in i.cells})
         c19 = all(cov.loc[t, "2019"] == "yes" for t in tabs)
@@ -315,12 +315,13 @@ def build_report(year: int = 2024) -> str:
     off_path = find_adi_file()
     a(f"* On disk: `{off_path.name}` (2024 vintage, v4.0.1, ACS 2020-2024). Not committed and gitignored.\n"
       "* From my earlier reading of the Atlas changelog, it offers 2015, 2020 and 2024 vintages (the mapping of the CMS 2019 ADI to these is unresolved); I did not attempt to download the older files because the Atlas requires registration. "
-      "**Owner action needed for the 2015-2019 arm:** download the block-group ADI for the vintages you want compared (2015 and 2020 at least) into `data/raw/benchmarks/adi/`; I will then run the same fidelity table per vintage. Until then the 2015-2019 arm would be 'reconstruction only'.\n"
+      "*Update (A1): the owner has since downloaded the 2015 and 2020 files; the per-vintage fidelity tables are in `reports/A1_reconstruction.md`.*\n"
       "* 2019 ACS block-group replicate tables exist for most inputs (see the table in section 2; C17002 and B25047 are absent), but not for the dominant medians, same as 2024.\n")
 
     a("### 5.1 ACS 2015-2019 cell compatibility\n")
-    a(f"The same registry was label-checked against the ACS 2019 variables: {len(l19) - len(bad19)} of {len(l19)} cell assertions pass; the {len(bad19)} that differ are wording changes only "
-      f"({'; '.join(sorted(set(bad19['cell'])))}: 2019 says 'With own children under 18 years'), with identical cell numbers. The internet cell (B28002_013) exists in 2019. I have not fetched 2019 block-group data in A0.\n")
+    a(f"The same registry was label-checked against the ACS 2019 variables: {len(l19) - len(bad19)} of {len(l19)} cell assertions pass"
+      + (f"; the {len(bad19)} that differ are wording changes only ({'; '.join(sorted(set(bad19['cell'])))})" if len(bad19) else "")
+      + ". The internet cell (B28002_013) exists in 2019. A0 did not fetch 2019 block-group data.\n")
     a("## 6. Deviations, unresolved items and questions for the owner\n")
     a(f"**Deviations from the brief.** (i) Doc 2's ADI input list does not name the coefficients; they are public (Singh 2003 as reproduced by Petterson 2023) and are used. (ii) Doc 2 expected replicate coverage to carry much of the uncertainty; the covered inputs carry {100 * cs['share24']:.2f}% of score variance. "
       "(iii) Doc 2 lists education as 'without HS diploma'; Singh's coefficient (-0.0970) belongs to 'at least a high school diploma', which I use (complement). (iv) B26001 does not exist at block-group level; a B01003 - B25008 construction is used for GQ. (v) Doc 2 says the CDI formulas were not captured and that no official CDI file was known; the formula images are now read and CMS publishes both the SAS code and the block-group file (section 7). (vi) The TEAM PDF cover now reads September 2026 (Doc 2: September 2025).\n")

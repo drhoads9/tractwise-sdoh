@@ -285,15 +285,29 @@ def cmd_adi_fetch(args: argparse.Namespace) -> int:
     states = _states(args.states)
     out = paths.INTERIM_DIR / "adi"
     out.mkdir(parents=True, exist_ok=True)
-    cells = all_cells()
+    from tractwise.adi.inputs import aux_for, drop_for, load_inputs
+
+    cells = list(dict.fromkeys([k for i in load_inputs() if i.id not in drop_for(args.acs_year) for k in i.cells] + list(aux_for(args.acs_year))))
     bg = bg_fetch.fetch(args.acs_year, cells, geo="bg", states=states, workers=args.workers)
     bg.to_parquet(out / f"bg_acs{args.acs_year}_raw.parquet")
     print(f"block groups: {len(bg):,} x {bg.shape[1]} columns")
     med = ["B19113_001", "B19013_001", "B25077_001", "B25064_001", "B25088_002"]
-    for geo in ("tract", "county"):
-        d = bg_fetch.fetch(args.acs_year, med, geo=geo, states=states, workers=args.workers, verbose=False)
-        d.to_parquet(out / f"{geo}_medians_acs{args.acs_year}_raw.parquet")
+    # tract values of every ADI input are also needed for per-tract shrinkage of proportion inputs (A1)
+    for geo, use in (("tract", cells), ("county", med)):
+        d = bg_fetch.fetch(args.acs_year, use, geo=geo, states=states, workers=args.workers, verbose=False)
+        d.to_parquet(out / f"{geo}_{'allcells' if geo == 'tract' else 'medians'}_acs{args.acs_year}_raw.parquet")
         print(f"{geo}: {len(d):,} rows")
+    return 0
+
+
+def cmd_adi_a1(args: argparse.Namespace) -> int:
+    from tractwise import paths
+    from tractwise.adi import a1
+
+    text = a1.build_report(primary=args.acs_year)
+    out = paths.ROOT / "reports" / "A1_reconstruction.md"
+    out.write_text(text, encoding="utf-8")
+    print(f"wrote {out} ({len(text.splitlines())} lines)")
     return 0
 
 
@@ -326,7 +340,7 @@ def cmd_cdi_fetch(args: argparse.Namespace) -> int:
     out.mkdir(parents=True, exist_ok=True)
     states = _states(args.states)
     cells = construct.all_cells()
-    for geo in ("bg", "tract", "county", "state"):
+    for geo in args.geos.split(","):
         use = cells if geo == "bg" else construct.all_cells(include_suppression=False)
         d = bg_fetch.fetch(args.acs_year, use, geo=geo, states=states, workers=args.workers, verbose=False)
         d.to_parquet(out / f"{geo}_acs{args.acs_year}_raw.parquet")
@@ -349,6 +363,10 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--workers", type=int, default=4)
     sp.set_defaults(func=cmd_adi_fetch)
 
+    sp = asub.add_parser("a1-report", help="Generate reports/A1_reconstruction.md (fidelity gate + CDI A1b)")
+    sp.add_argument("--acs-year", type=int, default=2024, help="primary Atlas vintage / ACS year")
+    sp.set_defaults(func=cmd_adi_a1)
+
     sp = asub.add_parser("a0-report", help="Generate reports/A0_feasibility.md")
     sp.add_argument("--acs-year", type=int, default=2024)
     sp.set_defaults(func=cmd_adi_a0)
@@ -362,6 +380,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--acs-year", type=int, default=2019)
     sp.add_argument("--states", default="", help="Comma-separated state FIPS (default all incl. 72)")
     sp.add_argument("--workers", type=int, default=4)
+    sp.add_argument("--geos", default="bg,tract,county,state", help="Subset of geographies to (re)fetch")
     sp.set_defaults(func=cmd_cdi_fetch)
 
     legacy = sub.add_parser("legacy", help="Frozen index-construction pipeline (retired by the 2026-12-16 pivot; see docs/pivot_triage.md)")

@@ -16,7 +16,7 @@ inputs:
   - {id: HSPLUS,  name: Age 25+ with at least a high school diploma (%), coef: -0.0970, kind: prop_complement, num: {B15002_003: "No schooling", B15002_004: "Nursery to 4th", B15002_005: "5th and 6th", B15002_006: "7th and 8th", B15002_007: "9th grade", B15002_008: "10th grade", B15002_009: "11th grade", B15002_010: "12th grade, no diploma", B15002_020: "No schooling", B15002_021: "Nursery to 4th", B15002_022: "5th and 6th", B15002_023: "7th and 8th", B15002_024: "9th grade", B15002_025: "10th grade", B15002_026: "11th grade", B15002_027: "12th grade, no diploma"}, den: {B15002_001: "Total"}, confirmed: false, note: "Doc 2's list says 'without HS diploma'; Singh's coefficient (-0.0970) belongs to 'at least a high school diploma'. Computed as 100 minus the share without a diploma"}
   - {id: WHITECOL,name: Employed 16+ in white-collar occupations (%), coef: -0.0874, kind: prop,     num: {C24010_003: "Male:!!Management", C24010_027: "Male:!!Sales and office", C24010_039: "Female:!!Management", C24010_063: "Female:!!Sales and office"}, den: {C24010_001: "Total"}, confirmed: false, note: "same cells as ReADI; Singh's 1990 white-collar definition also included technicians"}
   - {id: UNEMP,   name: Civilian labor force unemployed (%),      coef:  0.0806, kind: prop,      num: {B23025_005: "Unemployed"}, den: {B23025_003: "Civilian labor force"}, confirmed: true}
-  - {id: SNGPNT,  name: Single-parent households with children <18 (%), coef: 0.0719, kind: prop,   num: {B11012_010: "Female householder, no spouse or partner present:!!With children", B11012_015: "Male householder, no spouse or partner present:!!With children"}, den: {B11012_001: "Total"}, confirmed: false, note: "ReADI cells; denominator (all households vs households with children) unverified"}
+  - {id: SNGPNT,  name: Single-parent families with own children <18 (%), coef: 0.0719, kind: prop, num: {B11003_010: "With own children", B11003_016: "With own children"}, den: {B11003_001: "Total"}, confirmed: false, note: "Changed in A1 from B11012 (households) to B11003 (families, the CDI program's cells) so that every vintage back to ACS 2015 has the table; variance share is ~0"}
   - {id: OWN,     name: Owner-occupied housing units (%),          coef: -0.0615, kind: prop,      num: {B25003_002: "Owner occupied"}, den: {B25003_001: "Total"}, confirmed: true}
   - {id: MEDHV,   name: Median home value ($),                     coef: -0.0688, kind: median,    num: {B25077_001: "Median value"}, confirmed: true}
   - {id: MEDRNT,  name: Median gross rent ($),                     coef: -0.0781, kind: median,    num: {B25064_001: "Median gross rent"}, confirmed: true}
@@ -32,6 +32,8 @@ aux:
   B01003_001: "Total"            # total population
   B25001_001: "Total"            # housing units
   B19013_001: "Median household income"   # alternative income source (A0 sensitivity; Petterson 2023 used household income)
+  B09019_001: "Total"            # population (CDI-code group-quarters rule, tested as an ADI GQ source)
+  B09019_026: "In group quarters"
   B25008_001: "Total"            # population in occupied housing units; GQ population = B01003_001 - B25008_001 (B26001 is not published for block groups)
 
 # Bin definitions for the bin-interpolated median variant M2 (A0.1): median variable -> bin table and the cells to use

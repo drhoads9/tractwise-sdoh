@@ -194,3 +194,17 @@ None.
 | OQ-A-OFFICIAL-OLD | Owner will download the 2015 and 2020 Atlas ADI files. |
 | New (A2 design) | Tract/county/state reference values in CDI shrinkage are ACS estimates and BG counts sum to tracts: proposed headline holds them fixed, sensitivity draws them; decide at A2. |
 | New (A1 candidate) | Test the CDI code's B09019 group-quarters rule on the ADI suppression flag (BG GQ population / population). |
+
+### A1 findings (2026-12-28) - see `reports/A1_reconstruction.md`
+
+| ID | Finding / question | Status |
+|---|---|---|
+| OQ-A-A1-GATE | ADI reconstruction with documented-structure choices only (household income B19013, CDI-style per-tract shrinkage of the 4 medians, unscaled Singh coefficients): Atlas 2015 Spearman 0.9956, Atlas 2020 0.9936 (both PASS, held-out states pass too), **Atlas 2024 0.9897 (FAIL by 0.0003)**, with 97.4%/97.8% agreement at the 85th/90th cutoffs but Jaccard 0.85/0.82. | **Stopped per standing rule.** Owner to choose: (1) use the 2020 vintage as the primary ADI vintage, 2024 secondary; (2) send the drafted Atlas query; (3) accept the 2024 shortfall as measured; (4) allow a separately labelled income-rescaling candidate. No plan freeze, no `paper-a-plan-v1` tag, no Monte Carlo. |
+| OQ-A-A1-2024-INCOME | Only in the 2024 file do the official ranks behave as if the income coefficient were ~1/3 of its published size relative to home value (2015, 2020: ratio 1.0); the ACS vintage is ACS 2020-2024 (earlier years fit worse). Hypotheses (not testable publicly): changed income input/shrinkage in the 2024 build; different treatment of the income table; undocumented standardization. | Open; Atlas query draft still unsent. |
+| OQ-A-A1-VINTAGE-MAP | Atlas 2015 = ACS 2011-2015 (220,333 BGs, phone variable), Atlas 2020 = ACS 2016-2020 (242,335 BGs on 2020 geography, internet), Atlas 2024 = ACS 2020-2024 (242,297 BGs). Identified from BG-set equality and fit across ACS years. | Resolved. |
+| OQ-A-A1-PROTOCOL | Tune/test split (state FIPS <= 29 / >= 30), 12 nominal candidates, selection by tune Spearman with tie-breaks; simplicity tie-break added after seeing top candidates tie. Exposure: A0 had shown V0-V5 nationally and 2015/2020 were viewed before the protocol text was finalized. | Disclosed in report section 1. |
+| OQ-A-A1-FIPS2015 | The 2015 Atlas file's FIPS column is corrupted (scientific notation); GEOIDs rebuilt from GISJOIN (intact in all files). | Resolved; could be mentioned to the Atlas team. |
+| OQ-A-A1-SNGPNT | Single-parent input uses B11003 (families) in all vintages (B11012 does not exist before ACS 2015's tables as used); variance share ~0. | Resolved. |
+| OQ-A-CDI-GQ | B09019 (CMS's GQ source) has no block-group data from ACS 2023; for CDI 2019-2023 and 2020-2024 the 1/3 rule uses (B01003 - B25008)/B01003. How does TEAM production handle it? | Open; my substitution is labelled; no CMS contact without approval. |
+| OQ-A-CDI-ADI-DIVERGENCE | CDI (ACS 2020-2024) vs official ADI 2024: Spearman 0.74, only 52% of CDI>80 BGs are ADI>=85; a z-scored version of the ADI inputs has Spearman 0.97 with the CDI. Standardization, not data, drives the divergence. | Candidate headline finding for Paper A. |
+| OQ-A-LIT | Literature scan done: `docs/lit_scan_A.md`. | Resolved (to be refreshed before submission). |

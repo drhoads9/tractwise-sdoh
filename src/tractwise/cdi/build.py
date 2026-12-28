@@ -56,7 +56,7 @@ def assert_labels(year: int, strict: bool = True) -> pd.DataFrame:
     cells = [(c.id, cell, needle) for c in components() for cell, needle in {**c.num, **c.den}.items()] + [("suppression", k, v) for k, v in suppression_cells().items()]
     for cid, cell, needle in cells:
         label = var.get(cell + "E", {}).get("label", "<missing>").replace("Estimate!!", "")
-        rows.append({"component": cid, "cell": cell, "expected": needle, "label": label, "ok": needle in label})
+        rows.append({"component": cid, "cell": cell, "expected": needle, "label": label, "ok": needle.replace(":", "") in label.replace(":", "")})
     df = pd.DataFrame(rows)
     if strict and (~df["ok"]).any():
         raise RuntimeError("CDI label assertion failed:\n" + df[~df["ok"]].to_string(index=False))
@@ -108,6 +108,11 @@ def suppression_flag(bg: pd.DataFrame) -> pd.Series:
     gq_share = (gqpop / pop2).where(pop2 > 0)
     ph = (pop1 < 100) | (hu < 30)
     gq = ((gqpop != 0) | (pop2 != 0)) & (gq_share >= 0.3333)
+    if pop2.notna().sum() == 0 and "B25008_001E" in bg:
+        # B09019 is not published at block-group level from ACS 2023; CMS code cannot be run as written. Same 1/3 threshold on the
+        # group-quarters share of population, with GQ population = B01003 - B25008 (population not in occupied housing units).
+        tot = bg["B01003_001E"]
+        gq = (((tot - bg["B25008_001E"]) / tot.where(tot > 0)) >= 0.3333).fillna(False)
     return pd.Series(np.select([ph & gq, gq, ph], ["GQ-PH", "GQ", "PH"], ""), index=bg.index)
 
 
