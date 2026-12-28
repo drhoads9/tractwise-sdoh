@@ -111,3 +111,12 @@ From `reports/B_construction.md` and `B2_housing_composite.md`: income domain co
 
 1. Deletion of `data/interim/backup_pre3b/` (≈50 MB).
 2. Approval of the triage in section 4 before any file is moved or removed.
+
+---
+
+## Addendum (2026-12-28): changes since this document was written
+
+- **CDI added.** The CMS Community Deprivation Index is now a second primary index in Paper A (Doc 2, revision 2) and a primary index in Paper B/C (Doc 3). Anywhere this document describes Paper A as ADI-only, read "ADI and CDI". The CDI sits behind a feasibility gate (Doc 2, A0.4) and is labelled "specification-faithful, unvalidated".
+- **Policy framing reframed.** The ADI was the Medicare payment-model index through performance year 2024; the CDI is the payment-model index from 2025. Wording: "in the payment models I could confirm".
+- **Paper B/C brief exists** (Doc 3). Scope: outcome-free; two index families (block-group: ADI, standardized ADI, CDI; tract: SVI, SDI, optionally NDI and Yost).
+- Nothing in the repo triage or order of operations above changed. Repo read access for the audit is requested only after the owner confirms the documents are saved.
