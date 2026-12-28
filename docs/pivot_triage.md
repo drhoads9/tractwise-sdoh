@@ -72,3 +72,11 @@ rewritten; no tag has been created. Doc 1 classes are kept (KEEP, FREEZE, ARCHIV
 1. Approve each DEVIATION above, or choose Doc 1's original action.
 2. Delete `data/interim/backup_pre3b/`?
 3. Confirm the new package name `tractwise/adi/` (alternative: `tractwise/paper_a/`).
+
+
+## Owner reply (2026-12-28) and what was applied
+
+Approved: deviations 1 (move `adi.py`), 2 (keep `pipeline.py`/`derive.py`/`exclusions.py` importable), 4 (rename the fetch test file), 5 (local cleanup);
+delete `backup_pre3b/`. On deviation 3 the owner asked whether the Report A generator is needed for Paper A and was open to removing it. It is not: nothing in Paper A
+depends on it, and `reports/A_data_inventory.md` stays as evidence. **Removed** `inventory.py`, `legacy.py`, `config/legacy_definitions.yaml` and the `inventory` command
+(recoverable from the tag). New package name: `tractwise/adi/`. Tag `pre-pivot-index-construction` created on `main` (`deb5404`), local only.

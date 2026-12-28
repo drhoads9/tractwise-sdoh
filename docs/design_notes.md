@@ -176,3 +176,16 @@ under `data/raw/docs/` (ACS 2024 5-year Table Shells, text file; 2024 ACS Subjec
   draws are mapped through the fixed empirical distribution of the point estimates (average-rank ties), so the transform is a constant of the specification.
 - **Medians in the new variables** (`B25071`, `B25092`) follow the OQ-NULLSE rule for coded values (CV x code, k = 200 nearest uncoded tracts).
 - **ADI** enters only the 2020-2024 convergent run (published rank, population-weighted to tracts).
+
+## Pivot 2026-12-16 (applied 2026-12-28)
+
+- **Retired:** building a new SDOH index (original spec Phases 3c-7, the Phase 3b addendum, Addendum 2). The spec and the Phase 3b addendum are in `docs/archive/`.
+  Reason: Phases 1-3b found a coherent single-factor structure only for Income/Employment; the housing candidates failed or passed marginally with the wrong
+  alignment (`reports/B2_housing_composite.md`); and the owner no longer wants to add another index to ADI, SVI, SDI, ReADI, CDI, Yost and NDI.
+- **Kept:** ACS fetch and label assertion, the uncertainty layer (Phase 2: SEs, replicate validation, coded-median imputation, Monte Carlo engine), the ADI
+  loaders (now `tractwise/adi/`), benchmarks, geography, provenance. The Phase 2 layer is the core asset for Paper A (ADI classification ambiguity).
+- **Frozen:** `construct/` (index construction), `derive.py`, `exclusions.py`, `pipeline.py` (still imported by `uncertainty/stage.py`), their configs, tests
+  and reports, for papers B/C/E. Reachable through `tractwise legacy ...`. Nothing in Paper A code imports from `construct/`.
+- **Removed:** `legacy.py`, `legacy_definitions.yaml`, the Report A generator (`inventory.py`, `tractwise inventory`), `scripts/pilot_vre_delaware.py`,
+  `data/interim/backup_pre3b/`. The Report A generator and the legacy diff are recoverable from tag `pre-pivot-index-construction`;
+  `reports/A_data_inventory.md` is kept as evidence. `test_legacy_fetch.py` became `test_fetch_provenance.py` (its legacy-selector test was dropped).
