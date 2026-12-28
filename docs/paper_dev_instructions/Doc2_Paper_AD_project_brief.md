@@ -237,6 +237,8 @@ Answers of 2026-12-28: (5) the CDI is added as a second primary index in Paper A
 
 Answers of 2026-12-28 (after the A0 report): (10) ADI fidelity: A1 may calibrate the undocumented Atlas choices (income source, shrinkage form, imputation order, group-quarters source) against the official ranks using a state-holdout design pre-registered in `docs/paper_A_plan.md`, with no free coefficient scaling; if the bar (Spearman ≥ 0.99, ≥ 95% agreement on the ≥85 and ≥90 sets) is still missed, stop and report. (11) The agent may draft, but not send, a question to the Neighborhood Atlas team. (12) CDI primary specification is the CMS SAS code; TEAM PDF differences are sensitivities. (13) CDI vintages: 2015–2019 (validated), 2019–2023 and 2020–2024. (14) CDI cutoffs: 80 primary, 70 and 90 secondary, 85 for the ADI comparison only. (15) The owner will download the 2015 and 2020 Atlas ADI files. (16) Docs 1–3 committed as written; Doc 2 annotated with [A0 update] notes (revision 2.1).
 
+(17) After A1 (2026-12-28): the 2024 ADI reconstruction misses the Spearman bar by 0.0003 (0.9897); the owner accepted the shortfall as measured. The 2024 vintage stays primary with the fidelity stated alongside every ADI result; the 2020 vintage (passes) is a secondary replication. **[A1 update]** Plan frozen in `docs/paper_A_plan.md`.
+
 ## 11. Open questions for the owner (put in `reports/A0_feasibility.md`; none block A0)
 
 1. Whether to approach the ReADI author for permission to run her code as an optional comparator.

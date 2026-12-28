@@ -208,3 +208,9 @@ None.
 | OQ-A-CDI-GQ | B09019 (CMS's GQ source) has no block-group data from ACS 2023; for CDI 2019-2023 and 2020-2024 the 1/3 rule uses (B01003 - B25008)/B01003. How does TEAM production handle it? | Open; my substitution is labelled; no CMS contact without approval. |
 | OQ-A-CDI-ADI-DIVERGENCE | CDI (ACS 2020-2024) vs official ADI 2024: Spearman 0.74, only 52% of CDI>80 BGs are ADI>=85; a z-scored version of the ADI inputs has Spearman 0.97 with the CDI. Standardization, not data, drives the divergence. | Candidate headline finding for Paper A. |
 | OQ-A-LIT | Literature scan done: `docs/lit_scan_A.md`. | Resolved (to be refreshed before submission). |
+
+### Owner answers after A1 (2026-12-28)
+
+| ID | Decision |
+|---|---|
+| OQ-A-A1-GATE | **Resolved: accept the 2024 shortfall as measured.** Atlas 2024 (ACS 2020-2024) stays the primary ADI vintage; the paper states Spearman 0.9897 (0.9894 held-out) and Jaccard 0.85 / 0.82 with every ADI result. The 2020 vintage (passes the bar) is analysed as a secondary replication. Plan frozen as `docs/paper_A_plan.md`, tag `paper-a-plan-v1`. The income-rescaling sensitivity stays a proposal needing separate approval. |

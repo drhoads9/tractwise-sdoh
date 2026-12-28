@@ -1,0 +1,77 @@
+# Paper A analysis plan (v1, frozen by tag `paper-a-plan-v1`)
+
+Status: written after the A1 checkpoint and **before any real-data Monte Carlo**. Anything changed after the tag must be recorded as a dated deviation at the bottom of this file and in `docs/open_questions.md`. Source briefs: `docs/paper_dev_instructions/Doc1`, `Doc2` (revision 2.1). Evidence behind the choices: `reports/A0_feasibility.md`, `reports/A1_reconstruction.md`.
+
+## 1. Question, estimand and framing
+
+**Question.** How reliably do ACS-based deprivation indices classify block groups at the cutoffs used in Medicare payment models, once ACS sampling error is propagated? Indices: the Neighborhood Atlas ADI v4.0.1 (reconstructed) and the CMS Community Deprivation Index (CDI, computed with the CMS-published code).
+
+**Estimand: classification ambiguity / stability** (owner decision), not "misclassification relative to a truth". For block group *i* and cutoff *c*, `p_above_i(c)` = probability, over ACS sampling-error draws, that the block group's national percentile is at or above *c*. Everything below is a function of `p_above`. Outcome-free; no beneficiary data; consequences use ACS population (total and 65+) as a stand-in and are described that way.
+
+**Not claimed:** that programs should or should not use either index; that any result is CMS's production value or beneficiary flag; that the reconstructed ADI is the Atlas's score (see 2.1).
+
+## 2. Objects of study
+
+### 2.1 ADI
+* **Primary object: the reconstructed ADI, Atlas v4.0.1 2024 vintage, ACS 2020-2024, 242,297 block groups including Puerto Rico.** Documented-structure specification chosen by the pre-registered holdout rule in A1: median household income (B19013), CDI-program-style per-tract shrinkage of the four medians, Singh coefficients unscaled, internet access for the phone variable, group-quarters flag from (B01003 - B25008)/B01003, imputation block group then tract then county for medians.
+* **Fidelity disclosure (owner decision 2026-12-28, option "accept"):** the fidelity bar was missed on the primary vintage by 0.0003 in Spearman (0.9897 national, 0.9894 held-out states; agreement 97.4% at >=85, 97.8% at >=90; Jaccard 0.85 / 0.82; median |rank difference| 2; state-decile exact 74%). Every ADI result in the paper carries this statement, and the Jaccard values (the top sets differ by roughly 15%) are reported next to the headline. The unexplained gap behaves like a lower effective income weight in the 2024 official ranks (A1 section 5).
+* **Replication vintages where the bar is met without tuning:** Atlas 2020 (ACS 2016-2020; Spearman 0.9936, agreement 98.9% / 99.0%) is analysed with the same pipeline as a **secondary replication**; Atlas 2015 (ACS 2011-2015; 0.9956) is analysed reconstruction-only descriptively if replicate files exist (A2 to verify availability for ACS 2015 and 2020 block-group replicates).
+* Never aggregate the ADI to tracts. Nothing in Paper A code imports from the legacy `construct/`.
+
+### 2.2 CDI
+* CMS SAS-code specification (primary; TEAM-PDF differences are sensitivities). Vintages: ACS 2015-2019 (validated against the CMS file: exact rank agreement), ACS 2019-2023 (TEAM PY1) and ACS 2020-2024 (TEAM PY2, production vintage). Label for 2019-2023 and 2020-2024: "computed with the CMS-published code" (no official file). The group-quarters flag uses B09019 where it exists (through ACS 2022) and (B01003 - B25008)/B01003 otherwise (disclosed substitution, OQ-A-CDI-GQ).
+* Cutoffs: **80 primary**, 70 and 90 secondary, 85 only for the ADI comparison.
+
+## 3. Cutoffs and metrics
+
+* ADI: c in {85, 90} primary; {80, 95} and decile boundaries secondary. CDI: c in {80} primary; {70, 90} secondary (85 for the ADI comparison table).
+* Rank rule inside every draw: national percentile over all scored block groups, same formula as the point estimate (ADI: ceiling of mid-rank share; CDI: SAS `floor(rank*100/(n+1)) + 1` groups); classification at or above c (ADI) / above c (CDI, as in the CMS flag).
+* Per block group: `p_above(c)`; ambiguity indicator 0.2 <= p <= 0.8 (and 0.1-0.9); 95% percentile-rank interval (width, noting compression in the tails); modal class vs point-estimate class (the **point-estimate class** is the reference for misclassification).
+* Aggregates: ambiguous count; expected misclassification count = sum of min(p, 1-p) (point-estimate class reference: sum of p over below-cutoff plus 1-p over above-cutoff); population-weighted versions with ACS total population and population 65+.
+* Breakdowns: state, RUCA class of the parent tract, homeownership decile, block-group population decile, and "top contributor input has no replicates".
+* RQ6 aggregates: for counties and states, point estimate and 95% interval of the share of population (and 65+) in block groups with ADI >= 85; threshold illustration only.
+* Variance decomposition: share of rank variance by input by leave-one-input-noise-out, and the covariance-based variance share of the unstandardized score (A0).
+* RQ8: one table of ADI vs CDI overlap of flagged and ambiguous sets, including the standardized-input ADI variant (A1 shows Spearman 0.97 with the CDI vs 0.74 for the official ADI).
+
+## 4. Uncertainty design (A2)
+
+**Mixed design (owner-accepted):**
+* Inputs with block-group variance replicates (12 of 17 ADI inputs, 11 of 18 CDI inputs): exact replicate SE, `sqrt(4/80 * sum_r (x_r - x)^2)`, computed on the **derived** input per replicate for multi-cell statistics (proportions, income-disparity ratio), so within-input covariance is preserved.
+* Inputs without replicates (the four medians, plumbing for ADI; the same plus the two B15003 education inputs for CDI): **M1 (headline)** published MOE / 1.645. Where the MOE is null or coded, the CV imputation policy of OQ-NULLSE re-estimated at block-group level (no tract constants).
+* **M2 (sensitivity):** bin-interpolated replicate medians from B19101 / B25075 / B25063 / B25087 (A0 tested the agreement of interpolated and published medians; the report states it).
+* **M3 (sensitivity):** median SEs scaled x0.5, x1.5, x2.
+* If M1 and M2 disagree materially on cutoff-crossing probabilities, claims are stated as conditional on the assumed median SEs and the M1-M2 range is reported.
+* **Draws:** truncated normal around each input estimate (bounds: proportions in [0, 100], medians > 0), independent across inputs and block groups (the replicate-direct cross-check quantifies the cost of independence). **N = 2,500 draws for reported results** (minimum 500 for exploration); Monte Carlo standard error of `p_above` is reported and N is increased if the maximum MC SE of the ambiguity-band classification exceeds 0.01. Seeds: `SeedSequence(20261228).spawn`; draw *d* depends only on (seed, *d*). Draw-organized, chunked, float32 where safe, memory-mapped per-draw ranks (uint16). Benchmark on the development machine before the full run and give the owner a time estimate.
+* **Suppression flags** (PH, GQ, QDI) are held at their point-estimate values; the scored set is fixed across draws. (Sensitivity: in-draw PH/GQ flags are not attempted; documented limitation.)
+* **Shrinkage (RQ5, owner decision: within ACS 2020-2024):** headline **(a)**: the pipeline's tract shrinkage is re-applied inside each draw to the drawn block-group values, with the published block-group SEs and the tract/county/state reference values held fixed (CDI: the same treatment of its tract/county/state values; sensitivity draws of the reference values at A2). **(b)** shrinkage applied as published (to the point estimates, then noise added to the shrunk values) is run alongside. **Shrinkage off** versions of both indices answer RQ5/RQ7. The 2015-2019 unshrunk CMS construction is compared descriptively across vintages only.
+* **CDI:** PCA weights fixed at the point-estimate values (headline); sensitivities: PCA refit per draw, shrinkage off, education derived from B15002, median-SE scalar, TEAM-PDF cell differences (plumbing B25047, internet B28002_003 + _013, 16+ years of schooling, min/max replacement for zero income-disparity cells).
+* **Validity checks:** (i) synthetic coverage: simulate a known truth and known SEs, verify 90% / 95% interval coverage and calibration of `p_above`; (ii) replicate-direct cross-check for the covered inputs (all 80 replicates, uncovered inputs held fixed) against the Monte Carlo variance; (iii) draw-count convergence.
+* **Engine gate (A2 checkpoint):** the engine must pass the synthetic coverage check and a Delaware dry run against the replicate-direct cross-check before any national run.
+
+## 5. Hypotheses (report whichever way they come out)
+
+H1: instability concentrates where the heavily weighted, high-MOE dollar medians are noisy (low-homeownership block groups). H2: the 85th/90th percentiles are not more unstable than other percentiles in rank-width terms but matter more as cutoffs. H3: shrinkage reduces but does not remove ambiguity (ADI v4-style and CDI). H4: because the CDI standardizes inputs, its ambiguity is spread across inputs rather than concentrated in the medians. Added after A1: H5: the ADI-CDI disagreement at their cutoffs is driven mostly by standardization, not by data (A1: Spearman 0.74 official ADI vs 0.97 for a z-scored ADI).
+
+## 6. Sensitivities (A4) and secondary analyses
+
+Median-SE scalar (M3), M2 bin-interpolated medians, shrinkage on/off and in-draw vs as-published, standardized vs unstandardized ADI inputs, N draws, coded-income imputation on/off, exclusion of low-population block groups, Puerto Rico in/out (report with and without), the 2020 Atlas vintage replication (2.1), tract-level SVI and SDI as one comparator table (no cutoff semantics claimed).
+
+**Proposed, requires owner approval and is not part of v1:** an income-weight sensitivity of the 2024 reconstruction (a clearly labelled variant with the income coefficient reduced to the value at which the 2024 official ranks fit best) to check that the ambiguity findings are not an artefact of the 2024 reconstruction gap. The 2020-vintage replication is the substitute that does not need new permission.
+
+## 7. Gates and stopping rules
+
+* A2 checkpoint: engine validated and synthetic coverage done; then the owner reviews.
+* A3 checkpoint: results; each checkpoint report ends with open questions and waits for the owner.
+* Never continue past a failed gate. Do not contact CMS or the Atlas team without approval; `docs/atlas_query_draft.md` stays unsent.
+
+## 8. Reproducibility and constraints
+
+Registry-by-label with label assertion on every build; every stage takes `--acs-year`; raw data lossless, cleaning a pure function of raw; provenance manifest for every download; reports generated from code; the Atlas files are never committed or redistributed (`data/` gitignored); decisions live in `docs/open_questions.md` with `OQ-` IDs. Local commits only; the owner pushes and opens PRs.
+
+## 9. Disclosed exposure before this plan was frozen
+
+Before this plan: A0 (national fit of six ADI variants on 2024; CDI reproduction against the CMS file), A1 (the 12-candidate grid with a state holdout, the 2015 and 2020 evaluations, the diagnostics in A1 section 5, CDI 2023/2024 builds and the CDI-ADI comparison). No uncertainty draws and no cutoff-crossing probabilities have been computed on real data.
+
+## 10. Deviations from this plan
+
+(none yet)
