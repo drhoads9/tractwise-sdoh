@@ -75,3 +75,16 @@ Before this plan: A0 (national fit of six ADI variants on 2024; CDI reproduction
 ## 10. Deviations from this plan
 
 (none yet)
+
+## 11. Amendment 1 (2026-12-29, after the A2 checkpoint; owner-approved)
+
+Sections 1-10 above are the plan as frozen at tag `paper-a-plan-v1` and are left unchanged; the tag stays on the original v1 commit. This amendment supersedes the named items in section 4 from the date above. Evidence: `reports/A2_uncertainty.md`; decisions: `docs/open_questions.md` (OQ-A-A2-*).
+
+1. **Draw mode (replaces "independent across inputs" in section 4).** The headline draw mode for A3 is **covariance mode**: inputs with block-group replicates are drawn jointly through a Gaussian copula built from the block group's replicate covariance matrix (12 x 12 ADI, 11 x 11 CDI) with truncated-normal marginals (same bounds and marginal SEs as before); medians and inputs without a usable replicate SE are still drawn independently. **Independent draws (plan v1) are run as a labelled sensitivity.** Reason: in Delaware and Rhode Island independent draws gave about 0.7x the replicate-direct score SD and 25-45% fewer cutoff-ambiguous CDI block groups; covariance mode recovers most of the gap (SD ratio 0.90-0.93) and passes the synthetic coverage check (CDI 95% coverage 0.964; independent 0.951; ADI 0.965 both).
+2. **Number of draws.** **N = 5,000** for reported results (was 2,500); worst-case Monte Carlo SE of `p_above` = sqrt(0.25/5000) = 0.0071. Minimum 500 for exploration is unchanged. Seed 20261228 (`SeedSequence(20261228).spawn`) is unchanged and still unused.
+3. **Draw store.** `uint8` percentiles (1-100) instead of `uint16`: lossless, half the size. Block groups scored at the point estimate (ADI 235,989; CDI 236,199) are the columns; draws are the rows.
+4. **Workers.** The engine uses a thread pool (a fork-based pool deadlocked on macOS); results are identical for any number of workers.
+5. **A3 time and storage estimate (from the A2 benchmark, 6 threads, 8 cores, 8 GB RAM, 120-draw timing extrapolated):** covariance mode about **12-14 minutes per index per specification** at N = 5,000 (ADI 13.7 min, CDI 12.3 min) and about **1.18 GB** per index per specification; independent mode about 3-4 minutes and the same 1.18 GB. Each additional sensitivity run costs the same per index; plan on roughly 1.2 GB of disk per stored run.
+6. **Known residual issues carried into A3 (not changed by this amendment):** medians have no replicates and are drawn independently (OQ-A-A2-MEDIANS; M2 is the planned sensitivity); imputed block-group medians carry the tract/county SE (OQ-A-A2-IMPUTEDSE); North Dakota B23025 block-group replicates are unavailable from the Census host, so ND unemployment SEs use the approximation (OQ-A-A2-ND).
+
+Section 10 ("Deviations from this plan"): items 1-3 above are the deviations from the v1 text of section 4 (draw mode, N, store dtype).

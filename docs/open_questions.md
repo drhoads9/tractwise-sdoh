@@ -230,3 +230,13 @@ None.
 | OQ-A-A2-ND | The Census host returns a "Request Rejected" page for one file (ACS 2024 block-group replicates, B23025, North Dakota; retried several times, other states fine). Unemployment SEs for North Dakota block groups (~0.3% of BGs) use the Census approximation instead of replicates. The download code validates zip files and skips with a warning. | Open (no contact with Census made); could retry later. |
 | OQ-A-A2-SEED | Seed 20261228 is reserved for A3 headline runs; all A2 checks use other seeds (7, 11, 99, 101, 202, 303). | Recorded. |
 | OQ-A-A2-CONV | MC SE of p_above at N = 2,500 is at most 0.0100 (p = 0.5): exactly the plan's threshold; the plan would then require more draws if the max is exceeded. Split-half check at 500 draws: mean |diff| 0.004. | Owner to confirm N = 2,500 is enough or choose N = 3,000-4,000 (cost scales linearly). |
+
+### Owner answers after A2 (2026-12-29)
+
+| ID | Decision |
+|---|---|
+| OQ-A-A2-INDEP | **Resolved: covariance mode is the headline draw mode for A3; independent draws (plan v1) are a labelled sensitivity.** Recorded as Amendment 1 in `docs/paper_A_plan.md` (section 11); the v1 plan text and tag `paper-a-plan-v1` are unchanged. |
+| OQ-A-A2-CONV | **Resolved: N = 5,000 draws for reported results** (worst-case MC SE of `p_above` about 0.007; minimum 500 for exploration). Estimated A3 cost in covariance mode: about 12-14 minutes and about 1.2 GB per index per specification (from the A2 benchmark). |
+| OQ-A-A2-STORE | Confirmed: `uint8` store (1-100) instead of `uint16`; recorded in Amendment 1. |
+| OQ-A-A2-COPULA, -THREADS, -SEED, -CVIMPUTE, -FIXED | No owner action; recorded as stated in the A2 findings table (seed 20261228 still reserved for A3). |
+| OQ-A-A2-MEDIANS, -IMPUTEDSE, -ND | Remain open; carried into A3 as documented limitations (M2 and the median-SE scalar are the planned sensitivities; no Census contact for the ND file without approval). |
