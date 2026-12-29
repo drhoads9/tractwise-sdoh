@@ -293,6 +293,7 @@ def build_report(year: int = YEAR, n_draws_syn: int = 400, states=("10", "44")) 
     L.append(f"* Zero-noise equality with the pipeline percentile (ADI/CDI): **{'PASS' if ok_zero else 'FAIL'}**; determinism across workers/draw counts: **{'PASS' if ok_det else 'FAIL'}**.\n"
              + "* Synthetic 95% coverage (independent / covariance mode): " + "; ".join(f"{k[0].upper()} {'cov' if k[1] else 'indep'} {v_:.3f}" for k, v_ in cov_ok.items()) + ".\n"
              + "* Replicate-direct cross-check: see section 4. The **independent-draw design understates the score SD of block groups by about 30% for the covered inputs and finds 25-45% fewer cutoff-ambiguous block groups for the CDI** (Delaware, Rhode Island); the **covariance-preserving (copula) mode** recovers most of the gap (SD ratio about 0.9-0.93; the remainder is the truncation at 0 and 100 that the unbounded replicate pseudo-draws do not have).\n"
+             + "* A plain-language account of what the two draw modes assume and what neither fixes is in section 7.\n"
              + "* Estimated cost of N = 2,500 draws on this machine: " + "; ".join(f"{k[0].upper()} {'cov' if k[1] else 'indep'} {b['est_minutes_2500']:.0f} min / {b['est_store_MB_2500']:.0f} MB" for k, b in bench.items()) + ".\n")
     L.append("## 1. What the engine does\n")
     L.append("* One draw: truncated-normal inputs (bounds: proportions in [0, 100], medians >= 1, log-ratio inputs unbounded below), tract-shrinkage re-applied to the drawn block-group values with the weights and the tract/county reference values fixed at their point estimates, the pipeline's own log transforms, linear score, national percentile among the block groups scored at the point estimate. Suppression flags, the scored set, the shrinkage weights, the CDI PCA weights and standardization constants are fixed.\n"
@@ -329,4 +330,47 @@ def build_report(year: int = YEAR, n_draws_syn: int = 400, states=("10", "44")) 
     rows = [{"index": k.upper(), **{kk: vv for kk, vv in c.items()}} for k, c in conv.items()]
     L.append(_fmt(pd.DataFrame(rows), "{:.4f}") + "\n")
     L.append("Worst-case Monte Carlo SE of `p_above` at N = 2,500 is 0.0100 (p = 0.5), exactly the plan's threshold; the split-half columns come from a 500-draw covariance-mode run with a development seed.\n")
+
+    # ---- section 7: static plain-language text; numbers taken from the tables above
+    ind = [r["median_sd_ratio_mc_over_rep"] for r in rd.values()]
+    cvr = [r["cov_median_sd_ratio"] for r in rd.values()]
+    cdi_rows = {k: r for k, r in rd.items() if k.startswith("CDI")}
+    amb = "; ".join(f"{k.replace('CDI state ', 'state ')}: {r['c85_ambiguous_rep']} / {r['c85_ambiguous_mc']} / {r['c85_ambiguous_cov']}" for k, r in cdi_rows.items())
+    L.append("## 7. Independent vs covariance mode: what each assumes and what neither fixes\n")
+    L.append("The question both modes answer is the same: *if a different ACS sample had been drawn, would this block group land on the other side of the cutoff?* "
+             "They differ only in how they imagine the sampling error of the different inputs of one block group to be related.\n")
+    L.append("### 7.1 What each mode assumes\n")
+    L.append(_fmt(pd.DataFrame([
+        {"piece": "Error of each input on its own", "independent mode (plan v1; sensitivity)": "Normal with the input's own SE, cut off at its natural bounds (0-100% for shares, positive for dollar medians)",
+         "covariance mode (headline)": "The same: normal with the same SE and the same bounds"},
+        {"piece": "Errors of different inputs in the same block group (the 12 ADI / 11 CDI inputs that have variance replicates)", "independent mode (plan v1; sensitivity)": "Unrelated to each other",
+         "covariance mode (headline)": "Related exactly as that block group's 80 Census variance replicates show (their covariance matrix); the inputs' own SEs are unchanged"},
+        {"piece": "The four medians (income, home value, rent, mortgage) and any input without a usable replicate SE", "independent mode (plan v1; sensitivity)": "No replicates exist: independent, SE = published margin of error / 1.645",
+         "covariance mode (headline)": "The same: independent, SE = published margin of error / 1.645"},
+        {"piece": "Different block groups", "independent mode (plan v1; sensitivity)": "Independent", "covariance mode (headline)": "Independent"},
+    ]), "{:.4f}") + "\n")
+    L.append("### 7.2 Why independence was the stronger assumption\n")
+    L.append("The inputs that have replicates (poverty, no vehicle, no internet, unemployment, single-parent, owner-occupied, crowding, white-collar, education shares and, for the CDI, uninsured and the income-disparity ratio) are all estimated from the same sampled households. "
+             "If a block group's sample happens to contain too few poor households, several of those inputs move together. Treating them as unrelated makes the combined score look steadier than it is. "
+             f"That is what the check against the Census replicates shows: in Delaware and Rhode Island independent draws give about {np.mean(ind):.2f} times the standard deviation that the 80 replicates give "
+             f"({min(ind):.2f}-{max(ind):.2f} across the two indices and states), and they find fewer cutoff-ambiguous CDI block groups at the 85th percentile than the replicates do "
+             f"(replicates / independent / covariance mode, by state: {amb}).\n")
+    L.append("Covariance mode lets the Census's own replicate method set the correlations, which is how the Census says variances of derived quantities should be computed, and it was checked against that method (section 4): "
+             f"the standard-deviation ratio moves from about {np.mean(ind):.2f} to about {np.mean(cvr):.2f}, and the synthetic coverage check passes (section 5). "
+             "It is implemented as a Gaussian copula: correlated normal noise with each block group's replicate covariance, then each input mapped back to its own bounded marginal, so no input's SE or bounds change and only the dependence is added. "
+             "The correlations come from only 80 replicates per block group, so they are themselves noisy; that is why the coverage and replicate-direct checks matter, and why the remaining gap to the replicates (ratio about 0.9, not 1) is expected rather than a flaw (the replicate pseudo-draws ignore the 0/100 bounds).\n")
+    L.append("### 7.3 Distance from the measured quantity\n")
+    L.append("The estimand is unchanged: how often a block group would fall on the other side of a cutoff under a different ACS sample, given the stated assumptions. "
+             "Covariance mode adds code complexity (a covariance matrix per block group and a copula step) but no tuned number: every input of it is a published SE or one of the 80 Census replicates.\n")
+    L.append("### 7.4 What neither mode fixes\n")
+    L.append("* **The medians.** They dominate ADI uncertainty (the score is driven by income and home value) and have no replicates. Their SEs come from published margins of error; where the margin is missing (e.g. top-coded home values) the coefficient of variation is borrowed from block groups with similar estimates; where a block group's value was imputed from its tract or county, the tract or county SE is used, which is a lower bound for the block group's own uncertainty. "
+             "ADI ambiguity claims are therefore conditional on these assumed SEs, and the planned M2 sensitivity (medians from bin-interpolated replicates) will give an M1-vs-M2 range.\n"
+             "* **Medians vs the other inputs.** Their errors are still treated as independent of the other inputs' (and of each other's), which probably understates uncertainty a little for the same reason independence did for the replicate inputs.\n"
+             "* **Neighbouring block groups.** Both modes treat different block groups as independent, although neighbours share tract-level estimation and reference values.\n"
+             "* **Pieces held fixed across draws.** The scored set, the shrinkage weights and reference values, the suppression flags and the CDI PCA weights are fixed at their point-estimate values. Letting them vary would add uncertainty, so the reported ambiguity is more likely a floor than an overstatement.\n"
+             "* **ADI reconstruction fidelity.** The ADI here is our reconstruction of the Neighborhood Atlas v4.0.1; for 2024 it matches the published ranks at national Spearman 0.9897 (A1), and every ADI result is stated alongside that figure.\n")
+    L.append("### 7.5 Suggested wording for the paper\n")
+    L.append("> We quantify how much of the apparent classification of block groups at policy cutoffs is attributable to ACS sampling error, under stated assumptions: normal sampling error for each input with the published or replicate-based standard error, within-block-group correlations of the replicate-covered inputs taken from the ACS variance replicates, and independent errors for the medians and across block groups. "
+             "We report results under both this covariance mode and the independent-draw mode; the gap between them is itself a result, showing how much conclusions about classification stability depend on how input errors are assumed to relate. "
+             "Because several elements are held fixed and some SEs are lower bounds, the reported ambiguity is better read as a floor than as an upper bound.\n")
     return "\n".join(L)

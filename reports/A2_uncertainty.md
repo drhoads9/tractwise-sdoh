@@ -7,7 +7,8 @@
 * Zero-noise equality with the pipeline percentile (ADI/CDI): **PASS**; determinism across workers/draw counts: **PASS**.
 * Synthetic 95% coverage (independent / covariance mode): ADI indep 0.965; ADI cov 0.965; CDI indep 0.951; CDI cov 0.964.
 * Replicate-direct cross-check: see section 4. The **independent-draw design understates the score SD of block groups by about 30% for the covered inputs and finds 25-45% fewer cutoff-ambiguous block groups for the CDI** (Delaware, Rhode Island); the **covariance-preserving (copula) mode** recovers most of the gap (SD ratio about 0.9-0.93; the remainder is the truncation at 0 and 100 that the unbounded replicate pseudo-draws do not have).
-* Estimated cost of N = 2,500 draws on this machine: ADI indep 2 min / 590 MB; ADI cov 6 min / 590 MB; CDI indep 2 min / 591 MB; CDI cov 6 min / 591 MB.
+* A plain-language account of what the two draw modes assume and what neither fixes is in section 7.
+* Estimated cost of N = 2,500 draws on this machine: ADI indep 2 min / 590 MB; ADI cov 6 min / 590 MB; CDI indep 2 min / 591 MB; CDI cov 7 min / 591 MB.
 
 ## 1. What the engine does
 
@@ -160,10 +161,10 @@ Calibration of `p_above` at the 85th cutoff, CDI (covariance):
 
 | index | mode | n_draws | seconds | sec_per_draw | n_jobs | store_MB | est_minutes_2500 | est_store_MB_2500 |
 |---|---|---|---|---|---|---|---|---|
-| ADI | independent | 120 | 4.61 | 0.04 | 6 | 28.32 | 1.60 | 589.98 |
-| ADI | covariance | 120 | 18.31 | 0.15 | 6 | 28.32 | 6.36 | 589.98 |
-| CDI | independent | 120 | 5.42 | 0.05 | 6 | 28.34 | 1.88 | 590.50 |
-| CDI | covariance | 120 | 17.16 | 0.14 | 6 | 28.34 | 5.96 | 590.50 |
+| ADI | independent | 120 | 4.66 | 0.04 | 6 | 28.32 | 1.62 | 589.98 |
+| ADI | covariance | 120 | 17.38 | 0.14 | 6 | 28.32 | 6.04 | 589.98 |
+| CDI | independent | 120 | 5.74 | 0.05 | 6 | 28.34 | 1.99 | 590.50 |
+| CDI | covariance | 120 | 20.49 | 0.17 | 6 | 28.34 | 7.12 | 590.50 |
 
 Measured on 120 draws, 6 worker threads, 8 cores, 8 GB RAM. N = 2,500 draws per index and specification.
 
@@ -173,3 +174,38 @@ Measured on 120 draws, 6 worker threads, 8 cores, 8 GB RAM. N = 2,500 draws per 
 | CDI | 500 | 0.0224 | 14241 | 0.0039 | 0.1760 | 0.0224 | 10945 | 0.0030 | 0.1760 | 0.0100 |
 
 Worst-case Monte Carlo SE of `p_above` at N = 2,500 is 0.0100 (p = 0.5), exactly the plan's threshold; the split-half columns come from a 500-draw covariance-mode run with a development seed.
+
+## 7. Independent vs covariance mode: what each assumes and what neither fixes
+
+The question both modes answer is the same: *if a different ACS sample had been drawn, would this block group land on the other side of the cutoff?* They differ only in how they imagine the sampling error of the different inputs of one block group to be related.
+
+### 7.1 What each mode assumes
+
+| piece | independent mode (plan v1; sensitivity) | covariance mode (headline) |
+|---|---|---|
+| Error of each input on its own | Normal with the input's own SE, cut off at its natural bounds (0-100% for shares, positive for dollar medians) | The same: normal with the same SE and the same bounds |
+| Errors of different inputs in the same block group (the 12 ADI / 11 CDI inputs that have variance replicates) | Unrelated to each other | Related exactly as that block group's 80 Census variance replicates show (their covariance matrix); the inputs' own SEs are unchanged |
+| The four medians (income, home value, rent, mortgage) and any input without a usable replicate SE | No replicates exist: independent, SE = published margin of error / 1.645 | The same: independent, SE = published margin of error / 1.645 |
+| Different block groups | Independent | Independent |
+
+### 7.2 Why independence was the stronger assumption
+
+The inputs that have replicates (poverty, no vehicle, no internet, unemployment, single-parent, owner-occupied, crowding, white-collar, education shares and, for the CDI, uninsured and the income-disparity ratio) are all estimated from the same sampled households. If a block group's sample happens to contain too few poor households, several of those inputs move together. Treating them as unrelated makes the combined score look steadier than it is. That is what the check against the Census replicates shows: in Delaware and Rhode Island independent draws give about 0.72 times the standard deviation that the 80 replicates give (0.69-0.73 across the two indices and states), and they find fewer cutoff-ambiguous CDI block groups at the 85th percentile than the replicates do (replicates / independent / covariance mode, by state: state 10: 27 / 15 / 25; state 44: 42 / 32 / 42).
+
+Covariance mode lets the Census's own replicate method set the correlations, which is how the Census says variances of derived quantities should be computed, and it was checked against that method (section 4): the standard-deviation ratio moves from about 0.72 to about 0.92, and the synthetic coverage check passes (section 5). It is implemented as a Gaussian copula: correlated normal noise with each block group's replicate covariance, then each input mapped back to its own bounded marginal, so no input's SE or bounds change and only the dependence is added. The correlations come from only 80 replicates per block group, so they are themselves noisy; that is why the coverage and replicate-direct checks matter, and why the remaining gap to the replicates (ratio about 0.9, not 1) is expected rather than a flaw (the replicate pseudo-draws ignore the 0/100 bounds).
+
+### 7.3 Distance from the measured quantity
+
+The estimand is unchanged: how often a block group would fall on the other side of a cutoff under a different ACS sample, given the stated assumptions. Covariance mode adds code complexity (a covariance matrix per block group and a copula step) but no tuned number: every input of it is a published SE or one of the 80 Census replicates.
+
+### 7.4 What neither mode fixes
+
+* **The medians.** They dominate ADI uncertainty (the score is driven by income and home value) and have no replicates. Their SEs come from published margins of error; where the margin is missing (e.g. top-coded home values) the coefficient of variation is borrowed from block groups with similar estimates; where a block group's value was imputed from its tract or county, the tract or county SE is used, which is a lower bound for the block group's own uncertainty. ADI ambiguity claims are therefore conditional on these assumed SEs, and the planned M2 sensitivity (medians from bin-interpolated replicates) will give an M1-vs-M2 range.
+* **Medians vs the other inputs.** Their errors are still treated as independent of the other inputs' (and of each other's), which probably understates uncertainty a little for the same reason independence did for the replicate inputs.
+* **Neighbouring block groups.** Both modes treat different block groups as independent, although neighbours share tract-level estimation and reference values.
+* **Pieces held fixed across draws.** The scored set, the shrinkage weights and reference values, the suppression flags and the CDI PCA weights are fixed at their point-estimate values. Letting them vary would add uncertainty, so the reported ambiguity is more likely a floor than an overstatement.
+* **ADI reconstruction fidelity.** The ADI here is our reconstruction of the Neighborhood Atlas v4.0.1; for 2024 it matches the published ranks at national Spearman 0.9897 (A1), and every ADI result is stated alongside that figure.
+
+### 7.5 Suggested wording for the paper
+
+> We quantify how much of the apparent classification of block groups at policy cutoffs is attributable to ACS sampling error, under stated assumptions: normal sampling error for each input with the published or replicate-based standard error, within-block-group correlations of the replicate-covered inputs taken from the ACS variance replicates, and independent errors for the medians and across block groups. We report results under both this covariance mode and the independent-draw mode; the gap between them is itself a result, showing how much conclusions about classification stability depend on how input errors are assumed to relate. Because several elements are held fixed and some SEs are lower bounds, the reported ambiguity is better read as a floor than as an upper bound.
