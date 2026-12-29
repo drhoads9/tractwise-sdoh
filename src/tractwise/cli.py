@@ -311,6 +311,29 @@ def cmd_adi_a1(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_adi_a2(args: argparse.Namespace) -> int:
+    from tractwise import paths
+    from tractwise.adi import a2
+
+    text = a2.build_report(year=args.acs_year)
+    out = paths.ROOT / "reports" / "A2_uncertainty.md"
+    out.write_text(text, encoding="utf-8")
+    print(f"wrote {out} ({len(text.splitlines())} lines)")
+    return 0
+
+
+def cmd_adi_rep(args: argparse.Namespace) -> int:
+    from tractwise.adi import rep
+
+    tabs = sorted(set(rep.tables_for("adi")) | set(rep.tables_for("cdi")))
+    rep.download(tabs, args.acs_year)
+    for kind in ("adi", "cdi"):
+        rep.all_replicate_se(kind, args.acs_year)
+        rep.joint_cov(kind, args.acs_year)
+    print("replicate SEs and covariances cached")
+    return 0
+
+
 def cmd_adi_a0(args: argparse.Namespace) -> int:
     from tractwise import paths
     from tractwise.adi import a0
@@ -366,6 +389,14 @@ def build_parser() -> argparse.ArgumentParser:
     sp = asub.add_parser("a1-report", help="Generate reports/A1_reconstruction.md (fidelity gate + CDI A1b)")
     sp.add_argument("--acs-year", type=int, default=2024, help="primary Atlas vintage / ACS year")
     sp.set_defaults(func=cmd_adi_a1)
+
+    sp = asub.add_parser("a2-report", help="Generate reports/A2_uncertainty.md (engine validation; development seeds only)")
+    sp.add_argument("--acs-year", type=int, default=2024)
+    sp.set_defaults(func=cmd_adi_a2)
+
+    sp = asub.add_parser("replicates", help="Download national block-group variance replicates and cache replicate SEs/covariances")
+    sp.add_argument("--acs-year", type=int, default=2024)
+    sp.set_defaults(func=cmd_adi_rep)
 
     sp = asub.add_parser("a0-report", help="Generate reports/A0_feasibility.md")
     sp.add_argument("--acs-year", type=int, default=2024)

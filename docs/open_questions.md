@@ -187,7 +187,7 @@ None.
 | ID | Decision |
 |---|---|
 | OQ-A-FIDELITY-PATH | Resolved: A1 may calibrate documented-structure choices with a pre-registered state-holdout design; no coefficient scaling; stop and report if the bar is still missed. |
-| OQ-A-ATLAS-CONTACT | Agent may draft (not send) a query to the Atlas team; see `docs/atlas_query_draft.md`. |
+| OQ-A-ATLAS-CONTACT | Agent may draft (not send) a query to the Atlas team; see `docs/atlas_query_draft.md` (3-question version). **Status 2026-12-29: the owner sent a first message through the contact form on the UW Madison ADI website** (the character limit excluded the questions; it asks to be connected with someone to send them to). Awaiting a reply; the three questions are unsent. No result from the Atlas team is assumed anywhere in Paper A; the reconstruction fidelity stays as measured (OQ-A-A1-*). |
 | OQ-A-CDI-SPEC | Resolved: CMS SAS code primary; PDF differences as sensitivities. |
 | OQ-A-CDI-VINTAGES | Resolved: 2015-2019 (validated), 2019-2023, 2020-2024. |
 | OQ-A-CDI-CUTOFFS | Resolved: 80 primary; 70 and 90 secondary; 85 for ADI comparison only. |
@@ -214,3 +214,19 @@ None.
 | ID | Decision |
 |---|---|
 | OQ-A-A1-GATE | **Resolved: accept the 2024 shortfall as measured.** Atlas 2024 (ACS 2020-2024) stays the primary ADI vintage; the paper states Spearman 0.9897 (0.9894 held-out) and Jaccard 0.85 / 0.82 with every ADI result. The 2020 vintage (passes the bar) is analysed as a secondary replication. Plan frozen as `docs/paper_A_plan.md`, tag `paper-a-plan-v1`. The income-rescaling sensitivity stays a proposal needing separate approval. |
+
+### A2 findings (2026-12-29) - see `reports/A2_uncertainty.md`
+
+| ID | Finding / question | Status |
+|---|---|---|
+| OQ-A-A2-INDEP | **Independence across inputs understates uncertainty.** In Delaware and Rhode Island, independent draws with replicate SEs give ~0.7x the score SD of the 80-replicate direct calculation; for the CDI this means 25-45% fewer cutoff-ambiguous block groups (e.g. 27 vs 15 at 85 in Delaware). Cause: positive within-block-group covariance of the replicate-covered inputs. For the ADI the covered inputs barely move percentiles (the four medians dominate), so it is invisible there. | **Owner decision needed.** Engine now has a covariance (Gaussian-copula) mode that uses the block group's 12x12 (ADI) / 11x11 (CDI) replicate covariance with truncated-normal marginals; passes synthetic coverage (CDI 0.964) and recovers most of the gap (SD ratio 0.9-0.93, ambiguous counts within a few BGs). Proposal: make covariance mode the headline and the independent mode the plan-v1 sensitivity (a deviation from plan v1 section 4, which named independence). Costs ~6-7 min per 2,500-draw run instead of ~2. |
+| OQ-A-A2-COPULA | A first covariance mode that clipped correlated normals at the bounds failed synthetic coverage for the CDI (0.875) because mass piles on 0/100 for the many near-zero proportions. Replaced by a Gaussian copula over truncated-normal marginals. | Resolved; noted for the methods section. |
+| OQ-A-A2-MEDIANS | Medians (no block-group replicates) use published MOE/1.645 independently of each other and of the other inputs. Their errors are probably also correlated with the other inputs (and with each other); M2 (bin-interpolated replicate medians) would address it. Medians dominate ADI uncertainty. | Open; M2 not yet built (plan: sensitivity). |
+| OQ-A-A2-CVIMPUTE | Estimate present but MOE missing (e.g. 12,027 top-coded home-value BGs): CV borrowed from the 200 block groups with the nearest estimate (rolling median CV). | Implemented; documented in report section 2. |
+| OQ-A-A2-IMPUTEDSE | Block-group medians imputed from tract/county carry that geography's SE (a lower bound for the BG's own uncertainty): 6-25% of BGs per median (rent 25% from tract). | Open; sensitivity via the M3 median-SE scalar. |
+| OQ-A-A2-FIXED | Shrinkage weights, tract/county reference values, suppression flags, the scored set, CDI PCA weights and standardization are fixed across draws (plan). Reference-value noise hook exists (`ref_noise`), not yet exercised. | As planned; reference-noise sensitivity to run in A3. |
+| OQ-A-A2-STORE | Draw store is `uint8` (1-100), not `uint16` as in the plan: lossless, half the size (590 MB per 2,500 draws per index). | Resolved. |
+| OQ-A-A2-THREADS | Fork-based worker pools deadlocked on macOS after the parent used the system BLAS/LAPACK; the engine now uses threads (results identical for any number of workers, tested). | Resolved. |
+| OQ-A-A2-ND | The Census host returns a "Request Rejected" page for one file (ACS 2024 block-group replicates, B23025, North Dakota; retried several times, other states fine). Unemployment SEs for North Dakota block groups (~0.3% of BGs) use the Census approximation instead of replicates. The download code validates zip files and skips with a warning. | Open (no contact with Census made); could retry later. |
+| OQ-A-A2-SEED | Seed 20261228 is reserved for A3 headline runs; all A2 checks use other seeds (7, 11, 99, 101, 202, 303). | Recorded. |
+| OQ-A-A2-CONV | MC SE of p_above at N = 2,500 is at most 0.0100 (p = 0.5): exactly the plan's threshold; the plan would then require more draws if the max is exceeded. Split-half check at 500 draws: mean |diff| 0.004. | Owner to confirm N = 2,500 is enough or choose N = 3,000-4,000 (cost scales linearly). |

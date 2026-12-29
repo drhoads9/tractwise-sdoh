@@ -104,6 +104,9 @@ def compute_inputs(df: pd.DataFrame, *, medfi_col: str | None = None) -> pd.Data
     for inp in load_inputs():
         if inp.kind == "median":
             col = medfi_col if (inp.id == "MEDFI" and medfi_col) else next(iter(inp.num)) + "E"
+            if col not in df.columns:
+                out[inp.id] = np.nan
+                continue
             x = df[col].astype(float)
             out[inp.id] = x.where(x > 0)  # sentinel/zero medians are not valid
             continue

@@ -72,7 +72,9 @@ def component_values(df: pd.DataFrame) -> pd.DataFrame:
     """Component values at any geography (SAS calcvars). Proportions are fractions; income disparity is 100*ratio."""
     out = pd.DataFrame(index=df.index)
     for c in components():
-        if c.kind == "median":
+        if any(k + "E" not in df.columns for k in [*c.num, *c.den]):
+            out[c.id] = np.nan  # cells not loaded (partial frames are used for replicate-based SEs)
+        elif c.kind == "median":
             out[c.id] = df[next(iter(c.num)) + "E"]
         elif c.kind == "prop":
             n, d = _sum(df, c.num, "E"), _sum(df, c.den, "E")
