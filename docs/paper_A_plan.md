@@ -88,3 +88,15 @@ Sections 1-10 above are the plan as frozen at tag `paper-a-plan-v1` and are left
 6. **Known residual issues carried into A3 (not changed by this amendment):** medians have no replicates and are drawn independently (OQ-A-A2-MEDIANS; M2 is the planned sensitivity); imputed block-group medians carry the tract/county SE (OQ-A-A2-IMPUTEDSE); North Dakota B23025 block-group replicates are unavailable from the Census host, so ND unemployment SEs use the approximation (OQ-A-A2-ND).
 
 Section 10 ("Deviations from this plan"): items 1-3 above are the deviations from the v1 text of section 4 (draw mode, N, store dtype).
+
+## 12. Amendment 2 (2026-12-29, A3 execution notes; no change to the estimand or cutoffs)
+
+Executed per sections 3, 5, 7 and Amendment 1. Items beyond or different from the v1 text, all recorded in `reports/A3_results.md` and `docs/open_questions.md` (OQ-A-A3-*):
+
+1. **Runs.** Headline: covariance mode, N = 5,000, seed 20261228, ADI and CDI. Labelled sensitivity: independent draws (plan v1), N = 5,000 (same seed). **Beyond the original A3 list, as aids for H3 and H5 (both are named in section 5):** shrinkage-off covariance runs for both indices (H3; section 4 already called for shrinkage-off versions) and a covariance-mode run of the ADI with standardized (z-scored) inputs (RQ8/H5). No other A4 sensitivity (M2, M3, reference noise, PR in/out, 2020 vintage) was run.
+2. **Variance decomposition** uses the first 300 draws of the headline seed (common random numbers), not 5,000, for the leave-one-input-noise-out runs.
+3. **Population 65+** is built from B01001 block-group estimates (cells 020-025, 044-049, label-asserted via `config/adi_inputs.yaml: pop65`), read from the Census block-group variance-replicate files (same ACS 2020-2024 release) rather than the API.
+4. **Hypothesis verdict rules** (H1 ratio of ambiguity in the 3 lowest vs 3 highest ownership deciles; H2 width within +-5 points of the cutoff vs percentiles 30-70; H3 on vs off; H4 medians' normalized share and a 0.40 single-input threshold; H5 Spearman and Jaccard rises of 0.10) were fixed in code before the results were read; they are operational definitions and open to owner revision (OQ-A-A3-RULES).
+5. **Operational:** long runs use a detached process under `caffeinate -i` (a first no-shrink attempt on 2026-12-29 was about 20x slower while the machine was busy or asleep and was killed; the code path is not slower: 0.36 s per single-thread draw for both specifications).
+
+Section 10 ("Deviations from this plan") lists nothing further: items 1-3 are scope/implementation notes, not changes to the question or the primary analyses.

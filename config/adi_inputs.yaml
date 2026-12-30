@@ -42,3 +42,19 @@ median_bins:
   MEDHV:   {table: B25075, total: B25075_001, bins: [B25075_002, B25075_027]}
   MEDRNT:  {table: B25063, total: B25063_002, bins: [B25063_003, B25063_026]}   # cash-rent units only (B25064 excludes no cash rent)
   MEDMORT: {table: B25087, total: B25087_002, bins: [B25087_003, B25087_019]}
+
+# Population 65 and over (A3 population-weighted versions): B01001 male 020-025 and female 044-049; every cell is label-asserted in `tractwise.adi.a3`.
+# Estimates come from the block-group variance-replicate files (same ACS release as the API; estimates only are used).
+pop65:
+  B01001_020: "Male:!!65 and 66 years"
+  B01001_021: "Male:!!67 to 69 years"
+  B01001_022: "Male:!!70 to 74 years"
+  B01001_023: "Male:!!75 to 79 years"
+  B01001_024: "Male:!!80 to 84 years"
+  B01001_025: "Male:!!85 years and over"
+  B01001_044: "Female:!!65 and 66 years"
+  B01001_045: "Female:!!67 to 69 years"
+  B01001_046: "Female:!!70 to 74 years"
+  B01001_047: "Female:!!75 to 79 years"
+  B01001_048: "Female:!!80 to 84 years"
+  B01001_049: "Female:!!85 years and over"

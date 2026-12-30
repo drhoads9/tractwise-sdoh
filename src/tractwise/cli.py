@@ -322,6 +322,24 @@ def cmd_adi_a2(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_adi_a3_run(args: argparse.Namespace) -> int:
+    from tractwise.adi import a3
+
+    a3.run_all(year=args.acs_year, only=args.only, n=args.n_draws, skip_loo=args.skip_loo)
+    return 0
+
+
+def cmd_adi_a3_report(args: argparse.Namespace) -> int:
+    from tractwise import paths
+    from tractwise.adi import a3
+
+    text = a3.build_report(year=args.acs_year)
+    out = paths.ROOT / "reports" / "A3_results.md"
+    out.write_text(text, encoding="utf-8")
+    print(f"wrote {out} ({len(text.splitlines())} lines)")
+    return 0
+
+
 def cmd_adi_rep(args: argparse.Namespace) -> int:
     from tractwise.adi import rep
 
@@ -393,6 +411,17 @@ def build_parser() -> argparse.ArgumentParser:
     sp = asub.add_parser("a2-report", help="Generate reports/A2_uncertainty.md (engine validation; development seeds only)")
     sp.add_argument("--acs-year", type=int, default=2024)
     sp.set_defaults(func=cmd_adi_a2)
+
+    sp = asub.add_parser("a3-run", help="A3 headline national Monte Carlo runs (seed 20261228, N=5000) and cached summaries")
+    sp.add_argument("--acs-year", type=int, default=2024)
+    sp.add_argument("--only", nargs="*", default=None, help="subset of runs (e.g. adi_cov cdi_cov)")
+    sp.add_argument("--n-draws", type=int, default=5000)
+    sp.add_argument("--skip-loo", action="store_true")
+    sp.set_defaults(func=cmd_adi_a3_run)
+
+    sp = asub.add_parser("a3-report", help="Generate reports/A3_results.md from the cached A3 stage")
+    sp.add_argument("--acs-year", type=int, default=2024)
+    sp.set_defaults(func=cmd_adi_a3_report)
 
     sp = asub.add_parser("replicates", help="Download national block-group variance replicates and cache replicate SEs/covariances")
     sp.add_argument("--acs-year", type=int, default=2024)
