@@ -371,7 +371,7 @@ The numeric rules were written into `hypotheses()` before the results were read.
 
 * **H1 - descriptive.** Rule: same 3-lowest vs 3-highest decile comparison, shown for the CDI first, with the share of block groups near the cutoff and the ambiguity rate among them; no new verdict rule was set after seeing the results. For the record, original rule on the ADI only: supported (rate D1-D3 6.46% vs D8-D10 3.34%, ratio 1.93; mean CV of median home value D1 0.11 vs D10 0.07). Rule: ambiguity rate at ADI >= 85 in the 3 lowest-ownership deciles / in the 3 highest; supported if >= 1.5, not supported if <= 1.1, else mixed.
 
-* **H2 - descriptive.** Rule: descriptive cutoff-sensitivity table and figure (section 8.2); no pass/fail rule. The original rank-width comparison is kept for the record: width in percentile points narrows wherever scores are spread further apart, as in the tails, so it cannot by itself show whether measurement noise differs. For the record, original rule: supported (CDI c=80: width 16.22 vs 17.83 (ratio 0.91); ADI c=85: width 12.21 vs 14.21 (ratio 0.86); ADI c=90: width 10.00 vs 14.21 (ratio 0.70)). Rule: mean 95% interval width of block groups whose point percentile is within +-5 of the cutoff / that of percentiles 30-70; supported if all ratios <= 1.1, not supported if any >= 1.3, else mixed.
+* **H2 - descriptive.** Rule: descriptive cutoff-sensitivity table and figure (section 8.2); no pass/fail rule. The original rank-width comparison is kept for the record: width in percentile points mixes measurement noise with the spacing of scores, so it cannot by itself show whether measurement noise differs (section 8.4 separates the two). For the record, original rule: supported (CDI c=80: width 16.22 vs 17.83 (ratio 0.91); ADI c=85: width 12.21 vs 14.21 (ratio 0.86); ADI c=90: width 10.00 vs 14.21 (ratio 0.70)). Rule: mean 95% interval width of block groups whose point percentile is within +-5 of the cutoff / that of percentiles 30-70; supported if all ratios <= 1.1, not supported if any >= 1.3, else mixed.
 
 * **H3 - supported.** Rule: ambiguous counts (0.2-0.8), covariance mode, shrinkage on vs off, at each primary cutoff; supported if on < off everywhere and on > 0, mixed if reduced at some cutoffs only, else not supported.
 
@@ -443,7 +443,7 @@ Across cutoffs 10-95 the ambiguous count peaks at 20,439 (CDI > 60) and 16,341 (
 
 ### 8.3 Interval width and ambiguity by point-estimate percentile
 
-Rank width = the 97.5th minus the 2.5th percentile of a block group's national percentile across draws, in percentile points. It narrows toward both ends of the scale, where scores are spread further apart and the scale is bounded, so these widths mix measurement noise with the spacing of scores.
+Rank width = the 97.5th minus the 2.5th percentile of a block group's national percentile across draws, in percentile points. These widths mix measurement noise with the spacing of scores (separated in section 8.4).
 
 **ADI** (c = 85; fidelity statement applies)
 
@@ -495,6 +495,52 @@ Rank width = the 97.5th minus the 2.5th percentile of a block group's national p
 | 91-95 | 11,810 | 9.17 | 2.39 | 0.00 |
 | 96-100 | 11,810 | 4.16 | 1.13 | 0.00 |
 
+### 8.4 H2 supplement: score noise and score spacing (exploratory, post hoc)
+
+**Exploratory.** Score noise is the SD of each block group's score across the first 500 draws of the headline run (covariance mode, seed 20261228); ranking the first 5 of these draws reproduces the stored headline percentiles exactly. Noise and spacing are in units of the between-block-group SD of the point-estimate score. Spacing = the score distance covered by one percentile point in the window (window edges held inside percentiles 1-99). Noise / spacing uses the median noise and approximates the rank SD in percentile points; the observed rank SD comes from the 5,000-draw headline run. No pass/fail verdict is attached. **ADI rows carry the fidelity statement above.**
+
+**Ratios: block groups within 5 points of the cutoff / block groups at percentiles 30-70** (same windows as the original H2 rule)
+
+| index | cutoff | score noise (median) | score noise (mean) | spacing | noise / spacing | observed rank SD (median) | original rank-width ratio |
+|---|---|---|---|---|---|---|---|
+| CDI (CMS code) | 80 | 1.30 | 1.29 | 1.42 | 0.92 | 0.92 | 0.91 |
+| ADI (reconstruction; rho 0.9897 vs published) | 85 | 0.72 | 0.70 | 0.80 | 0.90 | 0.88 | 0.86 |
+| ADI (reconstruction; rho 0.9897 vs published) | 90 | 0.67 | 0.65 | 0.92 | 0.73 | 0.71 | 0.70 |
+
+![Score noise, score spacing and rank SD across percentiles](A3_figures/score_noise.png)
+
+**Reading.** Noise divided by spacing tracks the observed rank SD closely, so the two factors account for the shape of the rank-width curve. For the **CDI**, score noise near 80 is 1.30 times that at percentiles 30-70, but scores there are 1.42 times further apart, so the rank width is narrower (ratio 0.91). The original H2 result therefore holds for rank instability and does not carry over to measurement noise in score units: CDI scores are noisier in more deprived block groups. For the **ADI**, score noise near 85 and 90 is 0.72 and 0.67 times the reference. The unstandardized ADI score is driven by dollar medians (mainly home value and income), and their absolute errors scale with the dollar level, so noise in score units falls as deprivation rises and dollar values fall. In relative terms the pattern reverses: the median coefficient of variation of home value (after shrinkage) is 8.6% near 85 against 5.7% at percentiles 30-70. Lower ADI score noise at high percentiles reflects the dollar scale and does not indicate better measurement. ADI scores near 85 are in fact 0.80 times as far apart as the 30-70 average, so the narrower rank width there comes from the smaller score noise. For both indices the cutoff-sensitivity results in section 8.2 are unaffected, because classification depends on rank.
+
+**CDI**
+
+| percentile | score noise (median) | score noise (mean) | spacing per pct point | noise / spacing | observed rank SD (median) | observed rank SD (mean) |
+|---|---|---|---|---|---|---|
+| 1-10 | 0.105 | 0.108 | 0.105 | 1.00 | 1.05 | 1.16 |
+| 11-20 | 0.093 | 0.098 | 0.043 | 2.15 | 2.20 | 2.35 |
+| 21-30 | 0.096 | 0.102 | 0.032 | 3.02 | 3.04 | 3.22 |
+| 31-40 | 0.103 | 0.108 | 0.027 | 3.74 | 3.78 | 3.97 |
+| 41-50 | 0.110 | 0.115 | 0.025 | 4.41 | 4.38 | 4.58 |
+| 51-60 | 0.118 | 0.123 | 0.024 | 4.84 | 4.74 | 4.93 |
+| 61-70 | 0.128 | 0.134 | 0.026 | 4.88 | 4.77 | 4.95 |
+| 71-80 | 0.142 | 0.147 | 0.032 | 4.44 | 4.36 | 4.53 |
+| 81-90 | 0.159 | 0.166 | 0.047 | 3.39 | 3.42 | 3.59 |
+| 91-100 | 0.179 | 0.187 | 0.127 | 1.41 | 1.66 | 1.76 |
+
+**ADI** (fidelity statement applies)
+
+| percentile | score noise (median) | score noise (mean) | spacing per pct point | noise / spacing | observed rank SD (median) | observed rank SD (mean) |
+|---|---|---|---|---|---|---|
+| 1-10 | 0.174 | 0.255 | 0.344 | 0.51 | 0.73 | 1.10 |
+| 11-20 | 0.103 | 0.125 | 0.065 | 1.58 | 1.67 | 2.07 |
+| 21-30 | 0.086 | 0.102 | 0.039 | 2.19 | 2.27 | 2.76 |
+| 31-40 | 0.069 | 0.082 | 0.025 | 2.74 | 2.77 | 3.26 |
+| 41-50 | 0.063 | 0.073 | 0.020 | 3.07 | 3.10 | 3.58 |
+| 51-60 | 0.058 | 0.067 | 0.017 | 3.38 | 3.41 | 3.91 |
+| 61-70 | 0.052 | 0.059 | 0.015 | 3.57 | 3.54 | 3.98 |
+| 71-80 | 0.047 | 0.054 | 0.014 | 3.47 | 3.39 | 3.83 |
+| 81-90 | 0.043 | 0.049 | 0.016 | 2.72 | 2.75 | 3.13 |
+| 91-100 | 0.034 | 0.039 | 0.025 | 1.35 | 1.41 | 1.66 |
+
 ## 9. Caveats that apply to every result
 
 * **ADI is a reconstruction** (Spearman 0.9897 with the published 2024 ranks; top sets overlap with Jaccard 0.85 / 0.82). Results describe the stability of our reconstruction of the ADI, not of the Atlas file.
@@ -507,7 +553,7 @@ Rank width = the 97.5th minus the 2.5th percentile of a block group's national p
 
 ## 10. Open questions for the owner (A3 checkpoint; waiting for review)
 
-1. H1 and H2 were revised after review (section 8). Do the H3-H5 rules or wording need changes, and should a score-scale noise measure be added for H2?
+1. H1 and H2 were revised after review (section 8). Do the H3-H5 rules or wording need changes? Should the exploratory score-noise analysis for H2 (section 8.4) go into the paper's supplement?
 2. M2 has been run (`reports/A4_M2.md`). The 2019-2023 CDI vintage is next after the hypothesis review; which other A4 sensitivities should follow?
 3. RQ6: are county/state shares of population in ADI >= 85 block groups worth presenting beyond a threshold illustration?
 4. Which ambiguity band (0.2-0.8 or 0.1-0.9) should be the headline in the abstract? Both are reported; the p-bins table lets readers choose.

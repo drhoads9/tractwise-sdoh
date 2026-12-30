@@ -119,3 +119,45 @@ def test_ownership_gradient_conditions_on_nearness():
 def test_cutoff_figure_written(tmp_path):
     cur = pd.DataFrame({"cutoff": list(a3.CURVE_CUTS), "flagged": 100, "ambiguous": 10, "exp_misclass": 5.0, "flagged_unstable": 0.1, "flagged_exp_drop": 0.05})
     assert a3.cutoff_figure({"cdi": cur, "adi": cur}, tmp_path / "f" / "c.png").stat().st_size > 0
+
+
+def test_draw_score_matches_draw_pct_and_running_sd():
+    sp = toy_spec(m=200)
+    sp.log_cols, sp.offset = [1], 3.0
+    sp.cov_cols = [0, 2]
+    sp.cov_A = np.broadcast_to(np.array([[2.0, 0.0], [1.0, 1.5]], np.float32), (200, 2, 2)).copy()
+    sp.se_ind = sp.se.copy()
+    sp.se_ind[:, [0, 2]] = 0.0
+    kids = np.random.SeedSequence(5).spawn(30)
+    scores = np.array([mc.draw_score(sp, np.random.default_rng(k), cov=True) for k in kids])
+    assert (mc.percentile(scores[3], sp.rank) == mc.draw_pct(sp, np.random.default_rng(kids[3]), cov=True)).all()
+    assert (mc.percentile(mc.point_score(sp), sp.rank) == mc.point_pct(sp)).all()
+    seen = []
+    a = mc.score_sd(sp, 30, 5, cov=True, n_jobs=1, chunk=7, check=lambda d, s: seen.append(d))
+    b = mc.score_sd(sp, 30, 5, cov=True, n_jobs=3, chunk=7)
+    assert sorted(seen) == list(range(30)) and (a == b).all()
+    assert np.allclose(a, scores.std(0, ddof=1))
+
+
+def _noise_toy():
+    idx = pd.Index(range(1000))
+    score = np.arange(1000) * 10.0  # evenly spaced: 100 raw units per percentile point
+    sn = pd.DataFrame({"score": score, "score_sd": 200.0}, index=idx)
+    summ = pd.DataFrame({"pct_pt": np.repeat(np.arange(1, 101), 10), "sd": 2.0, "q025": 10.0, "q975": 18.0}, index=idx)
+    return sn, summ
+
+
+def test_noise_units_spacing_and_ratios():
+    sn, summ = _noise_toy()
+    unit = sn["score"].std(ddof=0)
+    b = a3.noise_by_bin(sn, summ, step=10)
+    assert len(b) == 10 and np.allclose(b["noise_median"], 200 / unit)
+    assert np.allclose(b["spacing"], 100 / unit, rtol=0.01) and np.allclose(b["noise_over_spacing"], 2.0, rtol=0.01)
+    sn.loc[summ["pct_pt"] >= 75, "score_sd"] = 400.0
+    r = a3.noise_ratios(sn, summ, 80)["ratio"]
+    assert np.isclose(r["noise_median"], 2.0) and np.isclose(r["noise_mean"], 2.0) and np.isclose(r["width_mean"], 1.0)
+
+
+def test_noise_figure_written(tmp_path):
+    b = a3.noise_by_bin(*_noise_toy())
+    assert a3.noise_figure({"cdi": b, "adi": b}, tmp_path / "n.png").stat().st_size > 0

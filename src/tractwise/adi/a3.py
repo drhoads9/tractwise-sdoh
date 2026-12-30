@@ -616,6 +616,108 @@ def _lo_hi(t: pd.DataFrame, col: str) -> tuple[float, float, float]:
     return lo, hi, (lo / hi if hi > 0 else np.inf)
 
 
+# ------------------------------------------------------------------------------------------ score-scale noise (exploratory, added after the A3 review, Amendment 5)
+N_SCORE = 500
+N_SCORE_CHECK = 5
+
+
+def run_score_noise(name: str, year: int = YEAR, n: int = N_SCORE, n_jobs: int = 3, log=print) -> Path:
+    """Per-block-group point score and SD of the drawn score over the first n draws of the headline seed. The first draws are ranked and must equal the stored headline draws."""
+    out = ROOT / f"score_noise_{name}_acs{year}.parquet"
+    if out.is_file():
+        return out
+    spec, ref = build_spec(name, year)
+    gate_zero_noise(spec, ref)
+    mm, index, meta = mc.open_store(store_path(name, year))
+    if meta["fingerprint"] != spec.fingerprint() or not (np.asarray(index) == spec.index.astype("U12")).all():
+        raise RuntimeError(f"GATE FAILED: {name} spec does not match the stored headline run")
+
+    def check(d, sc):
+        if d < N_SCORE_CHECK and not (mc.percentile(sc, spec.rank) == np.asarray(mm[d])).all():
+            raise RuntimeError(f"GATE FAILED: {name} draw {d} of the score path differs from the stored headline draw")
+
+    t0 = time.time()
+    sd = mc.score_sd(spec, n, SEED, cov=(RUNS[name].mode == "cov"), n_jobs=n_jobs, check=check)
+    pd.DataFrame({"score": mc.point_score(spec), "score_sd": sd, "n_draws": n}, index=pd.Index(spec.index, name="GEOID")).to_parquet(out)
+    log(f"[{name}] score noise over {n} draws in {(time.time() - t0) / 60:.1f} min; first {N_SCORE_CHECK} draws identical to the headline store")
+    return out
+
+
+def score_spacing(score, lo: float, hi: float) -> float:
+    """Score distance per percentile point between percentiles lo and hi (0-100) of `score`. Edges are held inside 1-99 so that extreme scores do not set the spacing."""
+    lo, hi = max(lo, 1.0), min(hi, 99.0)
+    a, b = np.quantile(np.asarray(score, float), [lo / 100, hi / 100])
+    return float((b - a) / (hi - lo))
+
+
+def _noise_row(d: pd.DataFrame, score, lo: int, hi: int) -> dict:
+    """Statistics for block groups whose integer point percentile is in lo..hi (which covers the score range from percentile lo-1 to hi)."""
+    w = d[(d["pct_pt"] >= lo) & (d["pct_pt"] <= hi)]
+    gap = score_spacing(score, lo - 1, hi)
+    return {"noise_median": float(w["noise"].median()), "noise_mean": float(w["noise"].mean()), "spacing": gap, "noise_over_spacing": float(w["noise"].median()) / gap,
+            "rank_sd_median": float(w["sd"].median()), "rank_sd_mean": float(w["sd"].mean()), "width_mean": float(w["width"].mean())}
+
+
+def _noise_frame(sn: pd.DataFrame, summ: pd.DataFrame) -> pd.DataFrame:
+    """Score and noise in units of the between-block-group SD of the point score, joined to the headline rank summaries."""
+    unit = float(sn["score"].std(ddof=0))
+    return pd.DataFrame({"score": sn["score"] / unit, "noise": sn["score_sd"] / unit, "pct_pt": summ["pct_pt"].reindex(sn.index).astype(int),
+                         "sd": summ["sd"].reindex(sn.index), "width": (summ["q975"] - summ["q025"]).reindex(sn.index)})
+
+
+def noise_by_bin(sn: pd.DataFrame, summ: pd.DataFrame, step: int = 5) -> pd.DataFrame:
+    d = _noise_frame(sn, summ)
+    return pd.DataFrame([{"lo": a + 1, "hi": a + step, **_noise_row(d, d["score"], a + 1, a + step)} for a in range(0, 100, step)])
+
+
+def noise_ratios(sn: pd.DataFrame, summ: pd.DataFrame, c: int, window: int = 5) -> dict:
+    """Near the cutoff (+-window) divided by percentiles 30-70, the same windows as the original H2 rule."""
+    d = _noise_frame(sn, summ)
+    near, ref = _noise_row(d, d["score"], c - window, c + window), _noise_row(d, d["score"], 30, 70)
+    return {"near": near, "ref": ref, "ratio": {k: near[k] / ref[k] for k in near}}
+
+
+def noise_figure(bins: dict[str, pd.DataFrame], out: Path) -> Path:
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    titles = {"cdi": "CDI (CMS code)", "adi": "ADI (reconstruction, Spearman 0.9897)"}
+    fig, axes = plt.subplots(2, 2, figsize=(12, 7.6), sharex=True)
+    for col, kind in enumerate(("cdi", "adi")):
+        b = bins[kind]
+        b = b[(b["lo"] > 5) & (b["hi"] <= 95)]  # the outermost bins' spacing dwarfs the rest
+        x = (b["lo"] - 1 + b["hi"]) / 2
+        top, bot = axes[0, col], axes[1, col]
+        top.plot(x, b["noise_median"], color="#1f5fa8", lw=2, marker="o", ms=3.5, label="Score noise (median SD across draws)")
+        top.plot(x, b["noise_mean"], color="#1f5fa8", lw=1.2, ls=":", label="Score noise (mean)")
+        top.plot(x, b["spacing"], color="#c0562a", lw=2, ls="--", marker="s", ms=3.5, label="Score spacing per percentile point")
+        top.set_title(titles[kind], fontsize=12)
+        top.set_ylabel("Units of between-block-group SD")
+        bot.plot(x, b["noise_over_spacing"], color="#5b3a8c", lw=2, marker="o", ms=3.5, label="Noise / spacing")
+        bot.plot(x, b["rank_sd_median"], color="0.35", lw=1.6, ls="--", label="Observed rank SD (median, headline run)")
+        bot.set_ylabel("Percentile points")
+        bot.set_xlabel("Point-estimate national percentile")
+        for ax in (top, bot):
+            for c in PRIMARY[kind]:
+                ax.axvline(c, color="0.6", lw=1, ls="-.")
+            ax.set_ylim(bottom=0)
+            ax.set_xlim(5, 95)
+            ax.spines[["top", "right"]].set_visible(False)
+            ax.grid(axis="y", color="0.9", lw=0.8)
+    axes[0, 0].set_ylim(0, axes[0, 0].get_ylim()[1] * 1.25)
+    axes[1, 0].set_ylim(0, axes[1, 0].get_ylim()[1] * 1.2)
+    axes[0, 0].legend(frameon=False, fontsize=9, loc="upper left", ncol=1)
+    axes[1, 0].legend(frameon=False, fontsize=9, loc="upper left")
+    fig.text(0.5, 0.01, f"Exploratory: score noise from the first {N_SCORE} headline draws, 5-point bins over percentiles 6-95. Dash-dot lines mark the primary cutoffs. Vertical scales differ by index.", ha="center", fontsize=9, color="0.35")
+    fig.tight_layout(rect=(0, 0.03, 1, 1))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out, dpi=150)
+    plt.close(fig)
+    return out
+
+
 # ------------------------------------------------------------------------------------------ hypotheses
 # The numeric rules were fixed in code before the results were read. H1 (CDI first) and H2 (descriptive) were revised after the owner's review
 # (plan Amendment 4); the outcome under the original rule is kept in `original`.
@@ -674,7 +776,7 @@ def hypotheses(summ: dict[str, pd.DataFrame], cov: pd.DataFrame, loo: dict[str, 
             nums.append(f"**{kind.upper()} {sym} {c0} to {sym} {c1}:** ambiguous {int(d.loc[c0, 'ambiguous']):,} to {int(d.loc[c1, 'ambiguous']):,}; flagged block groups with p_above <= 0.8 "
                         f"{100 * d.loc[c0, 'flagged_unstable']:.1f}% to {100 * d.loc[c1, 'flagged_unstable']:.1f}%; expected share of the flagged set below the cutoff {100 * d.loc[c0, 'flagged_exp_drop']:.1f}% to {100 * d.loc[c1, 'flagged_exp_drop']:.1f}%")
     H.append({"id": "H2", "claim": "Classification ambiguity is present at every cutoff examined and is not confined to one particular percentile (revised after review; original H2: the 85th/90th percentiles are not more unstable than other percentiles in rank-width terms)",
-              "rule": "descriptive cutoff-sensitivity table and figure (section 8.2); no pass/fail rule. The original rank-width comparison is kept for the record: width in percentile points narrows wherever scores are spread further apart, as in the tails, so it cannot by itself show whether measurement noise differs",
+              "rule": "descriptive cutoff-sensitivity table and figure (section 8.2); no pass/fail rule. The original rank-width comparison is kept for the record: width in percentile points mixes measurement noise with the spacing of scores, so it cannot by itself show whether measurement noise differs (section 8.4 separates the two)",
               "verdict": "descriptive", "numbers": ". ".join(nums) + (". " if nums else "") + "See section 8.2", "original": orig2})
     # H3: shrinkage reduces but does not remove ambiguity
     parts, flags = [], []
@@ -766,6 +868,41 @@ def _bin_table(summ) -> str:
             b = p_bins(summ[nm][f"p_above{c}"].to_numpy())
             rows.append({"run": nm, "cutoff": c, **b.to_dict()})
     return _tab(pd.DataFrame(rows), 0)
+
+
+def _noise_section(summ: dict[str, pd.DataFrame], year: int = YEAR) -> str:
+    sn = {k: pd.read_parquet(run_score_noise(f"{k}_cov", year)) for k in ("cdi", "adi")}
+    n = int(sn["cdi"]["n_draws"].iloc[0])
+    noise_figure({k: noise_by_bin(sn[k], summ[f"{k}_cov"]) for k in sn}, paths.ROOT / "reports" / FIG_DIR / "score_noise.png")
+    L = ["### 8.4 H2 supplement: score noise and score spacing (exploratory, post hoc)\n"]
+    L.append(f"**Exploratory.** Score noise is the SD of each block group's score across the first {n} draws of the headline run (covariance mode, seed {SEED}); ranking the first {N_SCORE_CHECK} of these draws reproduces the stored headline percentiles exactly. "
+             "Noise and spacing are in units of the between-block-group SD of the point-estimate score. Spacing = the score distance covered by one percentile point in the window (window edges held inside percentiles 1-99). "
+             "Noise / spacing uses the median noise and approximates the rank SD in percentile points; the observed rank SD comes from the 5,000-draw headline run. No pass/fail verdict is attached. **ADI rows carry the fidelity statement above.**\n")
+    rows, rr = [], {}
+    for k in ("cdi", "adi"):
+        for c in PRIMARY[k]:
+            r = rr[(k, c)] = noise_ratios(sn[k], summ[f"{k}_cov"], c)["ratio"]
+            rows.append({"index": _idx_label(k), "cutoff": c, "score noise (median)": r["noise_median"], "score noise (mean)": r["noise_mean"], "spacing": r["spacing"],
+                         "noise / spacing": r["noise_over_spacing"], "observed rank SD (median)": r["rank_sd_median"], "original rank-width ratio": r["width_mean"]})
+    L.append("**Ratios: block groups within 5 points of the cutoff / block groups at percentiles 30-70** (same windows as the original H2 rule)\n\n" + _tab(pd.DataFrame(rows), 2) + "\n")
+    L.append(f"![Score noise, score spacing and rank SD across percentiles]({FIG_DIR}/score_noise.png)\n")
+    c80, a85, a90 = rr[("cdi", 80)], rr[("adi", 85)], rr[("adi", 90)]
+    A = summ["adi_cov"]
+    cv_ref, cv_near = (100 * A.loc[(A["pct_pt"] >= lo) & (A["pct_pt"] <= hi), "cv_MEDHV"].median() for lo, hi in ((30, 70), (80, 90)))
+    L.append(f"**Reading.** Noise divided by spacing tracks the observed rank SD closely, so the two factors account for the shape of the rank-width curve. "
+             f"For the **CDI**, score noise near 80 is {c80['noise_median']:.2f} times that at percentiles 30-70, but scores there are {c80['spacing']:.2f} times further apart, so the rank width is narrower (ratio {c80['width_mean']:.2f}). "
+             "The original H2 result therefore holds for rank instability and does not carry over to measurement noise in score units: CDI scores are noisier in more deprived block groups. "
+             f"For the **ADI**, score noise near 85 and 90 is {a85['noise_median']:.2f} and {a90['noise_median']:.2f} times the reference. The unstandardized ADI score is driven by dollar medians (mainly home value and income), and their absolute errors scale with the dollar level, "
+             f"so noise in score units falls as deprivation rises and dollar values fall. In relative terms the pattern reverses: the median coefficient of variation of home value (after shrinkage) is {cv_near:.1f}% near 85 against {cv_ref:.1f}% at percentiles 30-70. "
+             "Lower ADI score noise at high percentiles reflects the dollar scale and does not indicate better measurement. "
+             f"ADI scores near 85 are in fact {a85['spacing']:.2f} times as far apart as the 30-70 average, so the narrower rank width there comes from the smaller score noise. "
+             "For both indices the cutoff-sensitivity results in section 8.2 are unaffected, because classification depends on rank.\n")
+    for k, lab in (("cdi", "**CDI**"), ("adi", "**ADI** (fidelity statement applies)")):
+        b = noise_by_bin(sn[k], summ[f"{k}_cov"], step=10)
+        t = pd.DataFrame({"percentile": [f"{a}-{z}" for a, z in zip(b["lo"], b["hi"])], "score noise (median)": b["noise_median"], "score noise (mean)": b["noise_mean"], "spacing per pct point": b["spacing"],
+                          "noise / spacing": b["noise_over_spacing"], "observed rank SD (median)": b["rank_sd_median"], "observed rank SD (mean)": b["rank_sd_mean"]})
+        L.append(lab + "\n\n" + _tab(t, {"score noise (median)": 3, "score noise (mean)": 3, "spacing per pct point": 3}) + "\n")
+    return "\n".join(L)
 
 
 def build_report(year: int = YEAR) -> str:  # noqa: C901
@@ -918,9 +1055,10 @@ def build_report(year: int = YEAR) -> str:  # noqa: C901
              "The rise in the flagged-set shares at higher cutoffs is largely arithmetic: an unstable band of block groups surrounds any cutoff, and as the cutoff rises the flagged set shrinks in proportion faster than that band. "
              "It describes what a stricter cutoff means for the reliability of the selected group; it does not show that measurement noise is larger there.\n")
     L.append("### 8.3 Interval width and ambiguity by point-estimate percentile\n")
-    L.append("Rank width = the 97.5th minus the 2.5th percentile of a block group's national percentile across draws, in percentile points. It narrows toward both ends of the scale, where scores are spread further apart and the scale is bounded, so these widths mix measurement noise with the spacing of scores.\n")
+    L.append("Rank width = the 97.5th minus the 2.5th percentile of a block group's national percentile across draws, in percentile points. These widths mix measurement noise with the spacing of scores (separated in section 8.4).\n")
     L.append("**ADI** (c = 85; fidelity statement applies)\n\n" + _tab(width_by_percentile(summ["adi_cov"], "adi", 85), {"block groups": 0}, index=True) + "\n")
     L.append("**CDI** (c = 80)\n\n" + _tab(width_by_percentile(summ["cdi_cov"], "cdi", 80), {"block groups": 0}, index=True) + "\n")
+    L.append(_noise_section(summ, year))
     L.append("## 9. Caveats that apply to every result\n")
     L.append("* **ADI is a reconstruction** (Spearman 0.9897 with the published 2024 ranks; top sets overlap with Jaccard 0.85 / 0.82). Results describe the stability of our reconstruction of the ADI, not of the Atlas file.\n"
              "* **Medians** (income, home value, rent, mortgage) have no block-group replicates: they are drawn independently with SE = published MOE / 1.645, CV borrowed from similar block groups where the MOE is missing (e.g. top-coded home values), and the tract/county SE (a lower bound) where the block-group value was imputed. They dominate ADI uncertainty, so ADI ambiguity is conditional on these SEs (the M2 sensitivity is reported separately in `reports/A4_M2.md`).\n"
@@ -930,7 +1068,7 @@ def build_report(year: int = YEAR) -> str:  # noqa: C901
              "* **Ambiguous is not wrong**: expected misclassification counts are shown beside ambiguous counts; the two answer different questions. Population-weighted versions use ACS population (total and 65+) as a stand-in for beneficiaries; no outcome or beneficiary data are used.\n"
              "* Independent draws (plan v1) are a labelled sensitivity; the covariance mode (Gaussian copula over truncated-normal marginals, replicate covariance) is the headline per owner decision after A2.\n")
     L.append("## 10. Open questions for the owner (A3 checkpoint; waiting for review)\n")
-    L.append("1. H1 and H2 were revised after review (section 8). Do the H3-H5 rules or wording need changes, and should a score-scale noise measure be added for H2?\n"
+    L.append("1. H1 and H2 were revised after review (section 8). Do the H3-H5 rules or wording need changes? Should the exploratory score-noise analysis for H2 (section 8.4) go into the paper's supplement?\n"
              "2. M2 has been run (`reports/A4_M2.md`). The 2019-2023 CDI vintage is next after the hypothesis review; which other A4 sensitivities should follow?\n"
              "3. RQ6: are county/state shares of population in ADI >= 85 block groups worth presenting beyond a threshold illustration?\n"
              "4. Which ambiguity band (0.2-0.8 or 0.1-0.9) should be the headline in the abstract? Both are reported; the p-bins table lets readers choose.\n"

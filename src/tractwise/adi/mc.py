@@ -128,8 +128,8 @@ def draw_x(spec: McSpec, rng: np.random.Generator, active: np.ndarray | None = N
     return x
 
 
-def draw_pct(spec: McSpec, rng: np.random.Generator, active: np.ndarray | None = None, ref_noise: bool = False, cov: bool = False) -> np.ndarray:
-    """One draw -> uint8 percentile vector."""
+def draw_score(spec: McSpec, rng: np.random.Generator, active: np.ndarray | None = None, ref_noise: bool = False, cov: bool = False) -> np.ndarray:
+    """One draw -> score vector before ranking."""
     x = draw_x(spec, rng, active, ref_noise=False, cov=cov)
     z = spec.Z
     if ref_noise and spec.zse is not None:
@@ -138,15 +138,50 @@ def draw_pct(spec: McSpec, rng: np.random.Generator, active: np.ndarray | None =
     x = spec.w * x + (1.0 - spec.w) * z
     for c in spec.log_cols:
         x[:, c] = np.log(x[:, c])
-    return percentile(x @ spec.weights + spec.offset, spec.rank)
+    return x @ spec.weights + spec.offset
+
+
+def draw_pct(spec: McSpec, rng: np.random.Generator, active: np.ndarray | None = None, ref_noise: bool = False, cov: bool = False) -> np.ndarray:
+    """One draw -> uint8 percentile vector."""
+    return percentile(draw_score(spec, rng, active, ref_noise, cov), spec.rank)
+
+
+def point_score(spec: McSpec) -> np.ndarray:
+    """The point-estimate score implied by the spec (no noise)."""
+    x = spec.w * spec.mu + (1.0 - spec.w) * spec.Z
+    for c in spec.log_cols:
+        x[:, c] = np.log(x[:, c])
+    return x @ spec.weights + spec.offset
 
 
 def point_pct(spec: McSpec) -> np.ndarray:
     """The point-estimate percentile implied by the spec (no noise); must equal the pipeline's own percentile."""
-    x = spec.w * spec.mu + (1.0 - spec.w) * spec.Z
-    for c in spec.log_cols:
-        x[:, c] = np.log(x[:, c])
-    return percentile(x @ spec.weights + spec.offset, spec.rank)
+    return percentile(point_score(spec), spec.rank)
+
+
+def score_sd(spec: McSpec, n_draws: int, seed: int, *, cov: bool = False, n_jobs: int = 3, chunk: int = 25, check=None) -> np.ndarray:
+    """Per-row SD (ddof=1) of the drawn score over draws 0..n_draws-1 of `seed`, accumulated in memory with running sums (no store).
+    Sums are kept per fixed chunk and combined in order, so the result does not depend on `n_jobs`. `check(d, score)` is called for every draw."""
+    kids = np.random.SeedSequence(seed).spawn(n_draws)
+    shift = point_score(spec)  # centring keeps the running sums numerically stable
+
+    def work(d0):
+        s1, s2 = np.zeros(spec.m), np.zeros(spec.m)
+        for d in range(d0, min(d0 + chunk, n_draws)):
+            sc = draw_score(spec, np.random.default_rng(kids[d]), cov=cov)
+            if check is not None:
+                check(d, sc)
+            v = sc - shift
+            s1 += v
+            s2 += v * v
+        return s1, s2
+
+    t1, t2 = np.zeros(spec.m), np.zeros(spec.m)
+    with ThreadPoolExecutor(n_jobs) as pool:
+        for s1, s2 in pool.map(work, range(0, n_draws, chunk)):
+            t1 += s1
+            t2 += s2
+    return np.sqrt(np.maximum(t2 - t1 * t1 / n_draws, 0.0) / (n_draws - 1))
 
 
 # ----------------------------------------------------------------------------------------------- runner

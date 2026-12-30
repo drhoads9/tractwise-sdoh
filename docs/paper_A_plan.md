@@ -121,3 +121,7 @@ These changes were made **after** the A3 results were seen and are labelled post
 1. **H1:** the CDI (> 80) is the headline and the ADI (>= 85) is the comparison. The result is descriptive, with no new verdict rule. Alongside the original 3-lowest vs 3-highest homeownership decile comparison, the report gives the share of block groups within 5 points of the cutoff and the ambiguity rate among them.
 2. **H2:** reworded as "classification ambiguity is present at every cutoff examined and is not confined to one particular percentile" and reported descriptively through a cutoff-sensitivity table and figure (cutoffs 10-95, from the stored draws). The original rank-width rule is retired because rank width also reflects the spacing of scores. Added measures: share of flagged block groups with p_above <= 0.8, and the expected share of the flagged set below the cutoff (mean of 1 - p_above).
 3. H3-H5 are unchanged pending owner review.
+
+## 15. Amendment 5 (2026-12-30, post hoc exploratory score-noise analysis for H2; owner-approved)
+
+Added after the A3 results and an informal 60-draw check were seen. The per-block-group SD of the score before ranking is computed from the first 500 draws of the headline runs (covariance mode, seed 20261228; the plan minimum for exploration) and reported in units of the between-block-group SD of the point score, together with the score spacing per percentile point. Ratios use the original H2 windows. The analysis is descriptive and has no verdict (`reports/A3_results.md` section 8.4; OQ-A-A3-SCORENOISE).

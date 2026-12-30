@@ -329,6 +329,14 @@ def cmd_adi_a3_run(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_adi_a3_score_noise(args: argparse.Namespace) -> int:
+    from tractwise.adi import a3
+
+    for name in ("cdi_cov", "adi_cov"):
+        a3.run_score_noise(name, year=args.acs_year, n=args.n_draws)
+    return 0
+
+
 def cmd_adi_a3_report(args: argparse.Namespace) -> int:
     from tractwise import paths
     from tractwise.adi import a3
@@ -436,6 +444,11 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--n-draws", type=int, default=5000)
     sp.add_argument("--skip-loo", action="store_true")
     sp.set_defaults(func=cmd_adi_a3_run)
+
+    sp = asub.add_parser("a3-score-noise", help="Exploratory score-scale noise for H2 (first 500 headline draws)")
+    sp.add_argument("--acs-year", type=int, default=2024)
+    sp.add_argument("--n-draws", type=int, default=500)
+    sp.set_defaults(func=cmd_adi_a3_score_noise)
 
     sp = asub.add_parser("a3-report", help="Generate reports/A3_results.md from the cached A3 stage")
     sp.add_argument("--acs-year", type=int, default=2024)
