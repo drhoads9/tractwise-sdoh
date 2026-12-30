@@ -113,3 +113,11 @@ M2 (section 4: bin-interpolated replicate medians) was built and run as a labell
 6. No other A4 sensitivity (M3 scalar, shrinkage variants, reference-value noise, Puerto Rico in/out, 2020 vintage) was run.
 
 Section 10 ("Deviations from this plan"): items 1 and 4 above (income table; covariance-mode M2 and the added M2-joint variant) are the deviations from section 4 as written.
+
+## 14. Amendment 4 (2026-12-30, post hoc revision of H1 and H2 after owner review of the A3 results)
+
+These changes were made **after** the A3 results were seen and are labelled post hoc in `reports/A3_results.md` (section 8). The outcomes under the original rules (H1 supported, H2 supported) stay in the report. No new draws were run. Decisions: OQ-A-A3-H1REV, OQ-A-A3-H2REV.
+
+1. **H1:** the CDI (> 80) is the headline and the ADI (>= 85) is the comparison. The result is descriptive, with no new verdict rule. Alongside the original 3-lowest vs 3-highest homeownership decile comparison, the report gives the share of block groups within 5 points of the cutoff and the ambiguity rate among them.
+2. **H2:** reworded as "classification ambiguity is present at every cutoff examined and is not confined to one particular percentile" and reported descriptively through a cutoff-sensitivity table and figure (cutoffs 10-95, from the stored draws). The original rank-width rule is retired because rank width also reflects the spacing of scores. Added measures: share of flagged block groups with p_above <= 0.8, and the expected share of the flagged set below the cutoff (mean of 1 - p_above).
+3. H3-H5 are unchanged pending owner review.

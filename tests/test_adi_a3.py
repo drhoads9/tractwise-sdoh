@@ -80,3 +80,42 @@ def test_pop65_cells_registry():
     cells = a3.pop65_cells()
     assert len(cells) == 12 and cells["B01001_020"].startswith("Male") and cells["B01001_049"].startswith("Female")
     a3.assert_pop65_labels(2024)
+
+
+def test_cutoff_metrics_flagged_share():
+    p = np.array([0.5, 0.1, 0.8, 0.9, 1.0])
+    pc = np.array([False, True, True, True, True])
+    m = a3.cutoff_metrics(p, pc)
+    assert m["flagged"] == 4 and m["ambiguous"] == 2
+    assert np.isclose(m["flagged_unstable"], 0.5)  # 0.1 and 0.8 of the four flagged; the unflagged 0.5 is excluded
+    assert np.isclose(m["flagged_exp_drop"], (0.9 + 0.2 + 0.1 + 0.0) / 4)
+    assert np.isnan(a3.cutoff_metrics(p, np.zeros(5, bool))["flagged_unstable"])
+
+
+def test_curve_from_draws_matches_summary(tmp_path):
+    sp = toy_spec(m=300)
+    store = mc.run(sp, tmp_path / "s", 40, 3, n_jobs=1, log=None)
+    draws = np.load(store / "pct.npy")
+    pt = mc.point_pct(sp)
+    for kind, strict in (("adi", False), ("cdi", True)):
+        summ = mc.summarize(store, (50, 80), strict=strict)
+        summ["pct_pt"] = pt
+        cur = a3.curve_from_draws(draws, pt, kind, cuts=(50, 80), block=128).set_index("cutoff")
+        for c in (50, 80):
+            ref = a3.cutoff_metrics(summ[f"p_above{c}"], a3.point_class(summ, kind, c))
+            for k, v in ref.items():
+                assert np.isclose(cur.loc[c, k], v)
+
+
+def test_ownership_gradient_conditions_on_nearness():
+    idx = pd.Index([f"g{i}" for i in range(20)])
+    cov = pd.DataFrame({"own_share": np.arange(20) / 20}, index=idx)
+    summ = pd.DataFrame({"pct_pt": [82, 20] * 10, "p_above80": [0.5, 0.0] * 10, "q025": 70, "q975": 90}, index=idx)
+    t = a3.ownership_gradient(summ, cov, "cdi", 80)
+    assert np.allclose(t["rate"], 0.5) and np.allclose(t["near"], 0.5) and np.allclose(t["rate_near"], 1.0)
+    assert a3._lo_hi(t, "rate")[2] == 1.0
+
+
+def test_cutoff_figure_written(tmp_path):
+    cur = pd.DataFrame({"cutoff": list(a3.CURVE_CUTS), "flagged": 100, "ambiguous": 10, "exp_misclass": 5.0, "flagged_unstable": 0.1, "flagged_exp_drop": 0.05})
+    assert a3.cutoff_figure({"cdi": cur, "adi": cur}, tmp_path / "f" / "c.png").stat().st_size > 0

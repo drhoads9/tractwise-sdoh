@@ -516,7 +516,109 @@ def rank_correlations(summ: dict[str, pd.DataFrame]) -> dict:
     return {"adi_cdi": float(spearmanr(A.reindex(ix), C.reindex(ix))[0]), "zadi_cdi": float(spearmanr(Z.reindex(ix), C.reindex(ix))[0]), "adi_zadi": float(spearmanr(A.reindex(ix), Z.reindex(ix))[0]), "n": len(ix)}
 
 
-# ------------------------------------------------------------------------------------------ hypotheses (rules fixed in code before the results were read)
+# ------------------------------------------------------------------------------------------ cutoff sensitivity (added after the A3 review, Amendment 4)
+CURVE_CUTS = tuple(range(10, 96))
+CURVE_TABLE_CUTS = (50, 60, 70, 75, 80, 85, 90, 95)
+FIG_DIR = "A3_figures"
+
+
+def cutoff_metrics(p, pc) -> dict:
+    """Absolute and flagged-set-relative ambiguity at one cutoff. `flagged_unstable` = share of the block groups flagged at the point estimate whose
+    p_above is <= 0.8 (the upper edge of the ambiguity band, so it includes any below 0.2); `flagged_exp_drop` = mean of 1 - p over the flagged set,
+    the expected share of flagged block groups that fall below the cutoff in a draw (no band involved)."""
+    p, pc = np.asarray(p, float), np.asarray(pc, bool)
+    pf = p[pc]
+    return {"flagged": int(pc.sum()), "ambiguous": int(((p >= 0.2) & (p <= 0.8)).sum()), "exp_misclass": float(np.minimum(p, 1 - p).sum()),
+            "flagged_unstable": float((pf <= 0.8).mean()) if len(pf) else float("nan"), "flagged_exp_drop": float((1 - pf).mean()) if len(pf) else float("nan")}
+
+
+def curve_from_draws(draws, pt, kind: str, cuts=CURVE_CUTS, block: int = 5000) -> pd.DataFrame:
+    """cutoff_metrics at every cutoff in `cuts` from a (draws x block groups) percentile matrix; same >= (ADI) / > (CDI) rule as `mc.summarize`."""
+    n, m = draws.shape
+    ge = np.empty((m, 102), np.int32)  # ge[:, k] = draws with percentile >= k
+    for i in range(0, m, block):
+        x = np.asarray(draws[:, i:i + block]).astype(np.int64)
+        b = x.shape[1]
+        h = np.bincount((x + 102 * np.arange(b)[None, :]).ravel(), minlength=102 * b).reshape(b, 102)
+        ge[i:i + b] = np.cumsum(h[:, ::-1], axis=1)[:, ::-1]
+    pt = np.asarray(pt)
+    rows = []
+    for c in cuts:
+        k = c + 1 if kind == "cdi" else c
+        rows.append({"cutoff": c, **cutoff_metrics(ge[:, k] / n, pt >= k)})
+    return pd.DataFrame(rows)
+
+
+def cutoff_curve(name: str, summ: pd.DataFrame, year: int = YEAR) -> pd.DataFrame:
+    """Aggregates only (one row per cutoff), cached from the stored draws; no new draws."""
+    f = ROOT / f"cutoff_curve_{name}_acs{year}.csv"
+    if f.is_file():
+        return pd.read_csv(f)
+    mm, index, _ = mc.open_store(store_path(name, year))
+    out = curve_from_draws(mm, summ["pct_pt"].reindex(pd.Index(index)).to_numpy(), RUNS[name].kind)
+    out.to_csv(f, index=False)
+    return out
+
+
+def cutoff_figure(curves: dict[str, pd.DataFrame], out: Path) -> Path:
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    style = {"cdi": ("CDI (CMS code), flagged if > cutoff", "#1f5fa8", "-"), "adi": ("ADI (reconstruction, Spearman 0.9897), flagged if >= cutoff", "#c0562a", "--")}
+    fig, axes = plt.subplots(1, 3, figsize=(14, 4.6), sharex=True)
+    panels = [("ambiguous", "exp_misclass", 1e-3, "Absolute: block groups (thousands)", "Ambiguous (0.2-0.8)", "Expected misclassifications"),
+              ("flagged_unstable", None, 100, "Flagged block groups with p_above <= 0.8 (%)", None, None),
+              ("flagged_exp_drop", None, 100, "Expected share of flagged set below cutoff (%)", None, None)]
+    for ax, (a, b, sc, title, la, lb) in zip(axes, panels):
+        ax.axvspan(70, 95, color="0.92", zorder=0)
+        for kind in ("cdi", "adi"):
+            d = curves[kind].set_index("cutoff")
+            lab, col, ls = style[kind]
+            ax.plot(d.index, d[a] * sc, color=col, ls=ls, lw=2, label=lab)
+            ax.plot(list(PRIMARY[kind]), d.loc[list(PRIMARY[kind]), a] * sc, "o", color=col, ms=7, mec="white")
+            if b:
+                ax.plot(d.index, d[b] * sc, color=col, ls=":", lw=1.6)
+        if b:
+            ax.plot([], [], color="0.3", lw=2, label=la)
+            ax.plot([], [], color="0.3", ls=":", lw=1.6, label=lb)
+            h, t = ax.get_legend_handles_labels()
+            ax.legend(h[2:], t[2:], frameon=False, fontsize=9, loc="lower center")
+        ax.set_title(title, fontsize=11)
+        ax.set_ylim(bottom=0)
+        ax.set_xlim(10, 96)
+        ax.set_xlabel("Cutoff (national percentile)")
+        ax.spines[["top", "right"]].set_visible(False)
+        ax.grid(axis="y", color="0.9", lw=0.8)
+    h, t = axes[1].get_legend_handles_labels()
+    fig.legend(h, t, loc="upper center", ncol=2, frameon=False, fontsize=10)
+    fig.text(0.5, 0.01, "Dots mark the primary cutoffs; shading marks cutoffs 70-95. ADI >= c flags about one percentile more than CDI > c. Covariance mode, 5,000 draws, ACS 2020-2024.", ha="center", fontsize=9, color="0.35")
+    fig.tight_layout(rect=(0, 0.04, 1, 0.93))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out, dpi=150)
+    plt.close(fig)
+    return out
+
+
+def ownership_gradient(summ: pd.DataFrame, cov: pd.DataFrame, kind: str, c: int, window: int = 5) -> pd.DataFrame:
+    """By homeownership decile: ambiguity rate, share of block groups within +-window of the cutoff, ambiguity rate among those, flagged rate, mean width."""
+    dec = decile_labels(cov["own_share"].reindex(summ.index).dropna())
+    s = summ.loc[dec.index]
+    amb = _amb(s, c).astype(float)
+    near = ((s["pct_pt"] >= c - window) & (s["pct_pt"] <= c + window)).astype(float)
+    d = pd.DataFrame({"rate": amb, "near": near, "flag": point_class(s, kind, c).astype(float), "width": s["q975"] - s["q025"], "rate_near": amb.where(near == 1)})
+    return d.groupby(dec, observed=True).mean()
+
+
+def _lo_hi(t: pd.DataFrame, col: str) -> tuple[float, float, float]:
+    lo, hi = float(t[col].iloc[:3].mean()), float(t[col].iloc[-3:].mean())
+    return lo, hi, (lo / hi if hi > 0 else np.inf)
+
+
+# ------------------------------------------------------------------------------------------ hypotheses
+# The numeric rules were fixed in code before the results were read. H1 (CDI first) and H2 (descriptive) were revised after the owner's review
+# (plan Amendment 4); the outcome under the original rule is kept in `original`.
 def width_by_percentile(summ: pd.DataFrame, kind: str, c: int) -> pd.DataFrame:
     pt = summ["pct_pt"].astype(int)
     b = pd.cut(pt, list(range(0, 101, 5)), labels=[f"{i + 1}-{i + 5}" for i in range(0, 100, 5)])
@@ -527,7 +629,7 @@ def width_by_percentile(summ: pd.DataFrame, kind: str, c: int) -> pd.DataFrame:
                          "mean SD": summ["sd"].groupby(b, observed=True).mean(), f"ambiguous at {c} (%)": 100 * amb.groupby(b, observed=True).mean()})
 
 
-def hypotheses(summ: dict[str, pd.DataFrame], cov: pd.DataFrame, loo: dict[str, pd.DataFrame], vs: dict) -> list[dict]:
+def hypotheses(summ: dict[str, pd.DataFrame], cov: pd.DataFrame, loo: dict[str, pd.DataFrame], vs: dict, curves: dict[str, pd.DataFrame] | None = None) -> list[dict]:
     H = []
     # H1: ambiguity concentrates in low-homeownership block groups (ADI, c = 85)
     A = summ["adi_cov"]
@@ -538,13 +640,22 @@ def hypotheses(summ: dict[str, pd.DataFrame], cov: pd.DataFrame, loo: dict[str, 
     ratio = lo / hi if hi > 0 else np.inf
     cvmed = A["cv_MEDHV"].reindex(dec.index).groupby(dec, observed=True).mean()
     v1 = "supported" if ratio >= 1.5 else ("not supported" if ratio <= 1.1 else "mixed")
-    H.append({"id": "H1", "claim": "ADI instability concentrates where the dollar medians are noisy (low-homeownership block groups)",
-              "rule": "ambiguity rate at ADI >= 85 in the 3 lowest-ownership deciles / in the 3 highest; supported if >= 1.5, not supported if <= 1.1, else mixed", "verdict": v1,
-              "numbers": f"rate D1-D3 {100 * lo:.2f}% vs D8-D10 {100 * hi:.2f}%, ratio {ratio:.2f}; rate by decile D1..D10: " + ", ".join(f"{100 * x:.1f}" for x in rate)
-              + f" (%); mean CV of median home value D1 {cvmed.iloc[0]:.2f} vs D10 {cvmed.iloc[-1]:.2f}"})
+    orig1 = (f"original rule on the ADI only: {v1} (rate D1-D3 {100 * lo:.2f}% vs D8-D10 {100 * hi:.2f}%, ratio {ratio:.2f}; mean CV of median home value D1 {cvmed.iloc[0]:.2f} vs D10 {cvmed.iloc[-1]:.2f}). "
+             "Rule: ambiguity rate at ADI >= 85 in the 3 lowest-ownership deciles / in the 3 highest; supported if >= 1.5, not supported if <= 1.1, else mixed")
+    nums = []
+    for nm, kind, c, lab in (("cdi_cov", "cdi", 80, "CDI > 80 (headline)"), ("adi_cov", "adi", 85, "ADI >= 85 (comparison)")):
+        t = ownership_gradient(summ[nm], cov, kind, c)
+        l1, h1, r1 = _lo_hi(t, "rate")
+        l2, h2, _ = _lo_hi(t, "near")
+        l3, h3, r3 = _lo_hi(t, "rate_near")
+        nums.append(f"**{lab}:** ambiguity {100 * l1:.1f}% in D1-D3 vs {100 * h1:.1f}% in D8-D10 (ratio {r1:.2f}); block groups within 5 points of the cutoff {100 * l2:.1f}% vs {100 * h2:.1f}%; "
+                    f"ambiguity among those {100 * l3:.0f}% vs {100 * h3:.0f}% (ratio {r3:.2f})")
+    H.append({"id": "H1", "claim": "Ambiguity rates differ by homeownership: CDI (headline) with the ADI as comparison (revised after review; original H1: ADI instability concentrates where the dollar medians are noisy, in low-homeownership block groups)",
+              "rule": "same 3-lowest vs 3-highest decile comparison, shown for the CDI first, with the share of block groups near the cutoff and the ambiguity rate among them; no new verdict rule was set after seeing the results",
+              "verdict": "descriptive", "numbers": ". ".join(nums) + ". See section 8.1", "original": orig1})
     # H2: 85th/90th percentiles not more unstable than other percentiles in rank-width terms
     parts, ratios = [], []
-    for nm, kind, cs in (("adi_cov", "adi", (85, 90)), ("cdi_cov", "cdi", (80,))):
+    for nm, kind, cs in (("cdi_cov", "cdi", (80,)), ("adi_cov", "adi", (85, 90))):
         s = summ[nm]
         w = s["q975"] - s["q025"]
         ref = w[(s["pct_pt"] >= 30) & (s["pct_pt"] <= 70)].mean()
@@ -553,9 +664,18 @@ def hypotheses(summ: dict[str, pd.DataFrame], cov: pd.DataFrame, loo: dict[str, 
             ratios.append(near / ref)
             parts.append(f"{kind.upper()} c={c}: width {near:.2f} vs {ref:.2f} (ratio {near / ref:.2f})")
     v2 = "supported" if max(ratios) <= 1.1 else ("not supported" if max(ratios) >= 1.3 else "mixed")
-    H.append({"id": "H2", "claim": "The 85th/90th (ADI) and 80th (CDI) percentiles are not more unstable than other percentiles in rank-width terms",
-              "rule": "mean 95% interval width of block groups whose point percentile is within +-5 of the cutoff / that of percentiles 30-70; supported if all ratios <= 1.1, not supported if any >= 1.3, else mixed",
-              "verdict": v2, "numbers": "; ".join(parts) + " (the width is in percentile points, which compress in the tails; cutoffs still matter more because classification flips there)"})
+    orig2 = (f"original rule: {v2} (" + "; ".join(parts) + "). Rule: mean 95% interval width of block groups whose point percentile is within +-5 of the cutoff / that of percentiles 30-70; "
+             "supported if all ratios <= 1.1, not supported if any >= 1.3, else mixed")
+    nums = []
+    for kind, sym in (("cdi", ">"), ("adi", ">=")):
+        if curves and kind in curves:
+            d = curves[kind].set_index("cutoff")
+            c0, c1 = CUTS[kind][0], CUTS[kind][-1]
+            nums.append(f"**{kind.upper()} {sym} {c0} to {sym} {c1}:** ambiguous {int(d.loc[c0, 'ambiguous']):,} to {int(d.loc[c1, 'ambiguous']):,}; flagged block groups with p_above <= 0.8 "
+                        f"{100 * d.loc[c0, 'flagged_unstable']:.1f}% to {100 * d.loc[c1, 'flagged_unstable']:.1f}%; expected share of the flagged set below the cutoff {100 * d.loc[c0, 'flagged_exp_drop']:.1f}% to {100 * d.loc[c1, 'flagged_exp_drop']:.1f}%")
+    H.append({"id": "H2", "claim": "Classification ambiguity is present at every cutoff examined and is not confined to one particular percentile (revised after review; original H2: the 85th/90th percentiles are not more unstable than other percentiles in rank-width terms)",
+              "rule": "descriptive cutoff-sensitivity table and figure (section 8.2); no pass/fail rule. The original rank-width comparison is kept for the record: width in percentile points narrows wherever scores are spread further apart, as in the tails, so it cannot by itself show whether measurement noise differs",
+              "verdict": "descriptive", "numbers": ". ".join(nums) + (". " if nums else "") + "See section 8.2", "original": orig2})
     # H3: shrinkage reduces but does not remove ambiguity
     parts, flags = [], []
     for idx, kind, cs in (("adi", "adi", (85, 90)), ("cdi", "cdi", (80,))):
@@ -659,7 +779,10 @@ def build_report(year: int = YEAR) -> str:  # noqa: C901
     gate = gate_consistency(year, log=_quiet)
     loo = {i: loo_shares(i, summ[f"{i}_cov"], PRIMARY[i][0]) for i in ("adi", "cdi")}
     vs = rank_correlations(summ)
-    H = hypotheses(summ, cov, loo, vs)
+    curves = {k: cutoff_curve(f"{k}_cov", summ[f"{k}_cov"], year) for k in ("cdi", "adi")}
+    fig_name = "cutoff_sensitivity.png"
+    cutoff_figure(curves, paths.ROOT / "reports" / FIG_DIR / fig_name)
+    H = hypotheses(summ, cov, loo, vs, curves)
     head = _headline_table(summ, cov)
     hm = metrics_table(summ, cov, ["adi_cov", "adi_ind", "cdi_cov", "cdi_ind"])
 
@@ -758,25 +881,57 @@ def build_report(year: int = YEAR) -> str:  # noqa: C901
     L.append("## 7. RQ8: ADI vs CDI overlap (and the standardized-input ADI)\n")
     L.append(f"Spearman correlation of point-estimate percentiles on the {vs['n']:,} block groups scored by both: ADI (reconstruction) vs CDI **{vs['adi_cdi']:.3f}**; z-scored ADI vs CDI **{vs['zadi_cdi']:.3f}**; ADI vs z-scored ADI {vs['adi_zadi']:.3f}. "
              "For reference, A1 found 0.74 (official ADI vs CDI) and 0.97 (z-scored ADI inputs vs CDI) on raw scores. z-scored ADI = Singh coefficients applied to inputs standardized over the scored block groups (constants fixed across draws, as for the CDI).\n")
-    L.append(_tab(overlap_table(summ), {"Jaccard": 3, "agreement (%)": 2, "P(B | A) (%)": 1, "|A|": 0, "|B|": 0, "A and B": 0, "block groups compared": 0}) + "\n")
-    L.append("## 8. Hypotheses (verdicts follow rules written into `hypotheses()` before the results were read)\n")
+    L.append(_tab(overlap_table(summ).rename(columns={"|A|": "order(A)", "|B|": "order(B)", "P(B | A) (%)": "P(B given A) (%)"}),
+                  {"Jaccard": 3, "agreement (%)": 2, "P(B given A) (%)": 1, "order(A)": 0, "order(B)": 0, "A and B": 0, "block groups compared": 0}) + "\n")
+    L.append("## 8. Hypotheses\n")
+    L.append("The numeric rules were written into `hypotheses()` before the results were read. The hypotheses themselves were formed after A0 and A1, which had already shown that the dollar medians dominate the ADI and that standardization closes most of the ADI-CDI gap (plan section 9). "
+             "**H1 and H2 were revised after the owner reviewed the results (2026-12-30, plan Amendment 4) and are reported descriptively;** their outcomes under the original rules are listed below the table. H3-H5 keep their original rules and verdicts.\n")
     L.append(_tab(pd.DataFrame([{"": h["id"], "claim": h["claim"], "verdict": h["verdict"].upper(), "numbers": h["numbers"]} for h in H])) + "\n")
     for h in H:
-        L.append(f"* **{h['id']} - {h['verdict']}.** Rule: {h['rule']}.\n")
-    L.append("\n### 8.1 Interval width and ambiguity by point-estimate percentile\n")
+        L.append(f"* **{h['id']} - {h['verdict']}.** Rule: {h['rule']}." + (f" For the record, {h['original']}." if h.get("original") else "") + "\n")
+    L.append("\n### 8.1 H1: ambiguity by homeownership decile (CDI headline, ADI comparison)\n")
+    L.append("D1 = lowest owner-occupied share. `near cutoff` = point-estimate percentile within 5 points of the cutoff. A decile can have a high overall ambiguity rate because more of its block groups sit near the cutoff, because those near the cutoff are less stable, or both; the last two columns help separate these (the distribution of distances within the window can still differ between deciles). **ADI rows carry the fidelity statement above.**\n")
+    for nm, kind, c, lab in (("cdi_cov", "cdi", 80, "**CDI > 80** (headline)"), ("adi_cov", "adi", 85, "**ADI >= 85** (comparison; fidelity statement applies)")):
+        t = ownership_gradient(summ[nm], cov, kind, c)
+        t = pd.DataFrame({"flagged at point estimate (%)": 100 * t["flag"], "ambiguous 0.2-0.8 (%)": 100 * t["rate"], "mean 95% width (pct points)": t["width"],
+                          "near cutoff (%)": 100 * t["near"], "ambiguous among those near cutoff (%)": 100 * t["rate_near"]})
+        t.index.name = "homeownership decile"
+        L.append(lab + "\n\n" + _tab(t, 1, index=True) + "\n")
+    L.append("### 8.2 H2: cutoff sensitivity\n")
+    L.append(f"![Ambiguity and reliability of the flagged set across cutoffs]({FIG_DIR}/{fig_name})\n")
+    L.append("Computed from the stored headline draws (no new draws). `ambiguous` and `expected misclassifications` count block groups on both sides of the cutoff. "
+             "`flagged, p_above <= 0.8` is the share of block groups flagged at the point estimate that stay flagged in 80% of draws or fewer. "
+             "`expected share of flagged below cutoff` is the mean of 1 - p_above over the flagged set and uses no band. Rows marked `plan` are the cutoffs of plan section 3 (which also lists ADI decile boundaries as secondary); the others extend the range so both indices can be compared at the same cutoffs. **ADI rows carry the fidelity statement above.**\n")
+    rows = []
+    for kind, sym in (("cdi", ">"), ("adi", ">=")):
+        d = curves[kind].set_index("cutoff")
+        for c in CURVE_TABLE_CUTS:
+            r = d.loc[c]
+            rows.append({"index": _idx_label(kind), "cutoff": f"{sym}{c}", "status": "plan, primary" if c in PRIMARY[kind] else ("plan" if c in CUTS[kind] else ("plan, decile" if kind == "adi" and c % 10 == 0 else "extension")),
+                         "flagged at point estimate": int(r["flagged"]), "ambiguous (0.2-0.8)": int(r["ambiguous"]), "expected misclassifications": int(round(r["exp_misclass"])),
+                         "flagged, p_above <= 0.8 (%)": 100 * r["flagged_unstable"], "expected share of flagged below cutoff (%)": 100 * r["flagged_exp_drop"]})
+    L.append(_tab(pd.DataFrame(rows), 1) + "\n")
+    pk = {k: curves[k].loc[curves[k]["ambiguous"].idxmax()] for k in curves}
+    mn = {k: curves[k].loc[curves[k]["ambiguous"].idxmin()] for k in curves}
+    L.append(f"Across cutoffs {CURVE_CUTS[0]}-{CURVE_CUTS[-1]} the ambiguous count peaks at {int(pk['cdi']['ambiguous']):,} (CDI > {int(pk['cdi']['cutoff'])}) and {int(pk['adi']['ambiguous']):,} (ADI >= {int(pk['adi']['cutoff'])}); "
+             f"its minimum is {int(mn['cdi']['ambiguous']):,} (CDI > {int(mn['cdi']['cutoff'])}) and {int(mn['adi']['ambiguous']):,} (ADI >= {int(mn['adi']['cutoff'])}). "
+             "The rise in the flagged-set shares at higher cutoffs is largely arithmetic: an unstable band of block groups surrounds any cutoff, and as the cutoff rises the flagged set shrinks in proportion faster than that band. "
+             "It describes what a stricter cutoff means for the reliability of the selected group; it does not show that measurement noise is larger there.\n")
+    L.append("### 8.3 Interval width and ambiguity by point-estimate percentile\n")
+    L.append("Rank width = the 97.5th minus the 2.5th percentile of a block group's national percentile across draws, in percentile points. It narrows toward both ends of the scale, where scores are spread further apart and the scale is bounded, so these widths mix measurement noise with the spacing of scores.\n")
     L.append("**ADI** (c = 85; fidelity statement applies)\n\n" + _tab(width_by_percentile(summ["adi_cov"], "adi", 85), {"block groups": 0}, index=True) + "\n")
     L.append("**CDI** (c = 80)\n\n" + _tab(width_by_percentile(summ["cdi_cov"], "cdi", 80), {"block groups": 0}, index=True) + "\n")
     L.append("## 9. Caveats that apply to every result\n")
     L.append("* **ADI is a reconstruction** (Spearman 0.9897 with the published 2024 ranks; top sets overlap with Jaccard 0.85 / 0.82). Results describe the stability of our reconstruction of the ADI, not of the Atlas file.\n"
-             "* **Medians** (income, home value, rent, mortgage) have no block-group replicates: they are drawn independently with SE = published MOE / 1.645, CV borrowed from similar block groups where the MOE is missing (e.g. top-coded home values), and the tract/county SE (a lower bound) where the block-group value was imputed. They dominate ADI uncertainty, so ADI ambiguity is conditional on these SEs (M2 not run).\n"
+             "* **Medians** (income, home value, rent, mortgage) have no block-group replicates: they are drawn independently with SE = published MOE / 1.645, CV borrowed from similar block groups where the MOE is missing (e.g. top-coded home values), and the tract/county SE (a lower bound) where the block-group value was imputed. They dominate ADI uncertainty, so ADI ambiguity is conditional on these SEs (the M2 sensitivity is reported separately in `reports/A4_M2.md`).\n"
              "* **North Dakota**: block-group replicates for B23025 (unemployment) could not be downloaded from the Census host; ND unemployment SEs use the approximation.\n"
              "* **Held fixed across draws**: scored set, shrinkage weights and tract/county reference values, suppression flags, CDI PCA weights and standardization constants. Ambiguity is more likely a floor than an overstatement.\n"
              "* **Neighbouring block groups** are independent in every draw; the medians are independent of the other inputs.\n"
              "* **Ambiguous is not wrong**: expected misclassification counts are shown beside ambiguous counts; the two answer different questions. Population-weighted versions use ACS population (total and 65+) as a stand-in for beneficiaries; no outcome or beneficiary data are used.\n"
              "* Independent draws (plan v1) are a labelled sensitivity; the covariance mode (Gaussian copula over truncated-normal marginals, replicate covariance) is the headline per owner decision after A2.\n")
     L.append("## 10. Open questions for the owner (A3 checkpoint; waiting for review)\n")
-    L.append("1. Hypothesis verdicts (section 8) were decided by pre-set numeric rules; do any of the rules need rewording before the paper (e.g. the H2 window and the H4 0.40 concentration threshold)?\n"
-             "2. M2 (bin-interpolated replicate medians) is the main remaining lever on ADI ambiguity (section 6 shows how much the medians contribute); approve M2 and the planned A4 list, or stop at A3?\n"
+    L.append("1. H1 and H2 were revised after review (section 8). Do the H3-H5 rules or wording need changes, and should a score-scale noise measure be added for H2?\n"
+             "2. M2 has been run (`reports/A4_M2.md`). The 2019-2023 CDI vintage is next after the hypothesis review; which other A4 sensitivities should follow?\n"
              "3. RQ6: are county/state shares of population in ADI >= 85 block groups worth presenting beyond a threshold illustration?\n"
              "4. Which ambiguity band (0.2-0.8 or 0.1-0.9) should be the headline in the abstract? Both are reported; the p-bins table lets readers choose.\n"
              "5. The 2020 Atlas-vintage replication and the independent-draw sensitivity at other cutoffs have not been run (A4).\n")

@@ -9,7 +9,7 @@
 * Headline (covariance mode, N = 5,000): **ADI >= 85: 12,926 of 235,989 block groups ambiguous (0.2-0.8)**, expected misclassifications 6,142 (6,188 vs the point-estimate class), 37,759 flagged at the point estimate; **ADI >= 90: 10,616** ambiguous, 5,014 expected misclassifications.
 * **CDI > 80: 16,696 of 236,199 ambiguous**, expected misclassifications 7,805 (8,074 vs point class), 47,240 flagged.
 * Independent draws (plan v1, labelled sensitivity): ADI >= 85 12,923 ambiguous / 6,142 expected; ADI >= 90 10,611 / 5,014; CDI > 80 13,282 / 6,272. The gap between modes is itself a result (section 3).
-* Hypotheses: H1 supported; H2 supported; H3 supported; H4 supported; H5 supported (section 8).
+* Hypotheses: H1 descriptive; H2 descriptive; H3 supported; H4 supported; H5 supported (section 8).
 * Wall-clock (stage 1): adi_cov 12.4 min; cdi_cov 11.4 min; adi_ind 3.5 min; cdi_ind 4.0 min; adi_cov_noshrink 11.8 min; cdi_cov_noshrink 11.1 min; adiz_cov 10.9 min.
 
 ## 1. Runs, seeds and fingerprints
@@ -344,7 +344,7 @@ The 40% and 20% thresholds are illustrative only. `P(share >= t)` is the share o
 
 Spearman correlation of point-estimate percentiles on the 235,981 block groups scored by both: ADI (reconstruction) vs CDI **0.780**; z-scored ADI vs CDI **0.974**; ADI vs z-scored ADI 0.720. For reference, A1 found 0.74 (official ADI vs CDI) and 0.97 (z-scored ADI inputs vs CDI) on raw scores. z-scored ADI = Singh coefficients applied to inputs standardized over the scored block groups (constants fixed across draws, as for the CDI).
 
-| set | A | B | |A| | |B| | A and B | Jaccard | agreement (%) | P(B | A) (%) | block groups compared |
+| set | A | B | order(A) | order(B) | A and B | Jaccard | agreement (%) | P(B given A) (%) | block groups compared |
 |---|---|---|---|---|---|---|---|---|---|
 | flagged | ADI >= 85 | CDI > 85 | 37,756 | 35,355 | 21,037 | 0.404 | 86.85 | 55.7 | 235,981 |
 | flagged | ADI >= 85 | CDI > 80 | 37,756 | 47,146 | 25,949 | 0.440 | 86.01 | 68.7 | 235,981 |
@@ -357,19 +357,21 @@ Spearman correlation of point-estimate percentiles on the 235,981 block groups s
 | ambiguous (0.2-0.8) | z-ADI @85 | CDI @80 | 29,214 | 16,676 | 9,411 | 0.258 | 88.53 | 32.2 | 235,981 |
 | ambiguous (0.2-0.8) | ADI @85 | z-ADI @85 | 12,926 | 29,214 | 3,690 | 0.096 | 85.27 | 28.5 | 235,989 |
 
-## 8. Hypotheses (verdicts follow rules written into `hypotheses()` before the results were read)
+## 8. Hypotheses
+
+The numeric rules were written into `hypotheses()` before the results were read. The hypotheses themselves were formed after A0 and A1, which had already shown that the dollar medians dominate the ADI and that standardization closes most of the ADI-CDI gap (plan section 9). **H1 and H2 were revised after the owner reviewed the results (2026-12-30, plan Amendment 4) and are reported descriptively;** their outcomes under the original rules are listed below the table. H3-H5 keep their original rules and verdicts.
 
 |  | claim | verdict | numbers |
 |---|---|---|---|
-| H1 | ADI instability concentrates where the dollar medians are noisy (low-homeownership block groups) | SUPPORTED | rate D1-D3 6.46% vs D8-D10 3.34%, ratio 1.93; rate by decile D1..D10: 6.1, 6.6, 6.8, 6.7, 6.6, 6.3, 5.6, 4.6, 3.3, 2.1 (%); mean CV of median home value D1 0.11 vs D10 0.07 |
-| H2 | The 85th/90th (ADI) and 80th (CDI) percentiles are not more unstable than other percentiles in rank-width terms | SUPPORTED | ADI c=85: width 12.21 vs 14.21 (ratio 0.86); ADI c=90: width 10.00 vs 14.21 (ratio 0.70); CDI c=80: width 16.22 vs 17.83 (ratio 0.91) (the width is in percentile points, which compress in the tails; cutoffs still matter more because classification flips there) |
+| H1 | Ambiguity rates differ by homeownership: CDI (headline) with the ADI as comparison (revised after review; original H1: ADI instability concentrates where the dollar medians are noisy, in low-homeownership block groups) | DESCRIPTIVE | **CDI > 80 (headline):** ambiguity 10.4% in D1-D3 vs 2.7% in D8-D10 (ratio 3.87); block groups within 5 points of the cutoff 15.2% vs 4.4%; ambiguity among those 66% vs 58% (ratio 1.13). **ADI >= 85 (comparison):** ambiguity 6.5% in D1-D3 vs 3.3% in D8-D10 (ratio 1.93); block groups within 5 points of the cutoff 11.7% vs 6.8%; ambiguity among those 51% vs 48% (ratio 1.06). See section 8.1 |
+| H2 | Classification ambiguity is present at every cutoff examined and is not confined to one particular percentile (revised after review; original H2: the 85th/90th percentiles are not more unstable than other percentiles in rank-width terms) | DESCRIPTIVE | **CDI > 70 to > 90:** ambiguous 19,489 to 10,929; flagged block groups with p_above <= 0.8 13.8% to 23.6%; expected share of the flagged set below the cutoff 6.7% to 11.2%. **ADI >= 80 to >= 95:** ambiguous 15,005 to 7,655; flagged block groups with p_above <= 0.8 15.5% to 28.6%; expected share of the flagged set below the cutoff 7.2% to 13.2%. See section 8.2 |
 | H3 | Shrinkage reduces but does not remove ambiguity | SUPPORTED | ADI c=85: shrinkage on 12,926 vs off 22,798; ADI c=90: shrinkage on 10,616 vs off 18,233; CDI c=80: shrinkage on 16,696 vs off 27,378 (shrinkage changes the point estimates and the scored percentile distribution as well, so this compares the two complete pipelines) |
 | H4 | Because the CDI standardizes inputs, its ambiguity is spread across inputs rather than concentrated in the medians | SUPPORTED | medians' combined share: ADI 1.00, CDI 0.04; largest single input: ADI MEDHV 0.84, CDI Pop_bel_150 0.20 |
 | H5 | The ADI-CDI disagreement at their cutoffs is driven mostly by standardization, not by data | SUPPORTED | Spearman ADI-CDI 0.780 -> z-ADI-CDI 0.974; Jaccard 0.404 -> 0.766 (A1, official ADI: 0.74 -> 0.97 on raw scores) |
 
-* **H1 - supported.** Rule: ambiguity rate at ADI >= 85 in the 3 lowest-ownership deciles / in the 3 highest; supported if >= 1.5, not supported if <= 1.1, else mixed.
+* **H1 - descriptive.** Rule: same 3-lowest vs 3-highest decile comparison, shown for the CDI first, with the share of block groups near the cutoff and the ambiguity rate among them; no new verdict rule was set after seeing the results. For the record, original rule on the ADI only: supported (rate D1-D3 6.46% vs D8-D10 3.34%, ratio 1.93; mean CV of median home value D1 0.11 vs D10 0.07). Rule: ambiguity rate at ADI >= 85 in the 3 lowest-ownership deciles / in the 3 highest; supported if >= 1.5, not supported if <= 1.1, else mixed.
 
-* **H2 - supported.** Rule: mean 95% interval width of block groups whose point percentile is within +-5 of the cutoff / that of percentiles 30-70; supported if all ratios <= 1.1, not supported if any >= 1.3, else mixed.
+* **H2 - descriptive.** Rule: descriptive cutoff-sensitivity table and figure (section 8.2); no pass/fail rule. The original rank-width comparison is kept for the record: width in percentile points narrows wherever scores are spread further apart, as in the tails, so it cannot by itself show whether measurement noise differs. For the record, original rule: supported (CDI c=80: width 16.22 vs 17.83 (ratio 0.91); ADI c=85: width 12.21 vs 14.21 (ratio 0.86); ADI c=90: width 10.00 vs 14.21 (ratio 0.70)). Rule: mean 95% interval width of block groups whose point percentile is within +-5 of the cutoff / that of percentiles 30-70; supported if all ratios <= 1.1, not supported if any >= 1.3, else mixed.
 
 * **H3 - supported.** Rule: ambiguous counts (0.2-0.8), covariance mode, shrinkage on vs off, at each primary cutoff; supported if on < off everywhere and on > 0, mixed if reduced at some cutoffs only, else not supported.
 
@@ -378,7 +380,70 @@ Spearman correlation of point-estimate percentiles on the 235,981 block groups s
 * **H5 - supported.** Rule: Spearman (on point percentiles) and Jaccard of flagged sets (ADI >= 85 vs CDI > 85) with the unstandardized vs z-scored ADI; supported if Spearman rises >= 0.10 and Jaccard rises >= 0.10, not supported if Spearman rises < 0.03, else mixed.
 
 
-### 8.1 Interval width and ambiguity by point-estimate percentile
+### 8.1 H1: ambiguity by homeownership decile (CDI headline, ADI comparison)
+
+D1 = lowest owner-occupied share. `near cutoff` = point-estimate percentile within 5 points of the cutoff. A decile can have a high overall ambiguity rate because more of its block groups sit near the cutoff, because those near the cutoff are less stable, or both; the last two columns help separate these (the distribution of distances within the window can still differ between deciles). **ADI rows carry the fidelity statement above.**
+
+**CDI > 80** (headline)
+
+| homeownership decile | flagged at point estimate (%) | ambiguous 0.2-0.8 (%) | mean 95% width (pct points) | near cutoff (%) | ambiguous among those near cutoff (%) |
+|---|---|---|---|---|---|
+| D1 | 47.2 | 10.1 | 13.6 | 14.4 | 67.1 |
+| D2 | 39.9 | 10.6 | 14.4 | 15.6 | 65.4 |
+| D3 | 31.9 | 10.6 | 14.9 | 15.7 | 65.5 |
+| D4 | 25.1 | 10.1 | 14.9 | 15.8 | 62.2 |
+| D5 | 19.3 | 8.7 | 14.7 | 14.1 | 59.5 |
+| D6 | 13.7 | 7.0 | 14.2 | 11.8 | 57.4 |
+| D7 | 9.7 | 5.6 | 13.7 | 9.4 | 57.5 |
+| D8 | 6.4 | 4.0 | 12.9 | 6.7 | 57.5 |
+| D9 | 3.9 | 2.5 | 11.8 | 4.1 | 57.4 |
+| D10 | 2.6 | 1.7 | 10.6 | 2.5 | 59.7 |
+
+**ADI >= 85** (comparison; fidelity statement applies)
+
+| homeownership decile | flagged at point estimate (%) | ambiguous 0.2-0.8 (%) | mean 95% width (pct points) | near cutoff (%) | ambiguous among those near cutoff (%) |
+|---|---|---|---|---|---|
+| D1 | 15.5 | 6.1 | 14.7 | 9.1 | 55.9 |
+| D2 | 23.4 | 6.6 | 11.8 | 12.4 | 49.9 |
+| D3 | 23.9 | 6.8 | 11.4 | 13.7 | 47.4 |
+| D4 | 22.8 | 6.7 | 11.0 | 14.2 | 46.0 |
+| D5 | 20.9 | 6.6 | 11.0 | 14.5 | 44.5 |
+| D6 | 17.7 | 6.3 | 11.0 | 13.4 | 46.5 |
+| D7 | 14.0 | 5.6 | 10.9 | 12.2 | 45.2 |
+| D8 | 10.4 | 4.6 | 10.7 | 9.8 | 45.6 |
+| D9 | 7.0 | 3.3 | 10.3 | 6.8 | 47.5 |
+| D10 | 4.4 | 2.1 | 9.8 | 3.9 | 51.6 |
+
+### 8.2 H2: cutoff sensitivity
+
+![Ambiguity and reliability of the flagged set across cutoffs](A3_figures/cutoff_sensitivity.png)
+
+Computed from the stored headline draws (no new draws). `ambiguous` and `expected misclassifications` count block groups on both sides of the cutoff. `flagged, p_above <= 0.8` is the share of block groups flagged at the point estimate that stay flagged in 80% of draws or fewer. `expected share of flagged below cutoff` is the mean of 1 - p_above over the flagged set and uses no band. Rows marked `plan` are the cutoffs of plan section 3 (which also lists ADI decile boundaries as secondary); the others extend the range so both indices can be compared at the same cutoffs. **ADI rows carry the fidelity statement above.**
+
+| index | cutoff | status | flagged at point estimate | ambiguous (0.2-0.8) | expected misclassifications | flagged, p_above <= 0.8 (%) | expected share of flagged below cutoff (%) |
+|---|---|---|---|---|---|---|---|
+| CDI (CMS code) | >50 | extension | 118,100 | 19,214 | 9,117 | 8.1 | 4.0 |
+| CDI (CMS code) | >60 | extension | 94,480 | 20,439 | 9,612 | 10.8 | 5.3 |
+| CDI (CMS code) | >70 | plan | 70,860 | 19,489 | 9,184 | 13.8 | 6.7 |
+| CDI (CMS code) | >75 | extension | 59,050 | 18,319 | 8,603 | 15.7 | 7.6 |
+| CDI (CMS code) | >80 | plan, primary | 47,240 | 16,696 | 7,805 | 18.0 | 8.5 |
+| CDI (CMS code) | >85 | plan | 35,430 | 14,181 | 6,640 | 20.4 | 9.7 |
+| CDI (CMS code) | >90 | plan | 23,620 | 10,929 | 5,124 | 23.6 | 11.2 |
+| CDI (CMS code) | >95 | extension | 11,810 | 6,807 | 3,200 | 29.9 | 14.0 |
+| ADI (reconstruction; rho 0.9897 vs published) | >=50 | plan, decile | 120,355 | 14,709 | 6,953 | 6.1 | 2.9 |
+| ADI (reconstruction; rho 0.9897 vs published) | >=60 | plan, decile | 96,756 | 15,964 | 7,528 | 8.3 | 3.9 |
+| ADI (reconstruction; rho 0.9897 vs published) | >=70 | plan, decile | 73,157 | 16,168 | 7,636 | 11.2 | 5.2 |
+| ADI (reconstruction; rho 0.9897 vs published) | >=75 | extension | 61,358 | 15,954 | 7,483 | 13.1 | 6.1 |
+| ADI (reconstruction; rho 0.9897 vs published) | >=80 | plan | 49,558 | 15,005 | 7,074 | 15.5 | 7.2 |
+| ADI (reconstruction; rho 0.9897 vs published) | >=85 | plan, primary | 37,759 | 12,926 | 6,142 | 17.6 | 8.2 |
+| ADI (reconstruction; rho 0.9897 vs published) | >=90 | plan, primary | 25,959 | 10,616 | 5,014 | 21.3 | 9.7 |
+| ADI (reconstruction; rho 0.9897 vs published) | >=95 | plan | 14,160 | 7,655 | 3,682 | 28.6 | 13.2 |
+
+Across cutoffs 10-95 the ambiguous count peaks at 20,439 (CDI > 60) and 16,341 (ADI >= 64); its minimum is 6,807 (CDI > 95) and 5,627 (ADI >= 10). The rise in the flagged-set shares at higher cutoffs is largely arithmetic: an unstable band of block groups surrounds any cutoff, and as the cutoff rises the flagged set shrinks in proportion faster than that band. It describes what a stricter cutoff means for the reliability of the selected group; it does not show that measurement noise is larger there.
+
+### 8.3 Interval width and ambiguity by point-estimate percentile
+
+Rank width = the 97.5th minus the 2.5th percentile of a block group's national percentile across draws, in percentile points. It narrows toward both ends of the scale, where scores are spread further apart and the scale is bounded, so these widths mix measurement noise with the spacing of scores.
 
 **ADI** (c = 85; fidelity statement applies)
 
@@ -433,7 +498,7 @@ Spearman correlation of point-estimate percentiles on the 235,981 block groups s
 ## 9. Caveats that apply to every result
 
 * **ADI is a reconstruction** (Spearman 0.9897 with the published 2024 ranks; top sets overlap with Jaccard 0.85 / 0.82). Results describe the stability of our reconstruction of the ADI, not of the Atlas file.
-* **Medians** (income, home value, rent, mortgage) have no block-group replicates: they are drawn independently with SE = published MOE / 1.645, CV borrowed from similar block groups where the MOE is missing (e.g. top-coded home values), and the tract/county SE (a lower bound) where the block-group value was imputed. They dominate ADI uncertainty, so ADI ambiguity is conditional on these SEs (M2 not run).
+* **Medians** (income, home value, rent, mortgage) have no block-group replicates: they are drawn independently with SE = published MOE / 1.645, CV borrowed from similar block groups where the MOE is missing (e.g. top-coded home values), and the tract/county SE (a lower bound) where the block-group value was imputed. They dominate ADI uncertainty, so ADI ambiguity is conditional on these SEs (the M2 sensitivity is reported separately in `reports/A4_M2.md`).
 * **North Dakota**: block-group replicates for B23025 (unemployment) could not be downloaded from the Census host; ND unemployment SEs use the approximation.
 * **Held fixed across draws**: scored set, shrinkage weights and tract/county reference values, suppression flags, CDI PCA weights and standardization constants. Ambiguity is more likely a floor than an overstatement.
 * **Neighbouring block groups** are independent in every draw; the medians are independent of the other inputs.
@@ -442,8 +507,8 @@ Spearman correlation of point-estimate percentiles on the 235,981 block groups s
 
 ## 10. Open questions for the owner (A3 checkpoint; waiting for review)
 
-1. Hypothesis verdicts (section 8) were decided by pre-set numeric rules; do any of the rules need rewording before the paper (e.g. the H2 window and the H4 0.40 concentration threshold)?
-2. M2 (bin-interpolated replicate medians) is the main remaining lever on ADI ambiguity (section 6 shows how much the medians contribute); approve M2 and the planned A4 list, or stop at A3?
+1. H1 and H2 were revised after review (section 8). Do the H3-H5 rules or wording need changes, and should a score-scale noise measure be added for H2?
+2. M2 has been run (`reports/A4_M2.md`). The 2019-2023 CDI vintage is next after the hypothesis review; which other A4 sensitivities should follow?
 3. RQ6: are county/state shares of population in ADI >= 85 block groups worth presenting beyond a threshold illustration?
 4. Which ambiguity band (0.2-0.8 or 0.1-0.9) should be the headline in the abstract? Both are reported; the p-bins table lets readers choose.
 5. The 2020 Atlas-vintage replication and the independent-draw sensitivity at other cutoffs have not been run (A4).

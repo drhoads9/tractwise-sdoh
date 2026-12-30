@@ -281,3 +281,12 @@ None.
 | OQ-A-M2-CVIMPUTED | Where the published estimate has no usable MOE and M1 borrowed a CV (66 home-value and 6 rent block groups among the usable ones), the M2 SE is much larger than the borrowed one (median ratio 33 and 11), which creates the largest single-block-group p_above differences (up to 0.97). The count is tiny; no change recommended. | Disclosed. |
 | OQ-A-M2-IMPUTEDSE | M2 does not address block groups whose median is imputed from the tract or county (they keep the tract/county SE in both M1 and M2). A tract-level replicate source does not exist for these medians; the M3 scalar is the remaining sensitivity for that assumption. | Open (planned A4: M3). |
 | OQ-A-M2-DISK | Four M2 stores (~1.2 GB each) are under data/interim/adi/mc (gitignored); A2 check stores under data/interim/adi/mc/_checks are deletable. | No action. |
+
+### Owner review of the A3 hypotheses (2026-12-30)
+
+| ID | Finding / question | Status |
+|---|---|---|
+| OQ-A-A3-H1REV | H1 leads with the CDI (> 80), ADI (>= 85) as comparison (owner decision). D1-D3 vs D8-D10 ambiguity: CDI 10.4% vs 2.7% (3.87x), ADI 6.5% vs 3.3% (1.93x). Among block groups within 5 points of the cutoff the ratios fall to 1.13 (CDI) and 1.06 (ADI), so most of the gradient reflects how many block groups sit near the cutoff. | Decided; post hoc, descriptive (Amendment 4). |
+| OQ-A-A3-H2REV | H2 is descriptive, shown by a cutoff-sensitivity table and figure. Flagged block groups with p_above <= 0.8: CDI 13.8% (> 70), 18.0% (> 80), 23.6% (> 90); ADI 15.5% (>= 80), 17.6% (>= 85), 28.6% (>= 95). The rise is largely arithmetic. | Decided; post hoc (Amendment 4). |
+| OQ-A-A3-SCORENOISE | Whether to add a score-scale (compression-free) noise measure for H2. An informal 60-draw check found CDI score noise near 80 about 1.3x that at percentiles 30-70, while ADI score noise near 85/90 was about 0.7x. Not in the report. | Open; owner to decide. |
+| OQ-A-A3-NEXT | The 2019-2023 CDI vintage is to be run after the owner has reviewed H3-H5. | Pending owner go-ahead. |
