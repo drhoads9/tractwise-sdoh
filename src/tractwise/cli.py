@@ -340,6 +340,24 @@ def cmd_adi_a3_report(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_adi_m2_run(args: argparse.Namespace) -> int:
+    from tractwise.adi import m2
+
+    m2.run_all(year=args.acs_year, only=args.only, n=args.n_draws)
+    return 0
+
+
+def cmd_adi_m2_report(args: argparse.Namespace) -> int:
+    from tractwise import paths
+    from tractwise.adi import m2
+
+    text = m2.build_report(year=args.acs_year)
+    out = paths.ROOT / "reports" / "A4_M2.md"
+    out.write_text(text, encoding="utf-8")
+    print(f"wrote {out} ({len(text.splitlines())} lines)")
+    return 0
+
+
 def cmd_adi_rep(args: argparse.Namespace) -> int:
     from tractwise.adi import rep
 
@@ -422,6 +440,16 @@ def build_parser() -> argparse.ArgumentParser:
     sp = asub.add_parser("a3-report", help="Generate reports/A3_results.md from the cached A3 stage")
     sp.add_argument("--acs-year", type=int, default=2024)
     sp.set_defaults(func=cmd_adi_a3_report)
+
+    sp = asub.add_parser("m2-run", help="M2 sensitivity: replicate-based median SEs (bin-interpolated replicate medians), national runs at the A3 headline settings")
+    sp.add_argument("--acs-year", type=int, default=2024)
+    sp.add_argument("--only", nargs="*", default=None, help="subset of runs (adi_m2joint cdi_m2joint adi_m2ind cdi_m2ind)")
+    sp.add_argument("--n-draws", type=int, default=5000)
+    sp.set_defaults(func=cmd_adi_m2_run)
+
+    sp = asub.add_parser("m2-report", help="Generate reports/A4_M2.md from the cached M2 stage")
+    sp.add_argument("--acs-year", type=int, default=2024)
+    sp.set_defaults(func=cmd_adi_m2_report)
 
     sp = asub.add_parser("replicates", help="Download national block-group variance replicates and cache replicate SEs/covariances")
     sp.add_argument("--acs-year", type=int, default=2024)

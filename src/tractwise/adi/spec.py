@@ -193,8 +193,9 @@ def cdi_spec(bg: pd.DataFrame, tract: pd.DataFrame, county: pd.DataFrame, state:
     return spec, out
 
 
-def attach_cov(spec: mc.McSpec, geoid: np.ndarray, cov: np.ndarray, ids: list[str]) -> mc.McSpec:
-    """Covariance-preserving mode: columns that use a replicate SE are drawn jointly from the block group's replicate covariance matrix; their independent SE is zeroed."""
+def attach_cov(spec: mc.McSpec, geoid: np.ndarray, cov: np.ndarray, ids: list[str], usable_sources: tuple[str, ...] = ("replicate",)) -> mc.McSpec:
+    """Covariance-preserving mode: columns that use a replicate SE are drawn jointly from the block group's replicate covariance matrix; their independent SE is zeroed.
+    `usable_sources`: the SE-source labels that mark a column/block group as covered by the joint block (M2-joint adds "M2 replicate" for the interpolated medians)."""
     pos = {c: j for j, c in enumerate(spec.cols)}
     cols = [i for i in ids if i in pos]
     sel_ids = [ids.index(i) for i in cols]
@@ -204,14 +205,14 @@ def attach_cov(spec: mc.McSpec, geoid: np.ndarray, cov: np.ndarray, ids: list[st
     C[ok] = cov[np.ix_(row[ok], sel_ids, sel_ids)] if False else cov[row[ok]][:, sel_ids][:, :, sel_ids]
     # a column whose SE comes from the approximation (replicate SE zero or missing) is not in the joint block for that block group
     for k, c in enumerate(cols):
-        usable = spec.source[c] == "replicate"
+        usable = np.isin(spec.source[c], list(usable_sources))
         C[~usable, k, :] = 0.0
         C[~usable, :, k] = 0.0
     w, V = np.linalg.eigh(C)
     A = (V * np.sqrt(np.clip(w, 0.0, None))[:, None, :]).astype(np.float32)
     se_ind = spec.se.copy()
     for k, c in enumerate(cols):
-        se_ind[spec.source[c] == "replicate", pos[c]] = 0.0
+        se_ind[np.isin(spec.source[c], list(usable_sources)), pos[c]] = 0.0
     spec.cov_cols, spec.cov_A, spec.se_ind = [pos[c] for c in cols], A, se_ind
     spec.cov_sd = np.sqrt(np.einsum("mkl,mkl->mk", A, A, dtype=np.float64)).astype(np.float32)
     return spec
