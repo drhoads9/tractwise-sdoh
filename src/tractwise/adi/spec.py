@@ -105,7 +105,7 @@ def adi_spec(fr: R.Frames, variant: R.Variant, rep_se: pd.DataFrame | None, *, m
     keep = scored.to_numpy()
     tr = _tract_idx(idx_all[keep])
     spec = mc.McSpec(name=name, index=idx_all[keep].to_numpy(), cols=cols, mu=mu[keep], se=se[keep], lo=lo, hi=hi, w=w[keep], Z=np.nan_to_num(Z[keep]), weights=coef,
-                     rank="adi", zse=zse[keep], tract_idx=tr, source={k: v[keep] for k, v in source.items()},
+                     rank="adi", zse=np.where(w[keep] < 1, np.nan_to_num(zse[keep]), 0.0), tract_idx=tr, source={k: v[keep] for k, v in source.items()},
                      meta={"index": "ADI", "acs_year": fr.year, "variant": variant.name, "median_se_scale": median_se_scale})
     spec.meta["point_pct"] = None
     return spec
@@ -134,7 +134,7 @@ def cdi_spec(bg: pd.DataFrame, tract: pd.DataFrame, county: pd.DataFrame, state:
     tract_of = pd.Series(bg.index.str[:11], index=bg.index)
     _, wts = tract_shrink(vals, moe, lv["t"], tract_of, apply=do_shrink)
     n, p = len(bg), len(cols)
-    mu, se, w, Z = (np.full((n, p), np.nan) for _ in range(4))
+    mu, se, w, Z, zse = (np.full((n, p), np.nan) for _ in range(5))
     w[:] = 1.0
     lo, hi = np.zeros(p), np.ones(p)
     source: dict[str, np.ndarray] = {}
@@ -170,6 +170,7 @@ def cdi_spec(bg: pd.DataFrame, tract: pd.DataFrame, county: pd.DataFrame, state:
         w_j = ww.where(sh_row, 1.0)
         mu[:, j], se[:, j], w[:, j] = mu_j.to_numpy(), se_j.fillna(0.0).to_numpy() * (median_se_scale if c.kind == "median" else 1.0), w_j.to_numpy()
         Z[:, j] = lv["t"][c.id].reindex(gk["t"]).fillna(0.0).to_numpy()
+        zse[:, j] = (lm["t"][c.id].reindex(gk["t"]).fillna(0.0) / Z90).to_numpy() * (median_se_scale if c.kind == "median" else 1.0)
         source[c.id] = src.to_numpy()
         if c.kind == "median":
             lo[j], hi[j] = 1.0, np.inf
@@ -188,7 +189,7 @@ def cdi_spec(bg: pd.DataFrame, tract: pd.DataFrame, county: pd.DataFrame, state:
     keep = scored
     log_cols = [cols.index("Inc_dis_upd")]
     spec = mc.McSpec(name=name, index=bg.index[keep].to_numpy(), cols=cols, mu=mu[keep], se=np.nan_to_num(se[keep]), lo=lo, hi=hi, w=w[keep], Z=np.nan_to_num(Z[keep]), weights=weights,
-                     log_cols=log_cols, offset=offset, rank="cdi", source={k: v[keep] for k, v in source.items()},
+                     log_cols=log_cols, offset=offset, rank="cdi", zse=np.where(w[keep] < 1, zse[keep], 0.0), tract_idx=_tract_idx(bg.index[keep]), source={k: v[keep] for k, v in source.items()},
                      meta={"index": "CDI", "do_shrink": do_shrink, "median_se_scale": median_se_scale})
     return spec, out
 

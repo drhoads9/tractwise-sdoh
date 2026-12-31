@@ -337,6 +337,28 @@ def cmd_adi_a3_score_noise(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_adi_h4_run(args: argparse.Namespace) -> int:
+    from tractwise.adi import h4
+
+    h4.run_all(year=args.acs_year, n=args.n_draws)
+    return 0
+
+
+def cmd_adi_h5_run(args: argparse.Namespace) -> int:
+    from tractwise.adi import h5
+
+    h5.run_all(year=args.acs_year)
+    return 0
+
+
+def cmd_adi_refnoise_run(args: argparse.Namespace) -> int:
+    from tractwise.adi import h5, refnoise
+
+    refnoise.run_all(year=args.acs_year, n=args.n_draws)
+    h5.run_all(year=args.acs_year)
+    return 0
+
+
 def cmd_adi_a3_report(args: argparse.Namespace) -> int:
     from tractwise import paths
     from tractwise.adi import a3
@@ -449,6 +471,20 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--acs-year", type=int, default=2024)
     sp.add_argument("--n-draws", type=int, default=500)
     sp.set_defaults(func=cmd_adi_a3_score_noise)
+
+    sp = asub.add_parser("h4-run", help="H4: covariance-based noise shares and controlled standardization comparison (first 500 headline draws)")
+    sp.add_argument("--acs-year", type=int, default=2024)
+    sp.add_argument("--n-draws", type=int, default=500)
+    sp.set_defaults(func=cmd_adi_h4_run)
+
+    sp = asub.add_parser("h5-run", help="H5: ADI-CDI disagreement at a common cutoff and its comparison with sampling noise")
+    sp.add_argument("--acs-year", type=int, default=2024)
+    sp.set_defaults(func=cmd_adi_h5_run)
+
+    sp = asub.add_parser("refnoise-run", help="Reference noise: validate against replicates and run the tract-noise variants (N=5000)")
+    sp.add_argument("--acs-year", type=int, default=2024)
+    sp.add_argument("--n-draws", type=int, default=5000)
+    sp.set_defaults(func=cmd_adi_refnoise_run)
 
     sp = asub.add_parser("a3-report", help="Generate reports/A3_results.md from the cached A3 stage")
     sp.add_argument("--acs-year", type=int, default=2024)

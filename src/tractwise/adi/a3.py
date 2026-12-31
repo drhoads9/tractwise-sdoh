@@ -500,7 +500,7 @@ def overlap_table(summ: dict[str, pd.DataFrame]) -> pd.DataFrame:
     sets = {"flagged": {"ADI >= 85": _flag(A, "adi", 85), "z-ADI >= 85": _flag(Z, "adi", 85), "CDI > 80": _flag(C, "cdi", 80), "CDI > 85": _flag(C, "cdi", 85)},
             "ambiguous (0.2-0.8)": {"ADI @85": _amb(A, 85), "z-ADI @85": _amb(Z, 85), "CDI @80": _amb(C, 80), "CDI @85": _amb(C, 85)}}
     pairs = {"flagged": [("ADI >= 85", "CDI > 85"), ("ADI >= 85", "CDI > 80"), ("z-ADI >= 85", "CDI > 85"), ("z-ADI >= 85", "CDI > 80"), ("ADI >= 85", "z-ADI >= 85")],
-             "ambiguous (0.2-0.8)": [("ADI @85", "CDI @85"), ("ADI @85", "CDI @80"), ("z-ADI @85", "CDI @85"), ("z-ADI @85", "CDI @80"), ("ADI @85", "z-ADI @85")]}
+             "ambiguous (0.2-0.8)": [("ADI @85", "CDI @85"), ("ADI @85", "CDI @80")]}  # the z-ADI noise run is not used for instability (Amendment 6)
     rows = []
     for kind, pl in pairs.items():
         for a, b in pl:
@@ -720,7 +720,7 @@ def noise_figure(bins: dict[str, pd.DataFrame], out: Path) -> Path:
 
 # ------------------------------------------------------------------------------------------ hypotheses
 # The numeric rules were fixed in code before the results were read. H1 (CDI first) and H2 (descriptive) were revised after the owner's review
-# (plan Amendment 4); the outcome under the original rule is kept in `original`.
+# (plan Amendment 4), as were H4 and H5 (Amendment 6); the outcome under the original rule is kept in `original`.
 def width_by_percentile(summ: pd.DataFrame, kind: str, c: int) -> pd.DataFrame:
     pt = summ["pct_pt"].astype(int)
     b = pd.cut(pt, list(range(0, 101, 5)), labels=[f"{i + 1}-{i + 5}" for i in range(0, 100, 5)])
@@ -731,7 +731,7 @@ def width_by_percentile(summ: pd.DataFrame, kind: str, c: int) -> pd.DataFrame:
                          "mean SD": summ["sd"].groupby(b, observed=True).mean(), f"ambiguous at {c} (%)": 100 * amb.groupby(b, observed=True).mean()})
 
 
-def hypotheses(summ: dict[str, pd.DataFrame], cov: pd.DataFrame, loo: dict[str, pd.DataFrame], vs: dict, curves: dict[str, pd.DataFrame] | None = None) -> list[dict]:
+def hypotheses(summ: dict[str, pd.DataFrame], cov: pd.DataFrame, loo: dict[str, pd.DataFrame], vs: dict, curves: dict[str, pd.DataFrame] | None = None, F: dict | None = None) -> list[dict]:
     H = []
     # H1: ambiguity concentrates in low-homeownership block groups (ADI, c = 85)
     A = summ["adi_cov"]
@@ -791,6 +791,10 @@ def hypotheses(summ: dict[str, pd.DataFrame], cov: pd.DataFrame, loo: dict[str, 
     v3 = "supported" if (allred and all(f[1] for f in flags)) else ("mixed" if anyred else "not supported")
     H.append({"id": "H3", "claim": "Shrinkage reduces but does not remove ambiguity", "rule": "ambiguous counts (0.2-0.8), covariance mode, shrinkage on vs off, at each primary cutoff; supported if on < off everywhere and on > 0, mixed if reduced at some cutoffs only, else not supported",
               "verdict": v3, "numbers": "; ".join(parts) + " (shrinkage changes the point estimates and the scored percentile distribution as well, so this compares the two complete pipelines)"})
+    from tractwise.adi import followup as FU
+
+    if F and F["rn"]:
+        H[-1]["numbers"] += ". " + FU.h3_numbers(F, summ, cov)
     # H4: CDI ambiguity is spread across inputs rather than concentrated in the medians
     def med_share(idx, kind):
         d = loo[idx]
@@ -800,18 +804,22 @@ def hypotheses(summ: dict[str, pd.DataFrame], cov: pd.DataFrame, loo: dict[str, 
     mc_, tc, nc = med_share("cdi", "cdi")
     cond = (mc_ < ma, tc < 0.4)
     v4 = "supported" if all(cond) else ("mixed" if any(cond) else "not supported")
-    H.append({"id": "H4", "claim": "Because the CDI standardizes inputs, its ambiguity is spread across inputs rather than concentrated in the medians",
-              "rule": "leave-one-input-noise-out, normalized shares among ambiguous block groups; supported if the four medians' combined share is smaller for the CDI than the ADI and the CDI's largest single-input share < 0.40; mixed if one holds",
-              "verdict": v4, "numbers": f"medians' combined share: ADI {ma:.2f}, CDI {mc_:.2f}; largest single input: ADI {na} {ta:.2f}, CDI {nc} {tc:.2f}"})
+    orig4 = (f"original rule: {v4} (medians' combined share: ADI {ma:.2f}, CDI {mc_:.2f}; largest single input: ADI {na} {ta:.2f}, CDI {nc} {tc:.2f}). "
+             "Rule: leave-one-input-noise-out, normalized shares among ambiguous block groups; supported if the four medians' combined share is smaller for the CDI than the ADI and the CDI's largest single-input share < 0.40; mixed if one holds")
+    H.append({"id": "H4", "claim": FU.H4_CLAIM + " (revised after review; original H4: because the CDI standardizes inputs, its ambiguity is spread across inputs rather than concentrated in the medians)",
+              "rule": "descriptive covariance-based shares of sampling variability by input group, beside shares of score variation, and a controlled comparison on identical inputs at a common cutoff (section 6); no pass/fail rule",
+              "verdict": "descriptive", "numbers": FU.h4_numbers(F) if F else "See section 6", "original": orig4})
     # H5: ADI-CDI disagreement driven by standardization
     J = overlap_table(summ)
     ja = J[(J["set"] == "flagged") & (J["A"] == "ADI >= 85") & (J["B"] == "CDI > 85")]["Jaccard"].iloc[0]
     jz = J[(J["set"] == "flagged") & (J["A"] == "z-ADI >= 85") & (J["B"] == "CDI > 85")]["Jaccard"].iloc[0]
     dr, dj = vs["zadi_cdi"] - vs["adi_cdi"], jz - ja
     v5 = "supported" if (dr >= 0.10 and dj >= 0.10) else ("not supported" if dr < 0.03 else "mixed")
-    H.append({"id": "H5", "claim": "The ADI-CDI disagreement at their cutoffs is driven mostly by standardization, not by data",
-              "rule": "Spearman (on point percentiles) and Jaccard of flagged sets (ADI >= 85 vs CDI > 85) with the unstandardized vs z-scored ADI; supported if Spearman rises >= 0.10 and Jaccard rises >= 0.10, not supported if Spearman rises < 0.03, else mixed",
-              "verdict": v5, "numbers": f"Spearman ADI-CDI {vs['adi_cdi']:.3f} -> z-ADI-CDI {vs['zadi_cdi']:.3f}; Jaccard {ja:.3f} -> {jz:.3f} (A1, official ADI: 0.74 -> 0.97 on raw scores)"})
+    orig5 = (f"original rule: {v5} (Spearman ADI-CDI {vs['adi_cdi']:.3f} -> z-ADI-CDI {vs['zadi_cdi']:.3f}; Jaccard {ja:.3f} -> {jz:.3f}). "
+             "Rule: Spearman (on point percentiles) and Jaccard of flagged sets (ADI >= 85 vs CDI > 85) with the unstandardized vs z-scored ADI; supported if Spearman rises >= 0.10 and Jaccard rises >= 0.10, not supported if Spearman rises < 0.03, else mixed")
+    H.append({"id": "H5", "claim": FU.H5_CLAIM + " (revised after review; original H5: the ADI-CDI disagreement at their cutoffs is driven mostly by standardization, not by data)",
+              "rule": "descriptive context replicating prior work: share of disagreements removed at a common cutoff (> c), the reverse direction, and a comparison with sampling noise (section 7); no pass/fail rule",
+              "verdict": "descriptive", "numbers": FU.h5_numbers(F) if F else "See section 7", "original": orig5})
     return H
 
 
@@ -919,7 +927,10 @@ def build_report(year: int = YEAR) -> str:  # noqa: C901
     curves = {k: cutoff_curve(f"{k}_cov", summ[f"{k}_cov"], year) for k in ("cdi", "adi")}
     fig_name = "cutoff_sensitivity.png"
     cutoff_figure(curves, paths.ROOT / "reports" / FIG_DIR / fig_name)
-    H = hypotheses(summ, cov, loo, vs, curves)
+    from tractwise.adi import followup as FU
+
+    F = FU.load(year)
+    H = hypotheses(summ, cov, loo, vs, curves, F)
     head = _headline_table(summ, cov)
     hm = metrics_table(summ, cov, ["adi_cov", "adi_ind", "cdi_cov", "cdi_ind"])
 
@@ -928,7 +939,7 @@ def build_report(year: int = YEAR) -> str:  # noqa: C901
 
     L = []
     L.append("# A3 - Results: how reliably do ACS-based indices classify block groups at policy cutoffs?\n")
-    L.append("*Generated by `tractwise adi a3-report` (edit `src/tractwise/adi/a3.py`, not this file) from the cached outputs of `tractwise adi a3-run`. Aggregates and tables from our reconstruction only: Neighborhood Atlas values are never reproduced, and per-block-group outputs stay in the gitignored `data/` tree. ACS 2020-2024, 50 states + DC + Puerto Rico, seed 20261228, N = 5,000 draws.*\n")
+    L.append("*Generated by `tractwise adi a3-report` (edit `src/tractwise/adi/a3.py`, not this file) from the cached outputs of `tractwise adi a3-run`, `h4-run`, `h5-run` and `refnoise-run`. Aggregates and tables from our reconstruction only: Neighborhood Atlas values are never reproduced, and per-block-group outputs stay in the gitignored `data/` tree. ACS 2020-2024, 50 states + DC + Puerto Rico, seed 20261228, N = 5,000 draws.*\n")
     L.append(f"> **ADI fidelity statement (applies to every ADI number below):** {FIDELITY}. "
              "CDI = computed with the CMS-published SAS logic (no official file for this vintage). Ambiguous does not mean wrong: it means the classification of the block group would flip in 20-80% of ACS samples under the stated assumptions.\n")
     L.append("## 0. Result\n")
@@ -936,6 +947,7 @@ def build_report(year: int = YEAR) -> str:  # noqa: C901
              f"({g('adi_cov', '>=85', 'exp_misclass_vs_point'):,.0f} vs the point-estimate class), {g('adi_cov', '>=85', 'flagged_point'):,} flagged at the point estimate; **ADI >= 90: {g('adi_cov', '>=90', 'ambiguous_0.2-0.8'):,}** ambiguous, {g('adi_cov', '>=90', 'exp_misclass_sym'):,.0f} expected misclassifications.\n"
              f"* **CDI > 80: {g('cdi_cov', '>80', 'ambiguous_0.2-0.8'):,} of {g('cdi_cov', '>80', 'n'):,} ambiguous**, expected misclassifications {g('cdi_cov', '>80', 'exp_misclass_sym'):,.0f} ({g('cdi_cov', '>80', 'exp_misclass_vs_point'):,.0f} vs point class), {g('cdi_cov', '>80', 'flagged_point'):,} flagged.\n"
              f"* Independent draws (plan v1, labelled sensitivity): ADI >= 85 {g('adi_ind', '>=85', 'ambiguous_0.2-0.8'):,} ambiguous / {g('adi_ind', '>=85', 'exp_misclass_sym'):,.0f} expected; ADI >= 90 {g('adi_ind', '>=90', 'ambiguous_0.2-0.8'):,} / {g('adi_ind', '>=90', 'exp_misclass_sym'):,.0f}; CDI > 80 {g('cdi_ind', '>80', 'ambiguous_0.2-0.8'):,} / {g('cdi_ind', '>80', 'exp_misclass_sym'):,.0f}. The gap between modes is itself a result (section 3).\n"
+             + FU.headline(F, summ, cov) +
              "* Hypotheses: " + "; ".join(f"{h['id']} {h['verdict']}" for h in H) + " (section 8).\n"
              f"* Wall-clock (stage 1): " + "; ".join(f"{n} {t['minutes']:.1f} min" for n, t in tim.items()) + ".\n")
     L.append("## 1. Runs, seeds and fingerprints\n")
@@ -945,7 +957,7 @@ def build_report(year: int = YEAR) -> str:  # noqa: C901
         rows.append({"run": n, "description": r.label, "draw mode": r.mode, "draws": m["n_draws"], "seed": str(m["seed"]), "scored BGs": m["n_scored"], "spec fingerprint": m["fingerprint"],
                      "wall-clock (min)": tim.get(n, {}).get("minutes", float("nan")), "store (MB)": tim.get(n, {}).get("store_MB", float("nan")), "git HEAD at run": m["meta"].get("git_head", "")})
     L.append(_tab(pd.DataFrame(rows), {"wall-clock (min)": 1, "store (MB)": 0}) + "\n")
-    L.append("Draw d depends only on (seed, d) (`SeedSequence(20261228).spawn(5000)[d]`); stores are `uint8` percentile matrices (draws x scored block groups) under `data/interim/adi/mc/` (gitignored). The shrinkage-off and z-scored ADI runs are the minimum needed for H3 and RQ8/H5; no other A4 sensitivity was run.\n")
+    L.append("Draw d depends only on (seed, d) (`SeedSequence(20261228).spawn(5000)[d]`); stores are `uint8` percentile matrices (draws x scored block groups) under `data/interim/adi/mc/` (gitignored). The shrinkage-off and z-scored ADI runs are the minimum needed for H3 and RQ8/H5; no other A4 sensitivity was run at that stage. The reference-noise runs are in section 8.5. The noise draws of `adiz_cov` are no longer used (section 6.4).\n")
     L.append("## 2. Gates and sanity checks\n")
     zrows = [{"run": n, "zero-noise percentile identical to pipeline": f"{metas[n]['meta']['zero_noise_gate']['n_equal']:,} / {metas[n]['meta']['zero_noise_gate']['n']:,}"} for n in RUNS]
     L.append(_tab(pd.DataFrame(zrows)) + "\n")
@@ -1005,24 +1017,11 @@ def build_report(year: int = YEAR) -> str:  # noqa: C901
     L.append(_tab(pd.DataFrame(rows), {"areas": 0}) + "\n")
     L.append("The 40% and 20% thresholds are illustrative only. `P(share >= t)` is the share of draws in which the area's share of population in ADI >= 85 block groups is at least t. "
              "The point estimate can fall slightly outside its own 95% interval (as nationally above): every draw flags the same number of block groups by construction, but noise changes *which* ones, and population-weighted shares shift a little (noisier, smaller block groups move across the cutoff more easily). County and state tables are cached under `data/interim/adi/a3/`; they are aggregates of our reconstruction and are not committed.\n")
-    L.append("## 6. Variance decomposition\n")
-    L.append("**Leave-one-input-noise-out** (covariance mode, first 300 draws of the headline seed as common random numbers): the reduction in the variance of the percentile across draws when input j is held at its point estimate, relative to the all-noisy variance, summed over block groups; the normalized share divides by the sum over inputs (the reductions need not add to 1 because inputs are correlated). "
-             "**Covariance-based variance share** of the unstandardized score at the point estimate (A0 definition): cov(w_j x_j, score) / var(score).\n")
-    for idx in ("adi", "cdi"):
-        vsh = json.loads((ROOT / f"varshare_{idx}_cov.json").read_text())
-        d = loo[idx].copy()
-        d["covariance-based score variance share"] = pd.Series(vsh)
-        d["is a median (no replicates)"] = [("yes" if i in MEDIANS[idx] else "") for i in d.index]
-        d = d[["is a median (no replicates)", "reduction, all BGs", "normalized share, all", "reduction, ambiguous BGs", "normalized share, ambiguous", "covariance-based score variance share"]]
-        L.append(f"**{idx.upper()}** (ambiguous = 0.2-0.8 at {'>= 85' if idx == 'adi' else '> 80'})" + (" - fidelity statement applies" if idx == "adi" else "") + "\n\n" + _tab(d.sort_values("normalized share, ambiguous", ascending=False), 3, index=True) + "\n")
-    L.append("## 7. RQ8: ADI vs CDI overlap (and the standardized-input ADI)\n")
-    L.append(f"Spearman correlation of point-estimate percentiles on the {vs['n']:,} block groups scored by both: ADI (reconstruction) vs CDI **{vs['adi_cdi']:.3f}**; z-scored ADI vs CDI **{vs['zadi_cdi']:.3f}**; ADI vs z-scored ADI {vs['adi_zadi']:.3f}. "
-             "For reference, A1 found 0.74 (official ADI vs CDI) and 0.97 (z-scored ADI inputs vs CDI) on raw scores. z-scored ADI = Singh coefficients applied to inputs standardized over the scored block groups (constants fixed across draws, as for the CDI).\n")
-    L.append(_tab(overlap_table(summ).rename(columns={"|A|": "order(A)", "|B|": "order(B)", "P(B | A) (%)": "P(B given A) (%)"}),
-                  {"Jaccard": 3, "agreement (%)": 2, "P(B given A) (%)": 1, "order(A)": 0, "order(B)": 0, "A and B": 0, "block groups compared": 0}) + "\n")
+    L.append(FU.h4_section(F, loo))
+    L.append(FU.h5_section(F))
     L.append("## 8. Hypotheses\n")
     L.append("The numeric rules were written into `hypotheses()` before the results were read. The hypotheses themselves were formed after A0 and A1, which had already shown that the dollar medians dominate the ADI and that standardization closes most of the ADI-CDI gap (plan section 9). "
-             "**H1 and H2 were revised after the owner reviewed the results (2026-12-30, plan Amendment 4) and are reported descriptively;** their outcomes under the original rules are listed below the table. H3-H5 keep their original rules and verdicts.\n")
+             "**H1, H2, H4 and H5 were revised after the owner reviewed the results (2026-12-30, plan Amendments 4 and 6) and are reported descriptively;** their outcomes under the original rules are listed below the table. H3 keeps its original rule and verdict, which refer to fixed tract values; the reference-noise results are added beside it.\n")
     L.append(_tab(pd.DataFrame([{"": h["id"], "claim": h["claim"], "verdict": h["verdict"].upper(), "numbers": h["numbers"]} for h in H])) + "\n")
     for h in H:
         L.append(f"* **{h['id']} - {h['verdict']}.** Rule: {h['rule']}." + (f" For the record, {h['original']}." if h.get("original") else "") + "\n")
@@ -1059,17 +1058,19 @@ def build_report(year: int = YEAR) -> str:  # noqa: C901
     L.append("**ADI** (c = 85; fidelity statement applies)\n\n" + _tab(width_by_percentile(summ["adi_cov"], "adi", 85), {"block groups": 0}, index=True) + "\n")
     L.append("**CDI** (c = 80)\n\n" + _tab(width_by_percentile(summ["cdi_cov"], "cdi", 80), {"block groups": 0}, index=True) + "\n")
     L.append(_noise_section(summ, year))
+    if F["rn"]:
+        L.append(FU.rn_section(F, summ, cov, curves, year))
     L.append("## 9. Caveats that apply to every result\n")
     L.append("* **ADI is a reconstruction** (Spearman 0.9897 with the published 2024 ranks; top sets overlap with Jaccard 0.85 / 0.82). Results describe the stability of our reconstruction of the ADI, not of the Atlas file.\n"
              "* **Medians** (income, home value, rent, mortgage) have no block-group replicates: they are drawn independently with SE = published MOE / 1.645, CV borrowed from similar block groups where the MOE is missing (e.g. top-coded home values), and the tract/county SE (a lower bound) where the block-group value was imputed. They dominate ADI uncertainty, so ADI ambiguity is conditional on these SEs (the M2 sensitivity is reported separately in `reports/A4_M2.md`).\n"
              "* **North Dakota**: block-group replicates for B23025 (unemployment) could not be downloaded from the Census host; ND unemployment SEs use the approximation.\n"
-             "* **Held fixed across draws**: scored set, shrinkage weights and tract/county reference values, suppression flags, CDI PCA weights and standardization constants. Ambiguity is more likely a floor than an overstatement.\n"
-             "* **Neighbouring block groups** are independent in every draw; the medians are independent of the other inputs.\n"
+             "* **Held fixed across draws**: scored set, shrinkage weights and tract/county reference values, suppression flags, CDI PCA weights and standardization constants. Ambiguity is more likely a floor than an overstatement; section 8.5 measures the effect of releasing the tract values and shrinkage weights.\n"
+             "* **Neighbouring block groups** are drawn independently; the medians are independent of the other inputs.\n"
              "* **Ambiguous is not wrong**: expected misclassification counts are shown beside ambiguous counts; the two answer different questions. Population-weighted versions use ACS population (total and 65+) as a stand-in for beneficiaries; no outcome or beneficiary data are used.\n"
              "* Independent draws (plan v1) are a labelled sensitivity; the covariance mode (Gaussian copula over truncated-normal marginals, replicate covariance) is the headline per owner decision after A2.\n")
     L.append("## 10. Open questions for the owner (A3 checkpoint; waiting for review)\n")
-    L.append("1. H1 and H2 were revised after review (section 8). Do the H3-H5 rules or wording need changes? Should the exploratory score-noise analysis for H2 (section 8.4) go into the paper's supplement?\n"
-             "2. M2 has been run (`reports/A4_M2.md`). The 2019-2023 CDI vintage is next after the hypothesis review; which other A4 sensitivities should follow?\n"
+    L.append("1. Should a reference-noise run (section 8.5) become the headline, stay a sensitivity, or be reported as a range? If it is adopted, should shrinkage weights be recomputed in each draw? Should H3 become descriptive like the other hypotheses?\n"
+             "2. M2 has been run (`reports/A4_M2.md`). Which sensitivity comes next: the TEAM specification differences (`docs/team_cdi_check.md`), the 2019-2023 CDI vintage, or another A4 item? Should the exploratory score-noise analysis (section 8.4) go into the supplement?\n"
              "3. RQ6: are county/state shares of population in ADI >= 85 block groups worth presenting beyond a threshold illustration?\n"
              "4. Which ambiguity band (0.2-0.8 or 0.1-0.9) should be the headline in the abstract? Both are reported; the p-bins table lets readers choose.\n"
              "5. The 2020 Atlas-vintage replication and the independent-draw sensitivity at other cutoffs have not been run (A4).\n")

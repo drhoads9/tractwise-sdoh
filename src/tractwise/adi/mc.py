@@ -128,13 +128,50 @@ def draw_x(spec: McSpec, rng: np.random.Generator, active: np.ndarray | None = N
     return x
 
 
+def fast_drawer(spec: McSpec):
+    """Callable rng -> draw, identical to `draw_x(spec, rng, cov=True)`, with the constants of the copula step computed once."""
+    if spec.cov_A is None:
+        return lambda rng: draw_x(spec, rng, cov=True)
+    cc = spec.cov_cols
+    sig = spec.cov_sd if spec.cov_sd is not None else np.sqrt(np.einsum("mkl,mkl->mk", spec.cov_A, spec.cov_A, dtype=np.float64))
+    lo, hi = spec.lo[cc], spec.hi[cc]
+    m = np.clip(spec.mu[:, cc], lo, hi)
+    s = np.where(sig > 0, sig, 1.0)
+    fa, fb = ndtr((lo - m) / s), ndtr((hi - m) / s)
+    span, on = fb - fa, sig > 0
+
+    def draw(rng):
+        x = truncated_normal(spec.mu, spec.se_ind, spec.lo, spec.hi, rng)
+        z = rng.standard_normal((spec.m, len(cc))).astype(np.float32)
+        noise = np.einsum("mkl,ml->mk", spec.cov_A, z).astype(np.float64)
+        q = np.clip(fa + ndtr(noise / s) * span, 1e-300, 1 - 1e-16)
+        y = np.where(sig > 0, np.clip(m + s * ndtri(q), lo, hi), m)
+        x[:, cc] = np.where(on, y, x[:, cc])
+        return x
+
+    return draw
+
+
+def check_ref_noise(spec: McSpec) -> None:
+    """Reference noise needs `zse` and `tract_idx`; `zse` must be finite wherever an input is shrunk."""
+    if spec.zse is None or spec.tract_idx is None:
+        raise ValueError(f"ref_noise requested but spec {spec.name!r} has no zse / tract_idx")
+    if not np.isfinite(spec.zse[spec.w < 1]).all():
+        raise ValueError(f"ref_noise requested but spec {spec.name!r} has missing zse for shrunk inputs")
+
+
 def draw_score(spec: McSpec, rng: np.random.Generator, active: np.ndarray | None = None, ref_noise: bool = False, cov: bool = False) -> np.ndarray:
-    """One draw -> score vector before ranking."""
+    """One draw -> score vector before ranking. `ref_noise` adds independent noise to each tract reference (one draw per tract), bounded like the inputs;
+    unshrunk inputs get none. Noise shared with the block groups is in `refnoise.py`."""
+    if ref_noise:
+        check_ref_noise(spec)
     x = draw_x(spec, rng, active, ref_noise=False, cov=cov)
     z = spec.Z
-    if ref_noise and spec.zse is not None:
+    if ref_noise:
         nt = int(spec.tract_idx.max()) + 1
-        z = z + spec.zse * rng.standard_normal((nt, spec.Z.shape[1]))[spec.tract_idx]
+        shrunk = spec.w < 1
+        zse = np.where(shrunk, spec.zse, 0.0)
+        z = np.where(shrunk, np.clip(z + zse * rng.standard_normal((nt, spec.Z.shape[1]))[spec.tract_idx], spec.lo, spec.hi), z)
     x = spec.w * x + (1.0 - spec.w) * z
     for c in spec.log_cols:
         x[:, c] = np.log(x[:, c])
@@ -203,6 +240,8 @@ def _work(args):
 def run(spec: McSpec, store: Path, n_draws: int, seed: int, *, active: list[str] | None = None, ref_noise: bool = False, cov: bool = False, n_jobs: int = 6,
         log=print) -> Path:
     """Run all draws and write the uint8 rank store. Returns the store directory."""
+    if ref_noise:
+        check_ref_noise(spec)
     store = Path(store)
     store.mkdir(parents=True, exist_ok=True)
     act = None if active is None else np.array([c in active for c in spec.cols])
