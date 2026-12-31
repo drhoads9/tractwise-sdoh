@@ -100,7 +100,7 @@ def cmd_construct_convergent(args: argparse.Namespace) -> int:
     ds = load_dataset(sub, args.acs_year, with_se=args.acs_year == 2024)
     adi = None
     if args.adi and args.acs_year == 2024:  # ADI 2024 v4.0.1 is built on ACS 2020-2024; not vintage-matched to other runs
-        from tractwise.construct.adi import load_adi_tracts
+        from tractwise.adi.official import load_adi_tracts
 
         adi = load_adi_tracts(args.adi if args.adi != "auto" else None)
         print("ADI coverage:", adi.attrs["coverage"])
@@ -198,7 +198,7 @@ def cmd_housing3b_b(args: argparse.Namespace) -> int:
     if args.mc:
         run_mc_all(reg, args.acs_year, ds, r["built"], n_draws=args.draws)
     if args.convergent:
-        from tractwise.construct.adi import load_adi_tracts
+        from tractwise.adi.official import load_adi_tracts
         from tractwise.construct.housing3b import load_cfg
         from tractwise.construct.housing3b_composite import build_composites, load_decisions
         from tractwise.construct.run_housing3b import candidate_names
@@ -268,17 +268,284 @@ def cmd_validate_vre(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_inventory(args: argparse.Namespace) -> int:
-    from tractwise.inventory import write_report_a
+def cmd_adi_verify(args: argparse.Namespace) -> int:
+    from tractwise.adi.inputs import assert_labels
 
-    path = write_report_a(load_registry(), args.acs_year, compare_vintages=args.compare_vintages)
-    print(f"wrote {path}")
+    df = assert_labels(args.acs_year)
+    print(f"OK: {len(df)} ADI cell assertions passed for ACS 5-year {args.acs_year}")
+    return 0
+
+
+def cmd_adi_fetch(args: argparse.Namespace) -> int:
+    from tractwise import paths
+    from tractwise.adi import bg_fetch
+    from tractwise.adi.inputs import all_cells, assert_labels
+
+    assert_labels(args.acs_year)
+    states = _states(args.states)
+    out = paths.INTERIM_DIR / "adi"
+    out.mkdir(parents=True, exist_ok=True)
+    from tractwise.adi.inputs import aux_for, drop_for, load_inputs
+
+    cells = list(dict.fromkeys([k for i in load_inputs() if i.id not in drop_for(args.acs_year) for k in i.cells] + list(aux_for(args.acs_year))))
+    bg = bg_fetch.fetch(args.acs_year, cells, geo="bg", states=states, workers=args.workers)
+    bg.to_parquet(out / f"bg_acs{args.acs_year}_raw.parquet")
+    print(f"block groups: {len(bg):,} x {bg.shape[1]} columns")
+    med = ["B19113_001", "B19013_001", "B25077_001", "B25064_001", "B25088_002"]
+    # tract values of every ADI input are also needed for per-tract shrinkage of proportion inputs (A1)
+    for geo, use in (("tract", cells), ("county", med)):
+        d = bg_fetch.fetch(args.acs_year, use, geo=geo, states=states, workers=args.workers, verbose=False)
+        d.to_parquet(out / f"{geo}_{'allcells' if geo == 'tract' else 'medians'}_acs{args.acs_year}_raw.parquet")
+        print(f"{geo}: {len(d):,} rows")
+    return 0
+
+
+def cmd_adi_a1(args: argparse.Namespace) -> int:
+    from tractwise import paths
+    from tractwise.adi import a1
+
+    text = a1.build_report(primary=args.acs_year)
+    out = paths.ROOT / "reports" / "A1_reconstruction.md"
+    out.write_text(text, encoding="utf-8")
+    print(f"wrote {out} ({len(text.splitlines())} lines)")
+    return 0
+
+
+def cmd_adi_a2(args: argparse.Namespace) -> int:
+    from tractwise import paths
+    from tractwise.adi import a2
+
+    text = a2.build_report(year=args.acs_year)
+    out = paths.ROOT / "reports" / "A2_uncertainty.md"
+    out.write_text(text, encoding="utf-8")
+    print(f"wrote {out} ({len(text.splitlines())} lines)")
+    return 0
+
+
+def cmd_adi_a3_run(args: argparse.Namespace) -> int:
+    from tractwise.adi import a3
+
+    a3.run_all(year=args.acs_year, only=args.only, n=args.n_draws, skip_loo=args.skip_loo)
+    return 0
+
+
+def cmd_adi_a3_score_noise(args: argparse.Namespace) -> int:
+    from tractwise.adi import a3
+
+    for name in ("cdi_cov", "adi_cov"):
+        a3.run_score_noise(name, year=args.acs_year, n=args.n_draws)
+    return 0
+
+
+def cmd_adi_h4_run(args: argparse.Namespace) -> int:
+    from tractwise.adi import h4
+
+    h4.run_all(year=args.acs_year, n=args.n_draws)
+    return 0
+
+
+def cmd_adi_h5_run(args: argparse.Namespace) -> int:
+    from tractwise.adi import h5
+
+    h5.run_all(year=args.acs_year)
+    return 0
+
+
+def cmd_adi_refnoise_run(args: argparse.Namespace) -> int:
+    from tractwise.adi import h5, refnoise
+
+    refnoise.run_all(year=args.acs_year, n=args.n_draws)
+    h5.run_all(year=args.acs_year)
+    return 0
+
+
+def cmd_adi_a3_report(args: argparse.Namespace) -> int:
+    from tractwise import paths
+    from tractwise.adi import a3
+
+    text = a3.build_report(year=args.acs_year)
+    out = paths.ROOT / "reports" / "A3_results.md"
+    out.write_text(text, encoding="utf-8")
+    print(f"wrote {out} ({len(text.splitlines())} lines)")
+    return 0
+
+
+def cmd_adi_m2_run(args: argparse.Namespace) -> int:
+    from tractwise.adi import m2
+
+    m2.run_all(year=args.acs_year, only=args.only, n=args.n_draws)
+    return 0
+
+
+def cmd_adi_m2_report(args: argparse.Namespace) -> int:
+    from tractwise import paths
+    from tractwise.adi import m2
+
+    text = m2.build_report(year=args.acs_year)
+    out = paths.ROOT / "reports" / "A4_M2.md"
+    out.write_text(text, encoding="utf-8")
+    print(f"wrote {out} ({len(text.splitlines())} lines)")
+    return 0
+
+
+def cmd_adi_rep(args: argparse.Namespace) -> int:
+    from tractwise.adi import rep
+
+    tabs = sorted(set(rep.tables_for("adi")) | set(rep.tables_for("cdi")))
+    rep.download(tabs, args.acs_year)
+    for kind in ("adi", "cdi"):
+        rep.all_replicate_se(kind, args.acs_year)
+        rep.joint_cov(kind, args.acs_year)
+    print("replicate SEs and covariances cached")
+    return 0
+
+
+def cmd_adi_a0(args: argparse.Namespace) -> int:
+    from tractwise import paths
+    from tractwise.adi import a0
+
+    text = a0.build_report(args.acs_year)
+    out = paths.ROOT / "reports" / "A0_feasibility.md"
+    out.write_text(text, encoding="utf-8")
+    print(f"wrote {out}")
+    return 0
+
+
+def cmd_cdi_verify(args: argparse.Namespace) -> int:
+    from tractwise.cdi import build as construct
+
+    df = construct.assert_labels(args.acs_year)
+    print(f"OK: {len(df)} CDI cell assertions passed for ACS 5-year {args.acs_year}")
+    return 0
+
+
+def cmd_cdi_team_compare(args: argparse.Namespace) -> int:
+    from tractwise.cdi import team
+
+    team.fetch_extra(args.acs_year, workers=args.workers)
+    payload = team.run(args.acs_year)
+    u = payload["comparisons"]["team_unlogged"]
+    print(f"SAS vs TEAM (unlogged): Spearman {u['spearman_both']:.3f}; >80 disagreements {u['disagree_among_common']:,} of {u['scored_both']:,}")
+    return 0
+
+
+def cmd_cdi_team_report(args: argparse.Namespace) -> int:
+    from tractwise.cdi import team
+
+    print(f"wrote {team.write_report(args.acs_year)}")
+    return 0
+
+
+def cmd_cdi_fetch(args: argparse.Namespace) -> int:
+    from tractwise import paths
+    from tractwise.adi import bg_fetch
+    from tractwise.cdi import build as construct
+
+    construct.assert_labels(args.acs_year)
+    out = paths.INTERIM_DIR / "cdi"
+    out.mkdir(parents=True, exist_ok=True)
+    states = _states(args.states)
+    cells = construct.all_cells()
+    for geo in args.geos.split(","):
+        use = cells if geo == "bg" else construct.all_cells(include_suppression=False)
+        d = bg_fetch.fetch(args.acs_year, use, geo=geo, states=states, workers=args.workers, verbose=False)
+        d.to_parquet(out / f"{geo}_acs{args.acs_year}_raw.parquet")
+        print(f"{geo}: {len(d):,} rows x {d.shape[1]} columns")
     return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="tractwise", description="Tract-level SDOH index toolkit.")
+    p = argparse.ArgumentParser(prog="tractwise", description="Tractwise: ACS data, uncertainty propagation and area-deprivation index research.")
     sub = p.add_subparsers(dest="command", required=True)
+
+    adi = sub.add_parser("adi", help="Paper A: ADI inputs, reconstruction and uncertainty")
+    asub = adi.add_subparsers(dest="adi_command", required=True)
+    sp = asub.add_parser("verify-labels", help="Label assertion for the 17 ADI inputs")
+    sp.add_argument("--acs-year", type=int, default=2024)
+    sp.set_defaults(func=cmd_adi_verify)
+    sp = asub.add_parser("fetch", help="Fetch block-group (and tract/county median) ACS data for the ADI inputs, incl. PR")
+    sp.add_argument("--acs-year", type=int, default=2024)
+    sp.add_argument("--states", default="", help="Comma-separated state FIPS (default all incl. 72)")
+    sp.add_argument("--workers", type=int, default=4)
+    sp.set_defaults(func=cmd_adi_fetch)
+
+    sp = asub.add_parser("a1-report", help="Generate reports/A1_reconstruction.md (fidelity gate + CDI A1b)")
+    sp.add_argument("--acs-year", type=int, default=2024, help="primary Atlas vintage / ACS year")
+    sp.set_defaults(func=cmd_adi_a1)
+
+    sp = asub.add_parser("a2-report", help="Generate reports/A2_uncertainty.md (engine validation; development seeds only)")
+    sp.add_argument("--acs-year", type=int, default=2024)
+    sp.set_defaults(func=cmd_adi_a2)
+
+    sp = asub.add_parser("a3-run", help="A3 headline national Monte Carlo runs (seed 20261228, N=5000) and cached summaries")
+    sp.add_argument("--acs-year", type=int, default=2024)
+    sp.add_argument("--only", nargs="*", default=None, help="subset of runs (e.g. adi_cov cdi_cov)")
+    sp.add_argument("--n-draws", type=int, default=5000)
+    sp.add_argument("--skip-loo", action="store_true")
+    sp.set_defaults(func=cmd_adi_a3_run)
+
+    sp = asub.add_parser("a3-score-noise", help="Exploratory score-scale noise for H2 (first 500 headline draws)")
+    sp.add_argument("--acs-year", type=int, default=2024)
+    sp.add_argument("--n-draws", type=int, default=500)
+    sp.set_defaults(func=cmd_adi_a3_score_noise)
+
+    sp = asub.add_parser("h4-run", help="H4: covariance-based noise shares and controlled standardization comparison (first 500 headline draws)")
+    sp.add_argument("--acs-year", type=int, default=2024)
+    sp.add_argument("--n-draws", type=int, default=500)
+    sp.set_defaults(func=cmd_adi_h4_run)
+
+    sp = asub.add_parser("h5-run", help="H5: ADI-CDI disagreement at a common cutoff and its comparison with sampling noise")
+    sp.add_argument("--acs-year", type=int, default=2024)
+    sp.set_defaults(func=cmd_adi_h5_run)
+
+    sp = asub.add_parser("refnoise-run", help="Reference noise: validate against replicates and run the tract-noise variants (N=5000)")
+    sp.add_argument("--acs-year", type=int, default=2024)
+    sp.add_argument("--n-draws", type=int, default=5000)
+    sp.set_defaults(func=cmd_adi_refnoise_run)
+
+    sp = asub.add_parser("a3-report", help="Generate reports/A3_results.md from the cached A3 stage")
+    sp.add_argument("--acs-year", type=int, default=2024)
+    sp.set_defaults(func=cmd_adi_a3_report)
+
+    sp = asub.add_parser("m2-run", help="M2 sensitivity: replicate-based median SEs (bin-interpolated replicate medians), national runs at the A3 headline settings")
+    sp.add_argument("--acs-year", type=int, default=2024)
+    sp.add_argument("--only", nargs="*", default=None, help="subset of runs (adi_m2joint cdi_m2joint adi_m2ind cdi_m2ind)")
+    sp.add_argument("--n-draws", type=int, default=5000)
+    sp.set_defaults(func=cmd_adi_m2_run)
+
+    sp = asub.add_parser("m2-report", help="Generate reports/A4_M2.md from the cached M2 stage")
+    sp.add_argument("--acs-year", type=int, default=2024)
+    sp.set_defaults(func=cmd_adi_m2_report)
+
+    sp = asub.add_parser("replicates", help="Download national block-group variance replicates and cache replicate SEs/covariances")
+    sp.add_argument("--acs-year", type=int, default=2024)
+    sp.set_defaults(func=cmd_adi_rep)
+
+    sp = asub.add_parser("a0-report", help="Generate reports/A0_feasibility.md")
+    sp.add_argument("--acs-year", type=int, default=2024)
+    sp.set_defaults(func=cmd_adi_a0)
+
+    cdi = sub.add_parser("cdi", help="Paper A: CMS Community Deprivation Index")
+    csub = cdi.add_subparsers(dest="cdi_command", required=True)
+    sp = csub.add_parser("verify-labels", help="Label assertion for the CDI components")
+    sp.add_argument("--acs-year", type=int, default=2019)
+    sp.set_defaults(func=cmd_cdi_verify)
+    sp = csub.add_parser("fetch", help="Fetch BG, tract, county and state ACS data for the CDI components")
+    sp.add_argument("--acs-year", type=int, default=2019)
+    sp.add_argument("--states", default="", help="Comma-separated state FIPS (default all incl. 72)")
+    sp.add_argument("--workers", type=int, default=4)
+    sp.add_argument("--geos", default="bg,tract,county,state", help="Subset of geographies to (re)fetch")
+    sp.set_defaults(func=cmd_cdi_fetch)
+    sp = csub.add_parser("team-compare", help="Point-estimate comparison of the SAS CDI with the September 2026 TEAM specification")
+    sp.add_argument("--acs-year", type=int, default=2024)
+    sp.add_argument("--workers", type=int, default=4)
+    sp.set_defaults(func=cmd_cdi_team_compare)
+    sp = csub.add_parser("team-report", help="Generate reports/A4_TEAM_spec.md from the cached TEAM comparison")
+    sp.add_argument("--acs-year", type=int, default=2024)
+    sp.set_defaults(func=cmd_cdi_team_report)
+
+    legacy = sub.add_parser("legacy", help="Frozen index-construction pipeline (retired by the 2026-12-16 pivot; see docs/pivot_triage.md)")
+    lsub = legacy.add_subparsers(dest="legacy_command", required=True)
 
     def add_year(sp: argparse.ArgumentParser) -> None:
         sp.add_argument("--acs-year", type=int, default=2024, help="ACS 5-year end year (default 2024 = 2020-2024)")
@@ -308,67 +575,67 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--k", type=int, default=200, help="Reference tracts for coded-income SE imputation (default 200)")
     sp.set_defaults(func=cmd_uncertainty)
 
-    sp = sub.add_parser("construct-domains", help="Phase 3: domain-level construction grid and diagnostics")
+    sp = lsub.add_parser("construct-domains", help="Phase 3: domain-level construction grid and diagnostics")
     add_year(sp)
     sp.add_argument("--domains", default="", help="Comma-separated domain names (default: all)")
     sp.set_defaults(func=cmd_construct_domains)
 
-    sp = sub.add_parser("construct-transport", help="Phase 3: transportation stratification grid")
+    sp = lsub.add_parser("construct-transport", help="Phase 3: transportation stratification grid")
     add_year(sp)
     sp.set_defaults(func=cmd_construct_transport)
 
-    sp = sub.add_parser("construct-composite", help="Phase 3: composite grid (domain method x composite method)")
+    sp = lsub.add_parser("construct-composite", help="Phase 3: composite grid (domain method x composite method)")
     add_year(sp)
     sp.set_defaults(func=cmd_construct_composite)
 
-    sp = sub.add_parser("fetch-replication", help="Phase 3: fetch and derive an earlier vintage for structural replication")
+    sp = lsub.add_parser("fetch-replication", help="Phase 3: fetch and derive an earlier vintage for structural replication")
     add_year(sp)
     sp.add_argument("--workers", type=int, default=4)
     sp.set_defaults(func=cmd_fetch_replication)
 
-    sp = sub.add_parser("construct-convergent", help="Phase 3: convergent validity vs SVI/SDI/(ADI)/poverty")
+    sp = lsub.add_parser("construct-convergent", help="Phase 3: convergent validity vs SVI/SDI/(ADI)/poverty")
     add_year(sp)
     sp.add_argument("--adi", default="", help="Path to the owner-downloaded ADI block-group file/folder, or 'auto' for data/raw/benchmarks/adi (2024 run only)")
     sp.set_defaults(func=cmd_construct_convergent)
 
-    sp = sub.add_parser("construct-stability", help="Phase 3: subgroup and vintage stability of loadings")
+    sp = lsub.add_parser("construct-stability", help="Phase 3: subgroup and vintage stability of loadings")
     add_year(sp)
     sp.add_argument("--replication-year", type=int, default=2019, help="Non-overlapping vintage (default 2019 = 2015-2019)")
     sp.add_argument("--refresh-year", type=int, default=2022, help="Overlapping vintage, descriptive only (default 2022)")
     sp.set_defaults(func=cmd_construct_stability)
 
-    sp = sub.add_parser("construct-mc", help="Phase 3: Monte Carlo reliability and stability for candidate specifications")
+    sp = lsub.add_parser("construct-mc", help="Phase 3: Monte Carlo reliability and stability for candidate specifications")
     add_year(sp)
     sp.add_argument("--draws", type=int, default=500)
     sp.add_argument("--seed", type=int, default=None)
     sp.set_defaults(func=cmd_construct_mc)
 
-    sp = sub.add_parser("construct-gate", help="Phase 3: justification gate for optional domains and candidates")
+    sp = lsub.add_parser("construct-gate", help="Phase 3: justification gate for optional domains and candidates")
     sp.set_defaults(func=cmd_construct_gate)
 
-    sp = sub.add_parser("construct-report-tables", help="Phase 3: changer tables and figures for Checkpoint B")
+    sp = lsub.add_parser("construct-report-tables", help="Phase 3: changer tables and figures for Checkpoint B")
     add_year(sp)
     sp.set_defaults(func=cmd_construct_report_tables)
 
-    sp = sub.add_parser("construct-report", help="Phase 3: write reports/B_construction.md")
+    sp = lsub.add_parser("construct-report", help="Phase 3: write reports/B_construction.md")
     sp.set_defaults(func=cmd_construct_report)
 
-    sp = sub.add_parser("housing3b-a", help="Phase 3b Part A: housing component variants (tests A, B, C)")
+    sp = lsub.add_parser("housing3b-a", help="Phase 3b Part A: housing component variants (tests A, B, C)")
     add_year(sp)
     sp.add_argument("--sets", default="", help="Comma-separated set names (default: all)")
     sp.set_defaults(func=cmd_housing3b_a)
 
-    sp = sub.add_parser("housing3b-b", help="Phase 3b Part B: composites, importance weights, comparisons (+ --mc, --convergent)")
+    sp = lsub.add_parser("housing3b-b", help="Phase 3b Part B: composites, importance weights, comparisons (+ --mc, --convergent)")
     add_year(sp)
     sp.add_argument("--mc", action="store_true")
     sp.add_argument("--draws", type=int, default=500)
     sp.add_argument("--convergent", action="store_true")
     sp.set_defaults(func=cmd_housing3b_b)
 
-    sp = sub.add_parser("housing3b-report", help="Phase 3b: write reports/B2_housing_composite.md")
+    sp = lsub.add_parser("housing3b-report", help="Phase 3b: write reports/B2_housing_composite.md")
     sp.set_defaults(func=cmd_housing3b_report)
 
-    sp = sub.add_parser("housing3b-svi", help="Phase 3b: SVI 2022 housing-item reproduction check on ACS 2022")
+    sp = lsub.add_parser("housing3b-svi", help="Phase 3b: SVI 2022 housing-item reproduction check on ACS 2022")
     sp.set_defaults(func=cmd_housing3b_svi)
 
     sp = sub.add_parser("mc-trial", help="Phase 2: Monte Carlo engine trial with the REFERENCE scorer (not the index)")
@@ -383,11 +650,6 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--download", action="store_true", help="download missing replicate zips first (throttled, ~850 MB)")
     sp.set_defaults(func=cmd_validate_vre)
 
-    sp = sub.add_parser("inventory", help="Write reports/A_data_inventory.md (Checkpoint A)")
-    add_year(sp)
-    sp.add_argument("--compare-vintages", default="2015,2019,2022,2023",
-                    help="Other vintages to report label availability for (comma-separated)")
-    sp.set_defaults(func=cmd_inventory)
     return p
 
 

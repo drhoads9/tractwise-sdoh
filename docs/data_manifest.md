@@ -23,7 +23,7 @@ are not yet written and `data/outcomes/` is empty).
 
 ## Auto-generated download summary
 
-Rewritten by `tractwise fetch` and `tractwise inventory`.
+Rewritten by `tractwise fetch` (the `inventory` command was removed in the 2026-12-28 pivot cleanup).
 
 <!-- BEGIN AUTO: raw-download-summary -->
 | Dataset | Files | Earliest retrieval (UTC) | Latest retrieval (UTC) | Base URL (query string and key omitted) |

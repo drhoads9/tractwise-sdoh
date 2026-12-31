@@ -1,24 +1,27 @@
 # Tractwise (tractwise-sdoh)
 
-Open, refreshable census tract-level Social Determinants of Health (SDOH) index built from ACS 5-year estimates, with ACS
-sampling uncertainty carried into the scores. The work plan, gates, and design decisions are in
-[`sdoh_index_agent_spec.md`](sdoh_index_agent_spec.md); running notes are in [`docs/`](docs/).
+Research code on **existing** area-deprivation indices (ADI, SVI, SDI): how ACS sampling error propagates into their scores and
+into the classifications made at policy cutoffs. The project originally set out to build a new tract-level SDOH index; that
+line was retired on 2026-12-16 (see [`docs/pivot_triage.md`](docs/pivot_triage.md) and the briefs in
+[`docs/paper_dev_instructions/`](docs/paper_dev_instructions/)). The pre-pivot state is tagged `pre-pivot-index-construction`.
 
-**Status: Phase 1 (data layer) complete; awaiting owner review at Checkpoint A** ([`reports/A_data_inventory.md`](reports/A_data_inventory.md)).
-Nothing here makes a predictive claim. The validation target is non-inferiority to established indices, to be tested only
-after the analysis plan is frozen.
+**Status:** Paper A (outcome-free; ADI classification ambiguity at the 85th/90th percentile cutoffs), phase A0 (feasibility).
+No public software release is planned. Nothing here makes a predictive or causal claim.
 
 ## Layout
 
 | Path | Purpose |
 |------|---------|
-| `config/variables.yaml` | Variable registry: every ACS cell, numerator/denominator, orientation, expected labels |
-| `config/legacy_definitions.yaml` | Pre-rewrite variable logic, kept only for the Report A diff |
-| `src/tractwise/` | Package (`acs/` fetch and label assertion, `geo/` RUCA and regions, `derive.py`, `exclusions.py`, `inventory.py`) |
-| `tests/` | Unit tests (`pytest`) |
-| `docs/` | `design_notes.md`, `open_questions.md`, `data_manifest.md` |
-| `reports/` | Checkpoint reports |
-| `data/` | Local raw/interim/processed data (gitignored) |
+| `src/tractwise/acs/` | ACS fetch (label-asserted, hashed cache), sentinel handling |
+| `src/tractwise/uncertainty/` | Approximation and replicate-based SEs, coded-median SE imputation, seeded Monte Carlo engine |
+| `src/tractwise/adi/` | Neighborhood Atlas ADI file loaders (Paper A reconstruction code goes here) |
+| `src/tractwise/geo/`, `benchmarks.py`, `provenance.py` | Connecticut keys, RUCA/regions, SVI/SDI/ADI comparator loaders, provenance manifest |
+| `src/tractwise/construct/` | **Frozen** index-construction code (kept for papers B/C/E); run through `tractwise legacy ...` |
+| `src/tractwise/{derive,exclusions,pipeline}.py` | Tract SDOH derivation (frozen, still imported by `uncertainty/`) |
+| `config/variables.yaml` | Tract SDOH variable registry (ACS cells, labels, orientation) |
+| `docs/` | `open_questions.md` (decision log), `design_notes.md`, `data_manifest.md`, `pivot_triage.md`, `archive/` (retired spec and addendum) |
+| `reports/` | Reports generated from code (`A_*`, `B_*`, `B2_*` are the frozen index-construction evidence) |
+| `data/` | Local raw/interim/processed data (gitignored). ADI data is never committed or redistributed |
 
 ## Setup
 
@@ -31,38 +34,21 @@ python3.12 -m venv .venv
 export CENSUS_API_KEY="your_key"   # never commit; request at https://api.census.gov/data/key_signup.html
 ```
 
-## Phase 1 commands
+## Commands
 
 ```bash
 tractwise verify-labels --acs-year 2024      # label assertion; stops with exit code 3 on any mismatch
 tractwise fetch   --acs-year 2024            # label gate, then national tract pull (E and MOE), cached
 tractwise derive  --acs-year 2024            # sentinel cleaning, derived variables, RUCA, exclusions
-tractwise inventory --acs-year 2024          # writes reports/A_data_inventory.md
-tractwise uncertainty --acs-year 2024        # Phase 2: SE for every variable (coded-income SEs imputed, OQ-NULLSE)
-tractwise validate-vre --acs-year 2024       # Phase 2: approximation vs replicate SEs (add --download first time)
-tractwise mc-trial --acs-year 2024           # Phase 2: Monte Carlo engine trial with the REFERENCE scorer (not the index)
-tractwise construct-domains --acs-year 2024  # Phase 3: domain grid (about 8 min)
-tractwise construct-transport --acs-year 2024  # Phase 3: transportation stratification grid
-tractwise construct-composite --acs-year 2024  # Phase 3: composite grid
-tractwise fetch-replication                  # Phase 3: ACS 2015-2019 and 2018-2022 for replication/stability
-tractwise construct-stability                # Phase 3: subgroup and vintage stability of loadings
-tractwise construct-convergent               # Phase 3: SVI / SDI (ADI when supplied) / poverty
-tractwise construct-gate                     # Phase 3: optional-domain and candidate gate
-tractwise construct-mc                       # Phase 3: Monte Carlo reliability for candidate specs
-tractwise construct-report-tables            # Phase 3: changer tables and figures
-tractwise construct-report                   # Phase 3: writes reports/B_construction.md (Checkpoint B)
-tractwise housing3b-a                        # Phase 3b Part A: housing variant tests (docs/addenda/sdoh_phase3b_addendum.md)
-tractwise housing3b-svi                      # Phase 3b: SVI housing-item reproduction on ACS 2022
-tractwise housing3b-b --mc --convergent      # Phase 3b Part B: composites, importance weights, Monte Carlo, convergent validity
-tractwise housing3b-report                   # Phase 3b: writes reports/B2_housing_composite.md (Checkpoint B2)
-tractwise housing3b-a                        # Phase 3b Part A: housing variant tests (docs/addenda/sdoh_phase3b_addendum.md)
-tractwise housing3b-svi                      # Phase 3b: SVI housing-item reproduction on ACS 2022
-tractwise housing3b-b --mc --convergent      # Phase 3b Part B: composites, importance weights, Monte Carlo, convergent validity
-tractwise housing3b-report                   # Phase 3b: writes reports/B2_housing_composite.md (Checkpoint B2)
+tractwise uncertainty --acs-year 2024        # SE for every registry variable (coded-median SEs imputed, OQ-NULLSE)
+tractwise validate-vre --acs-year 2024       # approximation vs replicate SEs (add --download the first time)
+tractwise mc-trial --acs-year 2024           # Monte Carlo engine trial with the reference scorer
+tractwise check-release --acs-year 2025      # is ACS 2021-2025 on the Census API yet?
+tractwise legacy --help                      # frozen index-construction commands (construct-*, housing3b-*, fetch-replication)
 .venv/bin/pytest
 ```
 
-The production vintage is ACS 2020-2024 (`--acs-year 2024`) on 2020 tract boundaries; 50 states + DC.
+The production vintage is ACS 2020-2024 (`--acs-year 2024`). Every stage takes `--acs-year`; no year is hard-coded.
 
 ## License
 

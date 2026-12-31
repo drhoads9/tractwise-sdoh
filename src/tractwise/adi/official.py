@@ -28,8 +28,11 @@ POP_CACHE = "bg_population_acs{year}.parquet"
 MIN_SCORED_POP_SHARE = 0.5  # primary tract value requires scored block groups to cover >= 50% of the tract's population
 
 
-def find_adi_file(path: str | Path | None = None) -> Path:
+def find_adi_file(path: str | Path | None = None, vintage: int = 2024) -> Path:
+    """Official Atlas block-group file. Files live in data/raw/benchmarks/adi/<vintage>/ (never committed)."""
     p = Path(path) if path else benchmarks.adi_path()
+    if p.is_dir() and (p / str(vintage)).is_dir():
+        p = p / str(vintage)
     if p.is_dir():
         files = sorted(p.glob("*block_group*.csv")) or sorted(f for f in p.glob("*.csv"))
         if not files:
@@ -38,10 +41,11 @@ def find_adi_file(path: str | Path | None = None) -> Path:
     return p
 
 
-def load_adi_blockgroups(path: str | Path | None = None) -> pd.DataFrame:
-    f = find_adi_file(path)
+def load_adi_blockgroups(path: str | Path | None = None, vintage: int = 2024) -> pd.DataFrame:
+    f = find_adi_file(path, vintage)
     d = pd.read_csv(f, dtype=str)
-    d["FIPS"] = d["FIPS"].str.zfill(12)
+    gj = d["GISJOIN"]  # the 2015 file's FIPS column is corrupted (scientific notation); GISJOIN is intact in every vintage
+    d["FIPS"] = gj.str[1:3] + gj.str[4:7] + gj.str[8:14] + gj.str[14]
     raw = d["ADI_NATRANK"].str.strip()
     d["adi_natrank"] = pd.to_numeric(raw, errors="coerce")
     d["suppression"] = np.where(d["adi_natrank"].isna(), raw, "")
