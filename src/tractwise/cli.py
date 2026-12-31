@@ -419,6 +419,23 @@ def cmd_cdi_verify(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_cdi_team_compare(args: argparse.Namespace) -> int:
+    from tractwise.cdi import team
+
+    team.fetch_extra(args.acs_year, workers=args.workers)
+    payload = team.run(args.acs_year)
+    u = payload["comparisons"]["team_unlogged"]
+    print(f"SAS vs TEAM (unlogged): Spearman {u['spearman_both']:.3f}; >80 disagreements {u['disagree_among_common']:,} of {u['scored_both']:,}")
+    return 0
+
+
+def cmd_cdi_team_report(args: argparse.Namespace) -> int:
+    from tractwise.cdi import team
+
+    print(f"wrote {team.write_report(args.acs_year)}")
+    return 0
+
+
 def cmd_cdi_fetch(args: argparse.Namespace) -> int:
     from tractwise import paths
     from tractwise.adi import bg_fetch
@@ -519,6 +536,13 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--workers", type=int, default=4)
     sp.add_argument("--geos", default="bg,tract,county,state", help="Subset of geographies to (re)fetch")
     sp.set_defaults(func=cmd_cdi_fetch)
+    sp = csub.add_parser("team-compare", help="Point-estimate comparison of the SAS CDI with the September 2026 TEAM specification")
+    sp.add_argument("--acs-year", type=int, default=2024)
+    sp.add_argument("--workers", type=int, default=4)
+    sp.set_defaults(func=cmd_cdi_team_compare)
+    sp = csub.add_parser("team-report", help="Generate reports/A4_TEAM_spec.md from the cached TEAM comparison")
+    sp.add_argument("--acs-year", type=int, default=2024)
+    sp.set_defaults(func=cmd_cdi_team_report)
 
     legacy = sub.add_parser("legacy", help="Frozen index-construction pipeline (retired by the 2026-12-16 pivot; see docs/pivot_triage.md)")
     lsub = legacy.add_subparsers(dest="legacy_command", required=True)

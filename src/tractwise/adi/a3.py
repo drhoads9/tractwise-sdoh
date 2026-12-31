@@ -789,8 +789,13 @@ def hypotheses(summ: dict[str, pd.DataFrame], cov: pd.DataFrame, loo: dict[str, 
     allred = all(f[0] for f in flags)
     anyred = any(f[0] for f in flags)
     v3 = "supported" if (allred and all(f[1] for f in flags)) else ("mixed" if anyred else "not supported")
-    H.append({"id": "H3", "claim": "Shrinkage reduces but does not remove ambiguity", "rule": "ambiguous counts (0.2-0.8), covariance mode, shrinkage on vs off, at each primary cutoff; supported if on < off everywhere and on > 0, mixed if reduced at some cutoffs only, else not supported",
-              "verdict": v3, "numbers": "; ".join(parts) + " (shrinkage changes the point estimates and the scored percentile distribution as well, so this compares the two complete pipelines)"})
+    orig3 = (f"original rule: {v3} (" + "; ".join(parts) + "). "
+             "Rule: ambiguous counts (0.2-0.8), covariance mode, shrinkage on vs off, at each primary cutoff; supported if on < off everywhere and on > 0, mixed if reduced at some cutoffs only, else not supported. "
+             "That rule uses the fixed-tract counts only")
+    H.append({"id": "H3", "claim": "Shrinkage reduces but does not remove ambiguity. The size of that reduction depends on whether the tract values used by shrinkage are held fixed (revised after review; original H3 used a pass/fail rule on the fixed-tract counts)",
+              "rule": "descriptive comparison of ambiguous counts with shrinkage on and off, then the shared-tract-noise sensitivity (section 8.5); no pass/fail rule. The headline holds tract values fixed. Shared tract noise stays a sensitivity and is reported with H3 because it changes the size of the reduction",
+              "verdict": "descriptive", "numbers": "; ".join(parts) + " (shrinkage changes the point estimates and the scored percentile distribution as well, so this compares the two complete pipelines)",
+              "original": orig3})
     from tractwise.adi import followup as FU
 
     if F and F["rn"]:
@@ -1021,7 +1026,7 @@ def build_report(year: int = YEAR) -> str:  # noqa: C901
     L.append(FU.h5_section(F))
     L.append("## 8. Hypotheses\n")
     L.append("The numeric rules were written into `hypotheses()` before the results were read. The hypotheses themselves were formed after A0 and A1, which had already shown that the dollar medians dominate the ADI and that standardization closes most of the ADI-CDI gap (plan section 9). "
-             "**H1, H2, H4 and H5 were revised after the owner reviewed the results (2026-12-30, plan Amendments 4 and 6) and are reported descriptively;** their outcomes under the original rules are listed below the table. H3 keeps its original rule and verdict, which refer to fixed tract values; the reference-noise results are added beside it.\n")
+             "**H1, H2, H4 and H5 were revised after the owner reviewed the results (2026-12-30, plan Amendments 4 and 6) and are reported descriptively.** H3 was revised on 2026-12-31 (Amendment 8) and is also descriptive. Their outcomes under the original rules are listed below the table. The H3 numbers include the shared-tract-noise sensitivity: holding tract values fixed overstates how much shrinkage reduces ambiguity.\n")
     L.append(_tab(pd.DataFrame([{"": h["id"], "claim": h["claim"], "verdict": h["verdict"].upper(), "numbers": h["numbers"]} for h in H])) + "\n")
     for h in H:
         L.append(f"* **{h['id']} - {h['verdict']}.** Rule: {h['rule']}." + (f" For the record, {h['original']}." if h.get("original") else "") + "\n")
@@ -1068,10 +1073,11 @@ def build_report(year: int = YEAR) -> str:  # noqa: C901
              "* **Neighbouring block groups** are drawn independently; the medians are independent of the other inputs.\n"
              "* **Ambiguous is not wrong**: expected misclassification counts are shown beside ambiguous counts; the two answer different questions. Population-weighted versions use ACS population (total and 65+) as a stand-in for beneficiaries; no outcome or beneficiary data are used.\n"
              "* Independent draws (plan v1) are a labelled sensitivity; the covariance mode (Gaussian copula over truncated-normal marginals, replicate covariance) is the headline per owner decision after A2.\n")
-    L.append("## 10. Open questions for the owner (A3 checkpoint; waiting for review)\n")
-    L.append("1. Should a reference-noise run (section 8.5) become the headline, stay a sensitivity, or be reported as a range? If it is adopted, should shrinkage weights be recomputed in each draw? Should H3 become descriptive like the other hypotheses?\n"
-             "2. M2 has been run (`reports/A4_M2.md`). Which sensitivity comes next: the TEAM specification differences (`docs/team_cdi_check.md`), the 2019-2023 CDI vintage, or another A4 item? Should the exploratory score-noise analysis (section 8.4) go into the supplement?\n"
-             "3. RQ6: are county/state shares of population in ADI >= 85 block groups worth presenting beyond a threshold illustration?\n"
-             "4. Which ambiguity band (0.2-0.8 or 0.1-0.9) should be the headline in the abstract? Both are reported; the p-bins table lets readers choose.\n"
-             "5. The 2020 Atlas-vintage replication and the independent-draw sensitivity at other cutoffs have not been run (A4).\n")
+    L.append("## 10. Owner decisions recorded after the A3 review\n")
+    L.append("1. Shared tract noise stays a sensitivity. It is reported with H3 because the change is material: CDI > 80 ambiguous block groups rise by about 30%, and the reduction attributed to shrinkage falls from 39% to 21%. The paper headline remains the fixed-tract counts. Recomputed weights stay a further sensitivity.\n"
+             "2. H3 is descriptive, like H1, H2, H4 and H5.\n"
+             "3. The TEAM specification is a point-estimate sensitivity (`reports/A4_TEAM_spec.md`). The SAS construction remains the paper CDI. A 2019-2023 CDI uncertainty run is optional robustness and is not required for this paper.\n"
+             "4. Score noise (section 8.4) and the M2 median standard errors (`reports/A4_M2.md`) go in the supplement.\n"
+             "5. The headline ambiguity band is 0.2-0.8. The 0.1-0.9 counts and the `p_above` bins remain available.\n"
+             "6. Still open if wanted later: RQ6 beyond a threshold illustration, the 2020 Atlas-vintage replication, and the independent-draw sensitivity at other cutoffs.\n")
     return "\n".join(L)

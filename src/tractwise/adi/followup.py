@@ -237,7 +237,12 @@ def h3_numbers(F, summ, cov) -> str:
         d = t.loc[(k, c)]
         out.append(f"{k.upper()} {SYM[k]} {c}: reduction {pc(d.reduction['fixed'])} with tract values fixed, {pc(d.reduction['shared'])} with shared tract noise ({int(d.ambiguous['shared']):,} ambiguous), "
                    f"{pc(d.reduction['calibrated'])} if weights are also recomputed ({int(d.ambiguous['calibrated']):,})")
-    return "With reference noise (section 8.5): " + "; ".join(out)
+    c = t.loc[("cdi", 80)]
+    return ("With shared tract noise (section 8.5; sensitivity, not the headline): " + "; ".join(out)
+            + f". Significance: a tract estimate comes from the same sample as its block groups, so holding it fixed overstates the reduction from shrinkage. "
+            f"At CDI > 80 the ambiguous count rises from {int(c.ambiguous['fixed']):,} to {int(c.ambiguous['shared']):,} ({100 * c.vs_fixed['shared']:+.0f}%), "
+            f"and the reduction against no shrinkage falls from {pc(c.reduction['fixed'])} to {pc(c.reduction['shared'])}. "
+            "Shrinkage still reduces ambiguity and still leaves thousands of block groups ambiguous")
 
 
 def val_inputs(kind, year=2024) -> pd.DataFrame:
@@ -311,7 +316,7 @@ def rn_section(F, summ, cov, curves, year=2024) -> str:
     L = ["### 8.5 H3 and reference noise: sampling error in the tract values (post hoc)\n",
          "The results above hold each tract value Z fixed. A tract estimate comes from the same survey responses as its block groups, so its sampling error is positively correlated with theirs and adds to the variance of the shrunk value "
          "w x + (1-w) Z through the term 2w(1-w) cov(x, Z). This analysis (plan section 4 and Amendment 7) was run after the A3 results and an informal 300-draw check were seen. "
-         "**The headline in sections 0-8.4 is unchanged; whether a reference-noise run replaces it is an open decision for the owner.** "
+         "**The headline in sections 0-8.4 stays the fixed-tract result. Shared tract noise is a sensitivity, reported with H3, because holding the tract values fixed overstates the reduction from shrinkage.** "
          f"All variants reuse the block-group draws of the headline run (covariance mode, {meta['n_draws']:,} draws, seed {RN.SEED}); point estimates and scored sets are identical. **ADI rows carry the fidelity statement above.**\n",
          "* **Shared tract noise (primary variant):** Z moves by the sum of its block groups' deviations, each weighted by that block group's share of the tract denominator (for medians, households or units in the distribution table), plus independent noise for any share not covered.\n"
          "* **Rescaled:** the same, scaled in each tract and input to the published tract SE.\n"
@@ -450,6 +455,7 @@ def headline(F, summ, cov) -> str:
         return ""
     t = rn_table(F, summ, cov)
     c, a, b = t.loc[("cdi", 80)], t.loc[("adi", 85)], t.loc[("adi", 90)]
-    return (f"* Reference noise (section 8.5; reported alongside the headline pending an owner decision): with shared tract noise, **CDI > 80: {int(c.ambiguous['shared']):,} ambiguous** "
+    return (f"* Shared tract noise (section 8.5; sensitivity reported with H3): with tract values allowed to vary, **CDI > 80: {int(c.ambiguous['shared']):,} ambiguous** "
             f"({100 * c.vs_fixed['shared']:+.0f}%), ADI >= 85: {int(a.ambiguous['shared']):,} ({100 * a.vs_fixed['shared']:+.0f}%), ADI >= 90: {int(b.ambiguous['shared']):,} ({100 * b.vs_fixed['shared']:+.0f}%). "
+            f"The reduction attributed to shrinkage falls from {pc(c.reduction['fixed'])} to {pc(c.reduction['shared'])} at CDI > 80. "
             f"If shrinkage weights are also recomputed in each draw: CDI {int(c.ambiguous['calibrated']):,}, ADI {int(a.ambiguous['calibrated']):,} and {int(b.ambiguous['calibrated']):,}.\n")
